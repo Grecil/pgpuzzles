@@ -1,0 +1,23 @@
+# Internal: planning docs, notes and throwaway scripts. Keep them in internal/.
+/internal/
+/docs/superpowers/
+*handoff*
+*.local.*
+/tmp/
+/scratch/
+
+# Tools and editors
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+
+# Generated
+node_modules/
+dist/
+*.log

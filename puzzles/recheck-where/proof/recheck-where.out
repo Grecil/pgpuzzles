@@ -1,0 +1,56 @@
+== version
+PostgreSQL 19.0 (Debian 19.0-2.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+
+== settings that matter
+             name              |    setting     | source  
+-------------------------------+----------------+---------
+ autovacuum                    | on             | default
+ default_transaction_isolation | read committed | default
+(2 rows)
+
+== setup
+CREATE TABLE accounts (name text PRIMARY KEY, balance int, gold boolean DEFAULT false);
+CREATE TABLE
+INSERT INTO accounts VALUES ('Asha', 120), ('Ben', 90);
+INSERT 0 2
+SELECT * FROM accounts ORDER BY name;
+ name | balance | gold 
+------+---------+------
+ Asha |     120 | f
+ Ben  |      90 | f
+(2 rows)
+
+
+== session 3, while session 2 waits
+SELECT application_name, state, wait_event_type, wait_event,
+       (SELECT array_agg(b.application_name) FROM pg_stat_activity b
+        WHERE b.pid = ANY (pg_blocking_pids(a.pid))) AS blocked_by, query
+FROM pg_stat_activity a WHERE cardinality(pg_blocking_pids(pid)) > 0;
+ application_name | state  | wait_event_type |  wait_event   | blocked_by |                         query                         
+------------------+--------+-----------------+---------------+------------+-------------------------------------------------------
+ session2         | active | Lock            | transactionid | {session1} | UPDATE accounts SET gold = true WHERE balance >= 100;
+(1 row)
+
+
+== session 1
+BEGIN;
+BEGIN
+UPDATE accounts SET balance = balance - 40 WHERE name = 'Asha';
+UPDATE 1
+UPDATE accounts SET balance = balance + 40 WHERE name = 'Ben';
+UPDATE 1
+COMMIT;
+COMMIT
+
+== session 2
+UPDATE accounts SET gold = true WHERE balance >= 100;
+UPDATE 0
+
+== final
+SELECT * FROM accounts ORDER BY name;
+ name | balance | gold 
+------+---------+------
+ Asha |      80 | f
+ Ben  |     130 | f
+(2 rows)
+
