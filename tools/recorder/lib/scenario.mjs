@@ -280,9 +280,6 @@ export function parseScenario(text, file = "scenario") {
     let list = [...base];
     for (const p of st.add) if (!list.some((q) => q.key === p.key)) list.push(p);
     for (const r of st.remove) list = list.filter((q) => q.name !== r && q.key !== r && q.key !== `${r}()`);
-    if (st.kind === "crash") {
-      for (const name of ["wal", "buffers"]) if (!list.some((q) => q.name === name)) list.push(parseProbe(name));
-    }
     if (st.kind === "restart" && st.log && !list.some((q) => q.name === "log")) list.push(parseProbe("log"));
     st.probes = list;
     delete st.each;

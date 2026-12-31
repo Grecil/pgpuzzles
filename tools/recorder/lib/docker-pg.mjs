@@ -51,7 +51,7 @@ const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", std
 
 const live = new Set();
 const cleanup = () => {
-  for (const id of live) spawnSync("docker", ["rm", "-f", id], { stdio: "ignore" });
+  for (const id of live) spawnSync("docker", ["rm", "-f", "-v", id], { stdio: "ignore" });
   live.clear();
 };
 process.on("exit", cleanup);
@@ -67,7 +67,8 @@ export async function startCluster({ settings = TRACE_SETTINGS, checksums = fals
     ...Object.entries(settings).flatMap(([k, v]) => ["-c", `${k}=${v}`]),
   );
   live.add(id);
-  const port = Number(/:(\d+)$/m.exec(docker("port", id, "5432/tcp"))[1]);
+  const findPort = () => Number(/:(\d+)$/m.exec(docker("port", id, "5432/tcp"))[1]);
+  let port = findPort();
   const clients = new Set();
 
   const connect = async ({ application_name }) => {
@@ -79,26 +80,40 @@ export async function startCluster({ settings = TRACE_SETTINGS, checksums = fals
     return c;
   };
 
-  // While the image initialises itself its server has no TCP port, so the first
-  // connection that works is to the real server.
-  const deadline = Date.now() + 60_000;
-  for (;;) {
-    try {
-      await (await connect({ application_name: "recorder start" })).end();
-      break;
-    } catch (e) {
-      if (Date.now() > deadline) throw new Error(`Postgres didn't start: ${e.message}\n${logs(id)}`);
-      await new Promise((r) => setTimeout(r, 100));
+  const ready = async () => {
+    // While the image initialises itself its server has no TCP port, so the first
+    // connection that works is to the real server.
+    const deadline = Date.now() + 60_000;
+    for (;;) {
+      try {
+        await (await connect({ application_name: "recorder start" })).end();
+        break;
+      } catch (e) {
+        if (Date.now() > deadline) throw new Error(`Postgres didn't start: ${e.message}\n${logs(id)}`);
+        await new Promise((r) => setTimeout(r, 100));
+      }
     }
-  }
+  };
+  await ready();
 
   return {
     connect,
     log: () => logs(id),
     digest: docker("image", "inspect", IMAGE, "--format", "{{index .RepoDigests 0}}"),
+    /** SIGKILL to every process at once, like a power cut: nothing is flushed or cleaned up */
+    crash() {
+      docker("kill", id);
+      clients.clear();
+    },
+    /** the same data folder comes back up, so Postgres runs crash recovery */
+    async restart() {
+      docker("start", id);
+      port = findPort(); // Docker picks a new port
+      await ready();
+    },
     async destroy() {
       await Promise.all([...clients].map((c) => c.end().catch(() => {})));
-      spawnSync("docker", ["rm", "-f", id], { stdio: "ignore" });
+      spawnSync("docker", ["rm", "-f", "-v", id], { stdio: "ignore" });
       live.delete(id);
     },
   };

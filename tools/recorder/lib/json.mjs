@@ -1,4 +1,4 @@
-// stable, diff-friendly json for traces, and a volatile-aware comparison for --check / --twice.
+// stable, diff-friendly json for traces, and a volatile-aware comparison for --check / --repeat.
 
 /** small things stay on one line, big ones get one child per line. keys keep insertion order. */
 export function stringify(v, indent = "") {
@@ -11,10 +11,12 @@ export function stringify(v, indent = "") {
   return `{\n${entries.map(([k, x]) => `${next}${JSON.stringify(k)}: ${stringify(x, next)}`).join(",\n")}\n${indent}}`;
 }
 
-/** what --check and --twice compare: the trace minus anything flagged volatile */
+/** what --check and --repeat compare: the trace minus anything flagged volatile */
 export function masked(trace) {
   const t = structuredClone(trace);
   for (const s of t.steps ?? []) {
+    // when the log reaches the disk also depends on timing. a commit always waits for it, so nothing is lost here
+    if (s.wal) delete s.wal.flush;
     if (s.wal?.records) s.wal.records = s.wal.records.filter((r) => !r.volatile);
     if (Array.isArray(s.log)) s.log = s.log.map(maskLogLine);
   }

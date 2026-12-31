@@ -1,6 +1,6 @@
 // Run one parsed scenario against a throwaway Postgres and record the server after every step.
 // Adapted from pgtrace (see ../README.md): Docker instead of a local install, and without
-// its crash, explain, stages, dataset and PGlite support.
+// its explain, stages, dataset and PGlite support. A crash is a real SIGKILL of the container.
 
 import { RAW_TYPES, TRACE_SETTINGS, VERSION, lsnToNumber, startCluster } from "./docker-pg.mjs";
 import { instrument, loadBuiltinTypes, runStatement, txnStatus, txnStatusSettled } from "./collect-pg.mjs";
@@ -29,6 +29,10 @@ const INSPECT_EXT = ["pageinspect", "pg_buffercache", "pg_visibility", "pg_frees
 
 /** how long a step may sit blocked before we call it blocked and move on */
 const BLOCK_WINDOW_MS = 500;
+/** the same for a step that is not marked blocks. it may wait for a moment, until Postgres finds a deadlock */
+const UNEXPECTED_BLOCK_MS = 10_000;
+/** how long a woken session must stay blocked before we believe it. longer than deadlock_timeout, or a deadlock looks like a wait */
+const STILL_BLOCKED_MS = 400;
 /** how long a step may run without being blocked */
 const STEP_TIMEOUT_MS = 30_000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -140,7 +144,7 @@ export async function runScenario(sc, { log = () => {} } = {}) {
   };
 
   if (sc.db || sc.engine) fail(`${sc.file}: @db and @engine aren't supported by this recorder`);
-  for (const st of sc.steps) if (!["sql", "probe"].includes(st.kind)) fail(`${where(st)}: @${st.kind} isn't supported by this recorder yet`);
+  for (const st of sc.steps) if (!["sql", "probe", "crash", "restart"].includes(st.kind)) fail(`${where(st)}: @${st.kind} isn't supported by this recorder yet`);
 
   const eng = await openServer(sc);
   try {
@@ -301,7 +305,7 @@ export async function runScenario(sc, { log = () => {} } = {}) {
         const b = await isBlocked(s);
         if (b && blockedSince == null) blockedSince = Date.now();
         if (!b) blockedSince = null;
-        if (blockedSince != null && Date.now() - t0 >= BLOCK_WINDOW_MS) return { blocked: true };
+        if (blockedSince != null && Date.now() - t0 >= (st.blocks ? BLOCK_WINDOW_MS : UNEXPECTED_BLOCK_MS)) return { blocked: true };
         if (blockedSince == null && Date.now() - t0 > STEP_TIMEOUT_MS) fail(`${where(st)}: step ran for ${STEP_TIMEOUT_MS / 1000}s without finishing`);
       }
     };
@@ -312,7 +316,7 @@ export async function runScenario(sc, { log = () => {} } = {}) {
       for (const s of sessions.concat(obs ? [obs] : [])) {
         if (!s.pending) continue;
         const t0 = Date.now();
-        let stable = 0;
+        let since = null;
         for (;;) {
           const done = await Promise.race([s.pending, sleep(5).then(() => null)]);
           if (done) {
@@ -330,12 +334,14 @@ export async function runScenario(sc, { log = () => {} } = {}) {
             break;
           }
           if (await isBlocked(s)) {
-            if (++stable >= 4) break;
-          } else stable = 0;
+            since ??= Date.now();
+            if (Date.now() - since >= STILL_BLOCKED_MS) break;
+          } else since = null;
           if (Date.now() - t0 > STEP_TIMEOUT_MS) fail(`${s.name} neither finished nor blocked within ${STEP_TIMEOUT_MS / 1000}s`);
         }
       }
-      return woke;
+      // one that finished may have let go of a lock that another was waiting for
+      return woke.length ? [...woke, ...(await drain())] : woke;
     };
 
     const blockedInfo = async (s) => {
@@ -413,6 +419,29 @@ export async function runScenario(sc, { log = () => {} } = {}) {
           } else step.result = toResult(r);
           settle(s);
         }
+      }
+
+      if (st.kind === "crash") {
+        step.kind = "crash";
+        // keep what the log had safely on disk, then pull the plug
+        if (wal.marks.length) await readUpTo((await walPointers(ctx)).flush);
+        eng.cluster.crash();
+        for (const s of [...sessions, ...(obs ? [obs] : [])]) Object.assign(s, { dead: true, pending: null, pendingStep: null });
+        trace.steps.push(step);
+        continue;
+      }
+      if (st.kind === "restart") {
+        step.kind = "restart";
+        await eng.cluster.restart();
+        await eng.connectObserver();
+        for (const [j, s] of sessions.entries()) {
+          sessions[j] = await eng.connectSession(s.name, sc.sessionSettings[s.name]);
+          byName.set(s.name, sessions[j]);
+        }
+        if (obs) byName.set("obs", (obs = await eng.connectSession("obs")));
+        refreshPids();
+        wal.epoch++;
+        wal.start[wal.epoch] = wal.cursor;
       }
 
       const woke = await drain();
