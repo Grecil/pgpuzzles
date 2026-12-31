@@ -1,4 +1,4 @@
--- @title Why not just carry on?
+-- @title The purpose of serialization errors
 -- @sessions T1 T2 T3
 -- @each xids locks heap(accounts) rows(accounts)
 

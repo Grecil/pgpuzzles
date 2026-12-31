@@ -1,4 +1,4 @@
--- @title First Asha, then Ben
+-- @title Snapshot scope
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

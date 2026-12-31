@@ -1,4 +1,4 @@
--- @title The app does the maths
+-- @title UPDATE with a fixed value
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

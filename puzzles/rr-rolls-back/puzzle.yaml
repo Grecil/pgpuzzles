@@ -1,6 +1,6 @@
 id: rr-rolls-back
-slug: a-change-of-heart
-title: A change of heart
+slug: update-repeatable-read-after-rollback
+title: UPDATE in Repeatable Read after a ROLLBACK
 topic: same-row
 skill: repeatable-read
 kind: limits

@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/which-level/which-level.scenario.sql",
- "title": "Case: the unlabelled transaction",
+ "title": "Case: identify the isolation level",
  "engine": {
   "version": "19.0",
   "major": 19,

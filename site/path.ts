@@ -1,6 +1,7 @@
 // Which puzzle comes next. Pure functions, so the rules can be tested without a browser.
 
 export type Level = "warm-up" | "tricky" | "brutal";
+/** `slug` is the whole address, such as row-versions/reading-xmax */
 export type Entry = { id: string; slug: string; title: string; topic: string; skill: string; level: Level };
 export type Topic = { id: string; slug: string; title: string; check: string[]; recall?: string; puzzles: string[]; skills: { id: string; name: string }[] };
 export type Index = { topics: Topic[]; puzzles: Record<string, Entry> };
@@ -118,11 +119,11 @@ export function resume(index: Index, history: Answer[]): string | undefined {
   return [...all.slice(from), ...all.slice(0, from)].find((id) => status(history, id) === "new");
 }
 
-/** "PGPuzzles, Who sees what?: 13 of 15, all 3 brutal ones solved" */
+/** "PGPuzzles, Snapshots: 13 of 15, all 3 brutal ones solved" */
 export function shareLine(index: Index, history: Answer[], topic: Topic): string {
   const ids = topic.puzzles;
   const solved = (list: string[]) => list.filter((id) => status(history, id) === "solved").length;
   const hard = ids.filter((id) => index.puzzles[id].level === "brutal");
   const n = solved(hard);
-  return `PGPuzzles, ${topic.title}: ${solved(ids)} of ${ids.length}${n ? `, ${n === hard.length ? `all ${n}` : `${n} of ${hard.length}`} brutal ones solved` : " solved"}`.replace("?:", "?");
+  return `PGPuzzles, ${topic.title}: ${solved(ids)} of ${ids.length}${n ? `, ${n === hard.length ? `all ${n}` : `${n} of ${hard.length}`} brutal ones solved` : " solved"}`;
 }

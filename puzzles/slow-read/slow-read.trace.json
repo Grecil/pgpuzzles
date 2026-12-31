@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/slow-read/slow-read.scenario.sql",
- "title": "A slow count of the money",
+ "title": "Long SELECT in Read Committed",
  "engine": {
   "version": "19.0",
   "major": 19,

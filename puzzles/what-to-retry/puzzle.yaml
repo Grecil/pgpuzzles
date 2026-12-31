@@ -1,6 +1,6 @@
 id: what-to-retry
-slug: try-again-from-where
-title: Try again, but from where?
+slug: serialization-error-retry
+title: Retry after a serialization error
 topic: same-row
 skill: repeatable-read
 kind: predict

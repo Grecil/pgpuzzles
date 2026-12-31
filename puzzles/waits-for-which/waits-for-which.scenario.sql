@@ -1,4 +1,4 @@
--- @title What is T2 waiting for?
+-- @title Row lock waits
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

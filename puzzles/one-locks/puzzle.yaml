@@ -1,6 +1,6 @@
 id: one-locks
-slug: half-a-lock
-title: Half a lock
+slug: for-update-one-transaction
+title: FOR UPDATE in one transaction
 topic: same-row
 skill: lost-updates
 kind: limits

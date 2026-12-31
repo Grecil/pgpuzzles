@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/compare-and-write/compare-and-write.scenario.sql",
- "title": "If nothing has changed",
+ "title": "Optimistic locking",
  "engine": {
   "version": "19.0",
   "major": 19,

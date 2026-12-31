@@ -1,6 +1,6 @@
 id: same-order
-slug: a-rule-for-transfers
-title: A rule for transfers
+slug: deadlock-prevention
+title: Deadlock prevention
 topic: same-row
 skill: deadlocks
 kind: build

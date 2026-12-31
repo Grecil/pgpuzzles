@@ -1,4 +1,4 @@
--- @title A version with no name on it
+-- @title The purpose of xmin
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

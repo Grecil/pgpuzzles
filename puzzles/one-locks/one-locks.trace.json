@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/one-locks/one-locks.scenario.sql",
- "title": "Half a lock",
+ "title": "FOR UPDATE in one transaction",
  "engine": {
   "version": "19.0",
   "major": 19,

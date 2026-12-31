@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/slow-update/slow-update.scenario.sql",
- "title": "Chen joins in the middle",
+ "title": "INSERT during a long UPDATE",
  "engine": {
   "version": "19.0",
   "major": 19,

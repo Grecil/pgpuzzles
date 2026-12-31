@@ -1,4 +1,4 @@
--- @title If nothing has changed
+-- @title Optimistic locking
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

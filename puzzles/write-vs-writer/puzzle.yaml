@@ -1,6 +1,6 @@
 id: write-vs-writer
-slug: two-gifts-for-ben
-title: Two gifts for Ben
+slug: update-during-update
+title: UPDATE during another UPDATE
 topic: row-versions
 skill: reading-writing
 kind: contrast

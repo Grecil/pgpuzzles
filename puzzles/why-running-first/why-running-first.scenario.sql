@@ -1,4 +1,4 @@
--- @title Two unfinished changes
+-- @title Transaction status after a crash
 -- @sessions T1 T2 T3
 -- @each xids locks heap(accounts) rows(accounts)
 

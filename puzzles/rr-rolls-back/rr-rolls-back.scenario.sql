@@ -1,4 +1,4 @@
--- @title A change of heart
+-- @title UPDATE in Repeatable Read after a ROLLBACK
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

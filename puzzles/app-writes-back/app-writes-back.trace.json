@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/app-writes-back/app-writes-back.scenario.sql",
- "title": "The app does the maths",
+ "title": "UPDATE with a fixed value",
  "engine": {
   "version": "19.0",
   "major": 19,

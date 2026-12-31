@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/write-vs-writer/write-vs-writer.scenario.sql",
- "title": "Two gifts for Ben",
+ "title": "UPDATE during another UPDATE",
  "engine": {
   "version": "19.0",
   "major": 19,

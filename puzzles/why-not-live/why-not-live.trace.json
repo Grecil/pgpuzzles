@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/why-not-live/why-not-live.scenario.sql",
- "title": "Counting by hand",
+ "title": "SUM across two statements",
  "engine": {
   "version": "19.0",
   "major": 19,

@@ -1,6 +1,6 @@
 id: recheck-where
-slug: gold-status-during-a-transfer # the public address, so it must not hint at the answer
-title: Gold status during a transfer
+slug: update-during-transfer # the public address, so it must not hint at the answer
+title: UPDATE during a transfer
 topic: same-row
 skill: read-committed
 kind: predict

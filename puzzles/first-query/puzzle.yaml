@@ -1,6 +1,6 @@
 id: first-query
-slug: a-slow-start
-title: A slow start
+slug: snapshot-timing-repeatable-read
+title: Snapshot timing in Repeatable Read
 topic: snapshots
 skill: when-taken
 kind: predict

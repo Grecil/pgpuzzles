@@ -1,6 +1,6 @@
 id: undo-time
-slug: a-million-rows-too-many
-title: A million rows too many
+slug: rollback-of-large-update
+title: ROLLBACK of a large UPDATE
 topic: row-versions
 skill: rollback
 kind: predict

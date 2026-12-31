@@ -1,6 +1,6 @@
 id: recovery-replay
-slug: a-random-bonus
-title: A random bonus
+slug: wal-crash-recovery
+title: WAL and crash recovery
 topic: row-versions
 skill: commit-log
 kind: look inside

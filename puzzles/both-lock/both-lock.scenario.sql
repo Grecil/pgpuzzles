@@ -1,4 +1,4 @@
--- @title Both apps lock
+-- @title FOR UPDATE in both transactions
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

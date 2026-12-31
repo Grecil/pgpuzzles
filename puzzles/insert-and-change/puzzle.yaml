@@ -1,6 +1,6 @@
 id: insert-and-change
-slug: ten-for-everyone
-title: Ten for everyone
+slug: concurrent-update-and-insert
+title: Concurrent UPDATE and INSERT
 topic: same-row
 skill: read-committed
 kind: contrast

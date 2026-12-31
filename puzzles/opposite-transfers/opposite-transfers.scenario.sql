@@ -1,4 +1,4 @@
--- @title Two transfers cross
+-- @title Deadlock between two transactions
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

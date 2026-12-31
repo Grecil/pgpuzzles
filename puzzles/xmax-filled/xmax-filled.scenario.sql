@@ -1,4 +1,4 @@
--- @title A number in xmax
+-- @title Reading xmax
 -- @sessions T1 T2 T3
 -- @each xids locks heap(accounts) rows(accounts)
 

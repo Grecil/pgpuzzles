@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/recovery-replay/recovery-replay.scenario.sql",
- "title": "A random bonus",
+ "title": "WAL and crash recovery",
  "engine": {
   "version": "19.0",
   "major": 19,

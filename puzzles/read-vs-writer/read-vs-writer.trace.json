@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/read-vs-writer/read-vs-writer.scenario.sql",
- "title": "Checking Ben’s balance",
+ "title": "SELECT during an UPDATE",
  "engine": {
   "version": "19.0",
   "major": 19,

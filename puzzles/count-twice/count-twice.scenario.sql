@@ -1,4 +1,4 @@
--- @title Counting twice
+-- @title Repeated SELECT in Read Committed
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

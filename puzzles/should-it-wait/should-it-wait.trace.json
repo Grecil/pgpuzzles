@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/should-it-wait/should-it-wait.scenario.sql",
- "title": "Is anyone using this row?",
+ "title": "UPDATE after a concurrent ROLLBACK",
  "engine": {
   "version": "19.0",
   "major": 19,

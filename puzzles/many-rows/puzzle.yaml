@@ -1,6 +1,6 @@
 id: many-rows
-slug: one-statement-each
-title: One statement each
+slug: row-locks-single-statement
+title: Row locks in single-statement UPDATEs
 topic: same-row
 skill: deadlocks
 kind: limits

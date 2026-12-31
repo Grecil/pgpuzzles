@@ -344,7 +344,7 @@ function drawNext(right: boolean) {
   const link = (id: string | undefined, label: string, main: boolean) => {
     const topic = index.topics.find((t) => t.id === me.topic)!;
     const a = el("a", main ? "button primary" : "button", label) as HTMLAnchorElement;
-    a.href = id ? `../${index.puzzles[id].slug}/` : g ? `../${index.topics.find((t) => t.id === g.topic)!.slug}/` : `../${topic.slug}/`;
+    a.href = `../../${id ? index.puzzles[id].slug : g ? index.topics.find((t) => t.id === g.topic)!.slug : topic.slug}/`;
     return a;
   };
   const say = (text: string) => el("p", "", text);
@@ -364,16 +364,16 @@ function drawNext(right: boolean) {
   } else if (narrower && !lost && !from) {
     // one that's already solved is only worth another look, so the story stays the main way on
     const solved = status(h, narrower) === "solved";
-    out.push(say(solved ? `You can continue with the story. If you’d like to go over this step again, “${index.puzzles[narrower].title}” explains it.` : "This puzzle is smaller. It looks only at the step where your prediction and Postgres differed. After it, you can continue with the story."));
+    out.push(say(solved ? `You can continue with the next puzzle. If you’d like to go over this step again, “${index.puzzles[narrower].title}” explains it.` : "This puzzle is smaller. It looks only at the step where your prediction and Postgres differed. After it, you can continue where you left off."));
     const a = link(narrower, solved ? "Look at it again" : index.puzzles[narrower].title, !solved);
     a.addEventListener("click", () => {
       detour.set({ from: me.id, to: narrower });
       if (!solved) store.set(narrower, null); // a missed or guessed one is asked again
     });
-    const on = link(story, !story ? "See your progress" : solved ? index.puzzles[story].title : "Continue the story", solved);
+    const on = link(story, !story ? "See your progress" : solved ? index.puzzles[story].title : "Continue with the next puzzle", solved);
     out.push(...(solved ? [on, a] : [a, on]));
   } else {
-    if (from) out.push(say(`Now you can continue the story from where you left it, after “${index.puzzles[from].title}”.`));
+    if (from) out.push(say(`Now you can continue from where you left off, after “${index.puzzles[from].title}”.`));
     else out.push(say(PUZZLE.bridge));
     const a = link(story, story ? index.puzzles[story].title : "See your progress", true);
     a.addEventListener("click", () => detour.set(null));
@@ -435,7 +435,7 @@ $("form", question).addEventListener("submit", (e) => {
     guide.set(g);
     const next = g.check[0];
     if (next) store.set(next, null);
-    location.href = `../${next ? index.puzzles[next].slug : index.topics.find((t) => t.id === g.topic)!.slug}/`;
+    location.href = `../../${next ? index.puzzles[next].slug : index.topics.find((t) => t.id === g.topic)!.slug}/`;
     return;
   }
   reveal(true);

@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/in-list/in-list.scenario.sql",
- "title": "Still on the list",
+ "title": "Visibility after a late COMMIT",
  "engine": {
   "version": "19.0",
   "major": 19,

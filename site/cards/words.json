@@ -1,262 +1,262 @@
 {
  "home": {
   "title": "What will Postgres do?",
-  "text": "51 puzzles about a small bank. Step through a real run, predict what Postgres does next, and see why.",
+  "text": "Step through a real run, predict what Postgres does next, and see why.",
   "foot": "free, no account"
  },
- "a-change-of-balance": {
-  "title": "A change of balance",
+ "one-update": {
+  "title": "Storage after an UPDATE",
   "text": "T1 takes 20 from Asha and commits. How many versions of her row are stored in the table right after that?",
-  "foot": "What counts?  warm-up"
+  "foot": "Row versions  warm-up"
  },
- "the-version-left-behind": {
-  "title": "The version left behind",
+ "old-version": {
+  "title": "The old version after an UPDATE",
   "text": "T1 now takes 20 from Asha. What changes on her old version?",
-  "foot": "What counts?  warm-up"
+  "foot": "Row versions  warm-up"
  },
- "ben-closes-his-account": {
-  "title": "Ben closes his account",
+ "after-a-delete": {
+  "title": "Storage after a DELETE",
   "text": "T1 deletes Ben’s row and commits. What is left of it on the page?",
-  "foot": "What counts?  warm-up"
+  "foot": "Row versions  warm-up"
  },
- "a-number-in-xmax": {
-  "title": "A number in xmax",
+ "xmax-filled": {
+  "title": "Reading xmax",
   "text": "Which of these two rows can a new query still find?",
-  "foot": "What counts?  tricky"
+  "foot": "Row versions  tricky"
  },
- "just-looking-around": {
-  "title": "Just looking around",
+ "number-when": {
+  "title": "Transaction ID assignment",
   "text": "What is T1’s transaction number at this point?",
-  "foot": "What counts?  tricky"
+  "foot": "Row versions  tricky"
  },
- "a-version-with-no-name": {
-  "title": "A version with no name on it",
+ "number-why": {
+  "title": "The purpose of xmin",
   "text": "Suppose versions didn’t carry T1’s number. What would go wrong first when T2 reads Asha’s balance?",
-  "foot": "What counts?  tricky"
+  "foot": "Row versions  tricky"
  },
- "two-lists-of-names": {
-  "title": "Two lists of names",
+ "running-list": {
+  "title": "The running list and snapshots",
   "text": "T1 commits. Where is it still listed as running?",
-  "foot": "What counts?  tricky"
+  "foot": "Row versions  tricky"
  },
- "is-anyone-using-this-row": {
-  "title": "Is anyone using this row?",
+ "should-it-wait": {
+  "title": "UPDATE after a concurrent ROLLBACK",
   "text": "T2 now adds 5 to Asha’s balance. Does it have to wait for T1?",
-  "foot": "What counts?  brutal"
+  "foot": "Row versions  brutal"
  },
- "the-lights-go-out": {
-  "title": "The lights go out",
+ "crash-before-commit": {
+  "title": "Crash before COMMIT",
   "text": "The server starts again. What happens to T1’s change?",
-  "foot": "What counts?  tricky"
+  "foot": "Row versions  tricky"
  },
- "a-random-bonus": {
-  "title": "A random bonus",
+ "recovery-replay": {
+  "title": "WAL and crash recovery",
   "text": "The server starts again. What is Asha’s balance?",
-  "foot": "What counts?  tricky"
+  "foot": "Row versions  tricky"
  },
- "two-unfinished-changes": {
-  "title": "Two unfinished changes",
+ "why-running-first": {
+  "title": "Transaction status after a crash",
   "text": "T2 updates Ben’s row, and then Asha’s. Where does it have to wait?",
-  "foot": "What counts?  brutal"
+  "foot": "Row versions  brutal"
  },
- "a-million-rows-too-many": {
-  "title": "A million rows too many",
+ "undo-time": {
+  "title": "ROLLBACK of a large UPDATE",
   "text": "T1 now runs ROLLBACK. How long does it take, compared with the UPDATE?",
-  "foot": "What counts?  warm-up"
+  "foot": "Row versions  warm-up"
  },
- "never-mind": {
-  "title": "Never mind",
+ "after-rollback": {
+  "title": "Storage after a ROLLBACK",
   "text": "T1 now rolls back. What is on the page right after that?",
-  "foot": "What counts?  tricky"
+  "foot": "Row versions  tricky"
  },
- "checking-bens-balance": {
-  "title": "Checking Ben’s balance",
+ "read-vs-writer": {
+  "title": "SELECT during an UPDATE",
   "text": "T2 runs its SELECT while T1 is still open. What does it get?",
-  "foot": "What counts?  warm-up"
+  "foot": "Row versions  warm-up"
  },
- "two-gifts-for-ben": {
-  "title": "Two gifts for Ben",
+ "write-vs-writer": {
+  "title": "UPDATE during another UPDATE",
   "text": "T2 runs its UPDATE while T1 is still open. What happens first?",
-  "foot": "What counts?  warm-up"
+  "foot": "Row versions  warm-up"
  },
- "a-gift-taken-back": {
-  "title": "A gift taken back",
+ "writer-rolls-back": {
+  "title": "ROLLBACK during a lock wait",
   "text": "T1 rolls back. What does T2 do, and what does Ben have in the end?",
-  "foot": "What counts?  tricky"
+  "foot": "Row versions  tricky"
  },
- "case-the-morning-after": {
-  "title": "Case: the morning after",
+ "case-crash": {
+  "title": "Case: crash recovery",
   "text": "The server starts again. Whose changes are still there?",
-  "foot": "What counts?  brutal"
+  "foot": "Row versions  brutal"
  },
- "a-slow-start": {
-  "title": "A slow start",
+ "first-query": {
+  "title": "Snapshot timing in Repeatable Read",
   "text": "T2 now reads Asha’s balance for the first time. What does it get?",
-  "foot": "Who sees what?  tricky"
+  "foot": "Snapshots  tricky"
  },
- "first-asha-then-ben": {
-  "title": "First Asha, then Ben",
+ "whole-database": {
+  "title": "Snapshot scope",
   "text": "T2 now reads Ben’s balance. What does it get?",
-  "foot": "Who sees what?  tricky"
+  "foot": "Snapshots  tricky"
  },
- "a-slow-count-of-the-money": {
-  "title": "A slow count of the money",
+ "slow-read": {
+  "title": "Long SELECT in Read Committed",
   "text": "What total does T2 report?",
-  "foot": "Who sees what?  tricky"
+  "foot": "Snapshots  tricky"
  },
- "chen-joins-in-the-middle": {
-  "title": "Chen joins in the middle",
+ "slow-update": {
+  "title": "INSERT during a long UPDATE",
   "text": "T2 finishes its UPDATE. What does Chen have?",
-  "foot": "Who sees what?  tricky"
+  "foot": "Snapshots  tricky"
  },
- "counting-twice": {
-  "title": "Counting twice",
+ "count-twice": {
+  "title": "Repeated SELECT in Read Committed",
   "text": "T2 counts the accounts now. Then T1 commits, and T2 counts again. What are the two results?",
-  "foot": "Who sees what?  warm-up"
+  "foot": "Snapshots  warm-up"
  },
- "take-the-picture": {
-  "title": "Take the picture",
+ "build-snapshot": {
+  "title": "Snapshot contents",
   "text": "Which snapshot does the new query get?",
-  "foot": "Who sees what?  tricky"
+  "foot": "Snapshots  tricky"
  },
- "one-more-has-started": {
-  "title": "One more has started",
+ "next-started": {
+  "title": "Snapshot xmax",
   "text": "What is xmax in the new snapshot?",
-  "foot": "Who sees what?  brutal"
+  "foot": "Snapshots  brutal"
  },
- "too-new-to-count": {
-  "title": "Too new to count",
+ "above-xmax": {
+  "title": "Visibility of a later transaction",
   "text": "T2 finds the new version, made by 670. How does it decide?",
-  "foot": "Who sees what?  tricky"
+  "foot": "Snapshots  tricky"
  },
- "still-on-the-list": {
-  "title": "Still on the list",
+ "in-list": {
+  "title": "Visibility after a late COMMIT",
   "text": "What balance does T2 get for Asha?",
-  "foot": "Who sees what?  tricky"
+  "foot": "Snapshots  tricky"
  },
- "finished-but-how": {
-  "title": "Finished, but how?",
+ "finished-rolled-back": {
+  "title": "Visibility after a ROLLBACK",
   "text": "The version with 80 doesn’t count. Where is it recorded that 670 rolled back?",
-  "foot": "Who sees what?  tricky"
+  "foot": "Snapshots  tricky"
  },
- "four-bens": {
-  "title": "Four Bens",
+ "four-versions": {
+  "title": "Visibility with multiple row versions",
   "text": "Which balance does T2 get?",
-  "foot": "Who sees what?  brutal"
+  "foot": "Snapshots  brutal"
  },
- "counting-by-hand": {
-  "title": "Counting by hand",
+ "why-not-live": {
+  "title": "SUM across two statements",
   "text": "What total does T2 get, and is it right?",
-  "foot": "Who sees what?  tricky"
+  "foot": "Snapshots  tricky"
  },
- "two-new-accounts": {
-  "title": "Two new accounts",
+ "own-changes": {
+  "title": "Visibility of your own changes",
   "text": "What does T2 get now?",
-  "foot": "Who sees what?  warm-up"
+  "foot": "Snapshots  warm-up"
  },
- "one-gone-one-new-one-changed": {
-  "title": "One gone, one new, one changed",
+ "three-changes": {
+  "title": "Visibility of INSERT, UPDATE and DELETE",
   "text": "What’s the second sum?",
-  "foot": "Who sees what?  brutal"
+  "foot": "Snapshots  brutal"
  },
- "case-the-unlabelled-transaction": {
-  "title": "Case: the unlabelled transaction",
+ "which-level": {
+  "title": "Case: identify the isolation level",
   "text": "Which isolation level does the script’s transaction use?",
-  "foot": "Who sees what?  tricky"
+  "foot": "Snapshots  tricky"
  },
- "two-withdrawals-one-row": {
-  "title": "Two withdrawals, one row",
+ "two-withdrawals": {
+  "title": "UPDATE with a relative value",
   "text": "Both transactions finish. What is Asha’s balance?",
-  "foot": "Two changes, one row  warm-up"
+  "foot": "Concurrent updates  warm-up"
  },
- "only-if-theres-enough": {
-  "title": "Only if there’s enough",
+ "guarded-withdrawal": {
+  "title": "Conditional UPDATE",
   "text": "T1 commits. What happens to T2’s withdrawal?",
-  "foot": "Two changes, one row  tricky"
+  "foot": "Concurrent updates  tricky"
  },
- "gold-status-during-a-transfer": {
-  "title": "Gold status during a transfer",
+ "recheck-where": {
+  "title": "UPDATE during a transfer",
   "text": "T1 now commits. Who has gold status once both transactions are finished?",
-  "foot": "Two changes, one row  tricky"
+  "foot": "Concurrent updates  tricky"
  },
- "what-is-t2-waiting-for": {
-  "title": "What is T2 waiting for?",
+ "waits-for-which": {
+  "title": "Row lock waits",
   "text": "Which row is T2 waiting for?",
-  "foot": "Two changes, one row  tricky"
+  "foot": "Concurrent updates  tricky"
  },
- "ten-for-everyone": {
-  "title": "Ten for everyone",
+ "insert-and-change": {
+  "title": "Concurrent UPDATE and INSERT",
   "text": "T1 commits, and T2 finishes. What do the three have?",
-  "foot": "Two changes, one row  brutal"
+  "foot": "Concurrent updates  brutal"
  },
- "the-app-does-the-maths": {
-  "title": "The app does the maths",
+ "app-writes-back": {
+  "title": "UPDATE with a fixed value",
   "text": "What does Asha have in the end?",
-  "foot": "Two changes, one row  warm-up"
+  "foot": "Concurrent updates  warm-up"
  },
- "half-a-lock": {
-  "title": "Half a lock",
+ "one-locks": {
+  "title": "FOR UPDATE in one transaction",
   "text": "Does T1’s lock keep Asha’s balance right?",
-  "foot": "Two changes, one row  tricky"
+  "foot": "Concurrent updates  tricky"
  },
- "both-apps-lock": {
-  "title": "Both apps lock",
+ "both-lock": {
+  "title": "FOR UPDATE in both transactions",
   "text": "T1 commits. What does T2’s SELECT ... FOR UPDATE return?",
-  "foot": "Two changes, one row  tricky"
+  "foot": "Concurrent updates  tricky"
  },
- "if-nothing-has-changed": {
-  "title": "If nothing has changed",
+ "compare-and-write": {
+  "title": "Optimistic locking",
   "text": "T1 commits. What does T2’s app get back?",
-  "foot": "Two changes, one row  tricky"
+  "foot": "Concurrent updates  tricky"
  },
- "the-stricter-level": {
-  "title": "The stricter level",
+ "rr-still-running": {
+  "title": "UPDATE in Repeatable Read",
   "text": "What happens when T2 runs its UPDATE?",
-  "foot": "Two changes, one row  tricky"
+  "foot": "Concurrent updates  tricky"
  },
- "nobody-in-the-way": {
-  "title": "Nobody in the way",
+ "rr-already-committed": {
+  "title": "UPDATE in Repeatable Read after a COMMIT",
   "text": "What happens when T2 runs its UPDATE?",
-  "foot": "Two changes, one row  tricky"
+  "foot": "Concurrent updates  tricky"
  },
- "a-change-of-heart": {
-  "title": "A change of heart",
+ "rr-rolls-back": {
+  "title": "UPDATE in Repeatable Read after a ROLLBACK",
   "text": "T1 rolls back. What happens to T2’s UPDATE?",
-  "foot": "Two changes, one row  tricky"
+  "foot": "Concurrent updates  tricky"
  },
- "try-again-from-where": {
-  "title": "Try again, but from where?",
+ "what-to-retry": {
+  "title": "Retry after a serialization error",
   "text": "What should the app run again?",
-  "foot": "Two changes, one row  tricky"
+  "foot": "Concurrent updates  tricky"
  },
- "why-not-just-carry-on": {
-  "title": "Why not just carry on?",
+ "why-error": {
+  "title": "The purpose of serialization errors",
   "text": "What would go wrong if T2 carried on with the newest balance instead?",
-  "foot": "Two changes, one row  brutal"
+  "foot": "Concurrent updates  brutal"
  },
- "two-transfers-cross": {
-  "title": "Two transfers cross",
+ "opposite-transfers": {
+  "title": "Deadlock between two transactions",
   "text": "T2 now wants Asha’s row, which T1 has locked. What happens?",
-  "foot": "Two changes, one row  warm-up"
+  "foot": "Concurrent updates  warm-up"
  },
- "a-rule-for-transfers": {
-  "title": "A rule for transfers",
+ "same-order": {
+  "title": "Deadlock prevention",
   "text": "Which rule makes sure that these two can’t deadlock?",
-  "foot": "Two changes, one row  tricky"
+  "foot": "Concurrent updates  tricky"
  },
- "three-in-a-row": {
-  "title": "Three in a row",
+ "three-in-a-circle": {
+  "title": "Lock chain with three transactions",
   "text": "T3 now wants Asha’s row, which T1 has locked. What happens?",
-  "foot": "Two changes, one row  tricky"
+  "foot": "Concurrent updates  tricky"
  },
- "one-statement-each": {
-  "title": "One statement each",
+ "many-rows": {
+  "title": "Row locks in single-statement UPDATEs",
   "text": "Both statements continue with their second row. What happens?",
-  "foot": "Two changes, one row  brutal"
+  "foot": "Concurrent updates  brutal"
  },
- "case-the-missing-money": {
-  "title": "Case: the missing money",
+ "case-missing-money": {
+  "title": "Case: payments and transfers",
   "text": "What would you change to solve both complaints?",
-  "foot": "Two changes, one row  brutal"
+  "foot": "Concurrent updates  brutal"
  }
 }

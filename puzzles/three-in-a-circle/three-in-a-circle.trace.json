@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/three-in-a-circle/three-in-a-circle.scenario.sql",
- "title": "Three in a row",
+ "title": "Lock chain with three transactions",
  "engine": {
   "version": "19.0",
   "major": 19,

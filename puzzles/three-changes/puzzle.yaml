@@ -1,6 +1,6 @@
 id: three-changes
-slug: one-gone-one-new-one-changed
-title: One gone, one new, one changed
+slug: visibility-insert-update-delete
+title: Visibility of INSERT, UPDATE and DELETE
 topic: snapshots
 skill: limits
 kind: combine

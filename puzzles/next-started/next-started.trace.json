@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/next-started/next-started.scenario.sql",
- "title": "One more has started",
+ "title": "Snapshot xmax",
  "engine": {
   "version": "19.0",
   "major": 19,

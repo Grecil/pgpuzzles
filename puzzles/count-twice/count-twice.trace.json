@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/count-twice/count-twice.scenario.sql",
- "title": "Counting twice",
+ "title": "Repeated SELECT in Read Committed",
  "engine": {
   "version": "19.0",
   "major": 19,

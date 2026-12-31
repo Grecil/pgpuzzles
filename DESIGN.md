@@ -153,6 +153,8 @@ The background carries two patterns, built in [site/build.ts](site/build.ts):
 - Don't write punchy one-liners, slogans or clipped contrasts such as "It was copied, not linked." Say it in one or two full sentences, and join them with "because", "so" or "but".
 - After a wrong answer, first say why the idea seems right and what is correct about it. Then explain what Postgres does and why. Never blame, tease or sound clever.
 - Many readers aren't native English speakers. Keep a sentence to 25 words or fewer, avoid idioms, and use the same word for the same thing.
+- Give topics and puzzles their technical names, such as "Snapshots" and "Conditional UPDATE". The address uses the same words, as `/topic-name/puzzle-name/`. A name must not give away the answer.
+- Don't write how many puzzles there are, or that one is the last, in fixed text. More will be added.
 - Talk to the reader as "you", and tell them what they can do next.
 - Never show later steps, the result or a hint of the answer before the reader has answered.
 

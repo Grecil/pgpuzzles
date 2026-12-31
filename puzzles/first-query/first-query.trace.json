@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/first-query/first-query.scenario.sql",
- "title": "A slow start",
+ "title": "Snapshot timing in Repeatable Read",
  "engine": {
   "version": "19.0",
   "major": 19,

@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/old-version/old-version.scenario.sql",
- "title": "The version left behind",
+ "title": "The old version after an UPDATE",
  "engine": {
   "version": "19.0",
   "major": 19,

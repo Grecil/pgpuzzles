@@ -1,4 +1,4 @@
--- @title A million rows too many
+-- @title ROLLBACK of a large UPDATE
 -- @sessions T1 T2
 -- @each xids heap(accounts,0-0)
 

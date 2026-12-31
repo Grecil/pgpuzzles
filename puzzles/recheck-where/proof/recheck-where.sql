@@ -1,4 +1,4 @@
--- Gold status during a transfer: the proof, run by hand.
+-- UPDATE during a transfer: the proof, run by hand.
 -- Open three psql sessions on an empty Postgres 19.0 database and run the blocks in order.
 
 -- Setup

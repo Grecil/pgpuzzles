@@ -1,6 +1,6 @@
 id: read-vs-writer
-slug: checking-bens-balance
-title: Checking Ben’s balance
+slug: select-during-update
+title: SELECT during an UPDATE
 topic: row-versions
 skill: reading-writing
 kind: predict

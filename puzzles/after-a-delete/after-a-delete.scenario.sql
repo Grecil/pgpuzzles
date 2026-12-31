@@ -1,4 +1,4 @@
--- @title Ben closes his account
+-- @title Storage after a DELETE
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

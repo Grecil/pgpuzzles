@@ -1,6 +1,6 @@
 id: slow-read
-slug: a-slow-count-of-the-money
-title: A slow count of the money
+slug: long-select-read-committed
+title: Long SELECT in Read Committed
 topic: snapshots
 skill: when-taken
 kind: predict

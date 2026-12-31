@@ -1,6 +1,6 @@
 id: number-when
-slug: just-looking-around
-title: Just looking around
+slug: transaction-id-assignment
+title: Transaction ID assignment
 topic: row-versions
 skill: numbers
 kind: predict
@@ -10,7 +10,7 @@ needs: [old-version]
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T1 opens a transaction and looks at Asha’s balance. It hasn’t changed anything yet.
 facts:
-  - Every transaction that changes data has its own number. Row versions carry it as xmin and xmax.
+  - Every transaction that changes data has its own number, called the transaction ID. Row versions carry it as xmin and xmax.
   - The next number that Postgres will hand out is {T1}.
 scene:
   - {at: 0, text: "Asha has 100 and Ben has 50."}

@@ -1,4 +1,4 @@
--- @title Checking Ben’s balance
+-- @title SELECT during an UPDATE
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

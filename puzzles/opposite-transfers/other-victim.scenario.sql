@@ -1,4 +1,4 @@
--- @title Two transfers cross
+-- @title Deadlock between two transactions, second run
 -- @sessions T1 T2
 -- @session T1 deadlock_timeout=2s
 -- @session T2 deadlock_timeout=20s

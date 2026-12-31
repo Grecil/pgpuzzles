@@ -1,6 +1,6 @@
 id: both-lock
-slug: both-apps-lock
-title: Both apps lock
+slug: for-update-both-transactions
+title: FOR UPDATE in both transactions
 topic: same-row
 skill: lost-updates
 kind: contrast

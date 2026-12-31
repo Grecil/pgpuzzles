@@ -1,6 +1,6 @@
 id: case-missing-money
-slug: case-the-missing-money
-title: "Case: the missing money"
+slug: case-payments-and-transfers
+title: "Case: payments and transfers"
 topic: same-row
 skill: case
 kind: combine
@@ -58,7 +58,7 @@ real:
   - {at: 31, do: [29, 30, 31], text: "Both payments count, both transfers went through, and there are no errors. You’ve solved both complaints."}
 expect: {8.rows: "Asha 50, Ben 50", 14: "40P01", 21.rows: "Asha 20, Ben 50", 31.rows: "Asha 20, Ben 50"}
 takeaway: "Two problems that show up together can have different causes. Here, Postgres now does the calculation, and all transfers lock their rows in the same order."
-bridge: "This was the last case. You’ve followed one small bank from a change to a single row to many transactions at the same time. Thank you for playing it to the end."
+bridge: "You’ve now worked through concurrent updates, from a change to a single row to several transactions that lock the same rows."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED", section: "Postgres 19 docs, section 13.2.1: Read Committed", supports: "Why balance = balance - 50 is safe here. The second updater starts from the updated version of the row."}

@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/running-list/running-list.scenario.sql",
- "title": "Two lists of names",
+ "title": "The running list and snapshots",
  "engine": {
   "version": "19.0",
   "major": 19,

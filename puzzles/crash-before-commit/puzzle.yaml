@@ -1,6 +1,6 @@
 id: crash-before-commit
-slug: the-lights-go-out
-title: The lights go out
+slug: crash-before-commit
+title: Crash before COMMIT
 topic: row-versions
 skill: commit-log
 kind: predict

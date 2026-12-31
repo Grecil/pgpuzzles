@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/own-changes/own-changes.scenario.sql",
- "title": "Two new accounts",
+ "title": "Visibility of your own changes",
  "engine": {
   "version": "19.0",
   "major": 19,

@@ -1,4 +1,4 @@
--- @title One gone, one new, one changed
+-- @title Visibility of INSERT, UPDATE and DELETE
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

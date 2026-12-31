@@ -1,4 +1,4 @@
--- @title Chen joins in the middle
+-- @title INSERT during a long UPDATE
 -- @sessions T1 T2
 -- @each xids locks heap(accounts, 0-4) rows(accounts)
 

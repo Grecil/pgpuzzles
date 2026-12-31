@@ -18,7 +18,7 @@ Each run starts its own container, reachable only from this computer, and remove
 ## Scenario files
 
 ```sql
--- @title Gold status during a transfer
+-- @title UPDATE during a transfer
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

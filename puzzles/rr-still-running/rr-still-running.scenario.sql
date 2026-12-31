@@ -1,4 +1,4 @@
--- @title The stricter level
+-- @title UPDATE in Repeatable Read
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

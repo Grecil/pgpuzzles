@@ -1,4 +1,4 @@
--- @title Still on the list
+-- @title Visibility after a late COMMIT
 -- @sessions T1 T2 T3
 -- @each xids locks heap(accounts) rows(accounts)
 

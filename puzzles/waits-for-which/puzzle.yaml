@@ -1,6 +1,6 @@
 id: waits-for-which
-slug: what-is-t2-waiting-for
-title: What is T2 waiting for?
+slug: row-lock-waits
+title: Row lock waits
 topic: same-row
 skill: read-committed
 kind: narrow

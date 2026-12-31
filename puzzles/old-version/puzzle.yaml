@@ -1,6 +1,6 @@
 id: old-version
-slug: the-version-left-behind
-title: The version left behind
+slug: old-row-version
+title: The old version after an UPDATE
 topic: row-versions
 skill: versions
 kind: look inside

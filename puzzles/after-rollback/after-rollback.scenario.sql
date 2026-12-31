@@ -1,4 +1,4 @@
--- @title Never mind
+-- @title Storage after a ROLLBACK
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

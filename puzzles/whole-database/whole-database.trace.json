@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/whole-database/whole-database.scenario.sql",
- "title": "First Asha, then Ben",
+ "title": "Snapshot scope",
  "engine": {
   "version": "19.0",
   "major": 19,

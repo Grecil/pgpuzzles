@@ -1,6 +1,6 @@
 id: two-withdrawals
-slug: two-withdrawals-one-row
-title: Two withdrawals, one row
+slug: update-relative-value
+title: UPDATE with a relative value
 topic: same-row
 skill: read-committed
 kind: predict

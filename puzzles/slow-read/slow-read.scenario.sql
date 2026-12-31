@@ -1,4 +1,4 @@
--- @title A slow count of the money
+-- @title Long SELECT in Read Committed
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

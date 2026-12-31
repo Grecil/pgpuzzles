@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/above-xmax/above-xmax.scenario.sql",
- "title": "Too new to count",
+ "title": "Visibility of a later transaction",
  "engine": {
   "version": "19.0",
   "major": 19,

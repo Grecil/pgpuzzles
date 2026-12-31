@@ -1,6 +1,6 @@
 id: one-update
-slug: a-change-of-balance
-title: A change of balance
+slug: update-storage
+title: Storage after an UPDATE
 topic: row-versions
 skill: versions
 kind: predict

@@ -1,6 +1,6 @@
 id: compare-and-write
-slug: if-nothing-has-changed
-title: If nothing has changed
+slug: optimistic-locking
+title: Optimistic locking
 topic: same-row
 skill: lost-updates
 kind: predict
@@ -56,7 +56,7 @@ real:
   - {at: 6, do: [6], look: Asha.2, text: "T1 commits. T2 checks again on the newest version. The balance is 70, so the condition doesn’t match."}
   - {at: 6, woke: T2, text: "T2 gets UPDATE 0. T1’s 70 is still there, and the app can read again and retry."}
 expect: {4: "UPDATE 1", 5: "waits for T1", 6.T2: "UPDATE 0", 6.rows: "Asha 70, Ben 50"}
-takeaway: "You can put the balance that you read into the WHERE. If it has changed, you get UPDATE 0, and the other change isn’t lost."
+takeaway: "You can put the balance that you read into the WHERE. If it has changed, you get UPDATE 0, and the other change isn’t lost. This is called optimistic locking."
 bridge: "All of these puzzles used Read Committed. The next ones show how Repeatable Read handles the same problem."
 proof:
   docs:

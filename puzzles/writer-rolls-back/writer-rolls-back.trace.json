@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/writer-rolls-back/writer-rolls-back.scenario.sql",
- "title": "A gift taken back",
+ "title": "ROLLBACK during a lock wait",
  "engine": {
   "version": "19.0",
   "major": 19,

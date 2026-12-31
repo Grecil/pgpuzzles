@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/undo-time/undo-time.scenario.sql",
- "title": "A million rows too many",
+ "title": "ROLLBACK of a large UPDATE",
  "engine": {
   "version": "19.0",
   "major": 19,

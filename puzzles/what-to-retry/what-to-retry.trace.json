@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/what-to-retry/what-to-retry.scenario.sql",
- "title": "Try again, but from where?",
+ "title": "Retry after a serialization error",
  "engine": {
   "version": "19.0",
   "major": 19,

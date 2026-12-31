@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/rr-already-committed/rr-already-committed.scenario.sql",
- "title": "Nobody in the way",
+ "title": "UPDATE in Repeatable Read after a COMMIT",
  "engine": {
   "version": "19.0",
   "major": 19,

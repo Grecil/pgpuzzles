@@ -1,4 +1,4 @@
--- @title Take the picture
+-- @title Snapshot contents
 -- @sessions T1 T2 T3
 -- @each xids locks heap(accounts) rows(accounts)
 

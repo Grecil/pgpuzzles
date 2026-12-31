@@ -79,6 +79,6 @@ test("the story runs through every topic, and carries on where the reader stoppe
 });
 test("the result to share counts only sure answers and names no puzzle", () => {
   const h = play([...snapshots.puzzles.filter((id) => !["count-twice", "slow-read"].includes(id)).map((id) => `${id} ok`), "count-twice guess", "slow-read miss"]);
-  expect(shareLine(index, h, snapshots)).toBe("PGPuzzles, Who sees what? 13 of 15, all 3 brutal ones solved");
+  expect(shareLine(index, h, snapshots)).toBe("PGPuzzles, Snapshots: 13 of 15, all 3 brutal ones solved");
   expect(status(h, "count-twice")).toBe("guessed");
 });

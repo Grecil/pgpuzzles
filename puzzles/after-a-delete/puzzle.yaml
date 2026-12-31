@@ -1,6 +1,6 @@
 id: after-a-delete
-slug: ben-closes-his-account
-title: Ben closes his account
+slug: delete-storage
+title: Storage after a DELETE
 topic: row-versions
 skill: versions
 kind: predict

@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/many-rows/many-rows.scenario.sql",
- "title": "One statement each",
+ "title": "Row locks in single-statement UPDATEs",
  "engine": {
   "version": "19.0",
   "major": 19,

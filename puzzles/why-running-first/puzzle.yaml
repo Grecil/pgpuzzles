@@ -1,6 +1,6 @@
 id: why-running-first
-slug: two-unfinished-changes
-title: Two unfinished changes
+slug: transaction-status-after-crash
+title: Transaction status after a crash
 topic: row-versions
 skill: commit-log
 kind: contrast

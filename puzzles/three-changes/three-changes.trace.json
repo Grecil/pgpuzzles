@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/three-changes/three-changes.scenario.sql",
- "title": "One gone, one new, one changed",
+ "title": "Visibility of INSERT, UPDATE and DELETE",
  "engine": {
   "version": "19.0",
   "major": 19,

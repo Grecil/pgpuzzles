@@ -1,4 +1,4 @@
--- @title The lights go out
+-- @title Crash before COMMIT
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

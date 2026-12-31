@@ -1,6 +1,6 @@
 id: should-it-wait
-slug: is-anyone-using-this-row
-title: Is anyone using this row?
+slug: update-after-concurrent-rollback
+title: UPDATE after a concurrent ROLLBACK
 topic: row-versions
 skill: running-list
 kind: look inside

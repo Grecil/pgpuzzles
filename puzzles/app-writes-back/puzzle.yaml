@@ -1,6 +1,6 @@
 id: app-writes-back
-slug: the-app-does-the-maths
-title: The app does the maths
+slug: update-fixed-value
+title: UPDATE with a fixed value
 topic: same-row
 skill: lost-updates
 kind: predict

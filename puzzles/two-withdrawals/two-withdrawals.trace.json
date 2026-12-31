@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/two-withdrawals/two-withdrawals.scenario.sql",
- "title": "Two withdrawals, one row",
+ "title": "UPDATE with a relative value",
  "engine": {
   "version": "19.0",
   "major": 19,

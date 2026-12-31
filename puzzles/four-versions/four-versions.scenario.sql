@@ -1,4 +1,4 @@
--- @title Four Bens
+-- @title Visibility with multiple row versions
 -- @sessions T1 T2 T3
 -- @each xids locks heap(accounts) rows(accounts)
 

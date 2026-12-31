@@ -1,6 +1,6 @@
 id: after-rollback
-slug: never-mind
-title: Never mind
+slug: rollback-storage
+title: Storage after a ROLLBACK
 topic: row-versions
 skill: rollback
 kind: look inside

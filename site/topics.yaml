@@ -3,8 +3,8 @@
 # check:  the guided path starts with these, from easy to hard
 # recall: one puzzle from the topic before, so that an old skill gets tested again
 - id: row-versions
-  slug: what-counts
-  title: What counts?
+  slug: row-versions
+  title: Row versions
   about: When you change a row, Postgres keeps the old version for a while. You’ll learn how it knows which version counts, even after a rollback or a crash.
   check: [read-vs-writer, xmax-filled, number-when, after-rollback]
   puzzles: [one-update, old-version, after-a-delete, xmax-filled, number-when, number-why, running-list, should-it-wait, crash-before-commit, recovery-replay, why-running-first, undo-time, after-rollback, read-vs-writer, write-vs-writer, writer-rolls-back, case-crash]
@@ -31,8 +31,8 @@
       name: The case
       how: "Go through the transactions one at a time. For each one, ask whether its commit was recorded before the crash. If it was, its changes are kept. If it wasn’t, its changes don’t count, even if they had already been written to disk."
 - id: snapshots
-  slug: who-sees-what
-  title: Who sees what?
+  slug: snapshots
+  title: Snapshots
   about: Two people can read the same table and get different answers, and both can be right. You’ll learn what a snapshot is and how to work out what it shows.
   recall: writer-rolls-back
   check: [count-twice, first-query, in-list]
@@ -54,8 +54,8 @@
       name: The case
       how: "Compare the two snapshots. A snapshot doesn’t change after it’s taken, so two different ones mean that a new one was taken in between. Only Read Committed takes a new snapshot for every statement. (In Postgres, Read Uncommitted is the same thing.) In Repeatable Read, both queries would print the same line."
 - id: same-row
-  slug: same-row
-  title: Two changes, one row
+  slug: concurrent-updates
+  title: Concurrent updates
   about: Sometimes two transactions want to change the same row at the same time. You’ll learn when one has to wait, when it fails, and how a change can be lost without an error.
   recall: own-changes
   check: [two-withdrawals, app-writes-back, rr-still-running, opposite-transfers]

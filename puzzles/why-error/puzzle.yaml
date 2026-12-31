@@ -1,6 +1,6 @@
 id: why-error
-slug: why-not-just-carry-on
-title: Why not just carry on?
+slug: purpose-of-serialization-errors
+title: The purpose of serialization errors
 topic: same-row
 skill: repeatable-read
 kind: why this way

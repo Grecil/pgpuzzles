@@ -1,4 +1,4 @@
--- @title Finished, but how?
+-- @title Visibility after a ROLLBACK
 -- @sessions T1 T2 T3
 -- @each xids locks heap(accounts) rows(accounts)
 

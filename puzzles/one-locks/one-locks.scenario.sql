@@ -1,4 +1,4 @@
--- @title Half a lock
+-- @title FOR UPDATE in one transaction
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

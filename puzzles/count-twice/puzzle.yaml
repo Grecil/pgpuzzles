@@ -1,6 +1,6 @@
 id: count-twice
-slug: counting-twice
-title: Counting twice
+slug: repeated-select-read-committed
+title: Repeated SELECT in Read Committed
 topic: snapshots
 skill: when-taken
 kind: contrast

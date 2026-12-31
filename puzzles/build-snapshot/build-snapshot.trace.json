@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/build-snapshot/build-snapshot.scenario.sql",
- "title": "Take the picture",
+ "title": "Snapshot contents",
  "engine": {
   "version": "19.0",
   "major": 19,

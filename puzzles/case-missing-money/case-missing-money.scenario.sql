@@ -1,4 +1,4 @@
--- @title Case: the missing money
+-- @title Case: payments and transfers
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

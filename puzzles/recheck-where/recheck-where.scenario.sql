@@ -1,4 +1,4 @@
--- @title Gold status during a transfer
+-- @title UPDATE during a transfer
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

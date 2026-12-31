@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/recheck-where/recheck-where.scenario.sql",
- "title": "Gold status during a transfer",
+ "title": "UPDATE during a transfer",
  "engine": {
   "version": "19.0",
   "major": 19,

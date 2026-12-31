@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/rr-still-running/rr-still-running.scenario.sql",
- "title": "The stricter level",
+ "title": "UPDATE in Repeatable Read",
  "engine": {
   "version": "19.0",
   "major": 19,

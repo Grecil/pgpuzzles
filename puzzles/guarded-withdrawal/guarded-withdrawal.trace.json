@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/guarded-withdrawal/guarded-withdrawal.scenario.sql",
- "title": "Only if there’s enough",
+ "title": "Conditional UPDATE",
  "engine": {
   "version": "19.0",
   "major": 19,

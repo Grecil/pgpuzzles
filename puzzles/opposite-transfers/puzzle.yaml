@@ -1,6 +1,6 @@
 id: opposite-transfers
-slug: two-transfers-cross
-title: Two transfers cross
+slug: deadlock-two-transactions
+title: Deadlock between two transactions
 topic: same-row
 skill: deadlocks
 kind: predict

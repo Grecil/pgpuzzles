@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/why-error/why-error.scenario.sql",
- "title": "Why not just carry on?",
+ "title": "The purpose of serialization errors",
  "engine": {
   "version": "19.0",
   "major": 19,

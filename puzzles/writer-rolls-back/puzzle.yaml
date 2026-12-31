@@ -1,6 +1,6 @@
 id: writer-rolls-back
-slug: a-gift-taken-back
-title: A gift taken back
+slug: rollback-during-lock-wait
+title: ROLLBACK during a lock wait
 topic: row-versions
 skill: reading-writing
 kind: predict

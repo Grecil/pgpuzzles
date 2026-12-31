@@ -1,4 +1,4 @@
--- @title The version left behind
+-- @title The old version after an UPDATE
 -- @sessions T1
 -- @each xids locks heap(accounts) rows(accounts)
 

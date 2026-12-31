@@ -1,4 +1,4 @@
--- @title A random bonus
+-- @title WAL and crash recovery
 -- @sessions T1 T2
 -- @each xids wal heap(accounts) rows(accounts)
 

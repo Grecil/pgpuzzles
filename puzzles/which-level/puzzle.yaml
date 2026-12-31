@@ -1,6 +1,6 @@
 id: which-level
-slug: case-the-unlabelled-transaction
-title: "Case: the unlabelled transaction"
+slug: case-identify-isolation-level
+title: "Case: identify the isolation level"
 topic: snapshots
 skill: case
 kind: combine

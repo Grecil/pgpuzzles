@@ -1,4 +1,4 @@
--- @title Too new to count
+-- @title Visibility of a later transaction
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

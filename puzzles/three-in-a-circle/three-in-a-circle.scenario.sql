@@ -1,4 +1,4 @@
--- @title Three in a row
+-- @title Lock chain with three transactions
 -- @sessions T1 T2 T3
 -- @each xids locks heap(accounts) rows(accounts)
 

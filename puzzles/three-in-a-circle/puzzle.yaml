@@ -1,6 +1,6 @@
 id: three-in-a-circle
-slug: three-in-a-row
-title: Three in a row
+slug: lock-chain-three-transactions
+title: Lock chain with three transactions
 topic: same-row
 skill: deadlocks
 kind: limits

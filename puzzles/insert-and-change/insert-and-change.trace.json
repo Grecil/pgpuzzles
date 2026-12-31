@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/insert-and-change/insert-and-change.scenario.sql",
- "title": "Ten for everyone",
+ "title": "Concurrent UPDATE and INSERT",
  "engine": {
   "version": "19.0",
   "major": 19,

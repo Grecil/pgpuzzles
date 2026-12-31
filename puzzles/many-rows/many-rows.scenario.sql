@@ -1,4 +1,4 @@
--- @title One statement each
+-- @title Row locks in single-statement UPDATEs
 -- @sessions T1 T2
 -- @session T1 deadlock_timeout=20s
 -- @session T2 enable_seqscan=off enable_bitmapscan=off

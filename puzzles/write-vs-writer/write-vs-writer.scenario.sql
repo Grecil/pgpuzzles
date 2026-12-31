@@ -1,4 +1,4 @@
--- @title Two gifts for Ben
+-- @title UPDATE during another UPDATE
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

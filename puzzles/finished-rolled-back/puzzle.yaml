@@ -1,6 +1,6 @@
 id: finished-rolled-back
-slug: finished-but-how
-title: Finished, but how?
+slug: visibility-after-rollback
+title: Visibility after a ROLLBACK
 topic: snapshots
 skill: using
 kind: look inside

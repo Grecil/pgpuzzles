@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/waits-for-which/waits-for-which.scenario.sql",
- "title": "What is T2 waiting for?",
+ "title": "Row lock waits",
  "engine": {
   "version": "19.0",
   "major": 19,

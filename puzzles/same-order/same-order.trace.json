@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/same-order/same-order.scenario.sql",
- "title": "A rule for transfers",
+ "title": "Deadlock prevention",
  "engine": {
   "version": "19.0",
   "major": 19,

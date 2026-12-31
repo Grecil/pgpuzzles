@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/why-running-first/why-running-first.scenario.sql",
- "title": "Two unfinished changes",
+ "title": "Transaction status after a crash",
  "engine": {
   "version": "19.0",
   "major": 19,

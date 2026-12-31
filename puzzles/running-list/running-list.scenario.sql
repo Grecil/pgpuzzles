@@ -1,4 +1,4 @@
--- @title Two lists of names
+-- @title The running list and snapshots
 -- @sessions T1 T2 T3
 -- @each xids locks heap(accounts) rows(accounts)
 

@@ -2,7 +2,7 @@
 
 Animated puzzles about how Postgres behaves. You step through a real run, predict what happens next, then watch your prediction play out next to what Postgres did.
 
-There are 51 puzzles in three topics. One story about a little bank runs through all of them: what a change leaves behind, who gets to see it, and what happens when two people want the same row.
+The puzzles are grouped by topic, and each page has the address `/topic-name/puzzle-name/`. The topics so far are row versions, snapshots and concurrent updates. Their puzzles use the same small bank as an example.
 
 The site is plain static files. It has no server, accounts or tracking. Your progress stays in your browser.
 
@@ -37,7 +37,7 @@ To add one:
 
 1. Write the scenario and record it with `bun run record <file>`. You need Docker. See [tools/recorder](tools/recorder/README.md).
 2. Write `puzzle.yaml`. Copy an existing one, such as [four-versions](puzzles/four-versions/puzzle.yaml).
-3. Add its id to a topic in [site/topics.yaml](site/topics.yaml). That file sets the order of the story and the skills in each topic.
+3. Add its id to a topic in [site/topics.yaml](site/topics.yaml). That file sets the order of the puzzles and the skills in each topic.
 4. Run it 20 times with `bun run record <file> --repeat 20`. The count is kept in `puzzles/runs.json`.
 5. Run `bun run build`, `bun run cards` and `bun test`.
 
@@ -48,13 +48,13 @@ To add one:
 - `expect` says what the recording must show for the answer to be right. The build fails if it doesn't.
 - `key` is the letter of the right option. Spread the letters evenly.
 - Every wrong option needs the belief behind it, what's true in it, where it breaks, and a `replay` that plays it out up to that point.
-- `next` on a wrong option names a puzzle about just that step. The site only offers it if it comes earlier in the story.
+- `next` on a wrong option names a puzzle about just that step. The site only offers it if it comes earlier in the order.
 - `bridge` is the sentence that leads on to the next puzzle.
 - `approved_by` and `checked_by` say who has looked at it.
 
 ### Which puzzle comes next
 
-The rules are in [site/path.ts](site/path.ts). By default the story runs in order. A reader can also take a guided path through a topic. It starts with a short check, and then picks puzzles for the skills they don't have yet. A skill counts once two different puzzles were answered right and sure, at least one of them without a fresh explanation.
+The rules are in [site/path.ts](site/path.ts). By default the puzzles run in order. A reader can also take a guided path through a topic. It starts with a short check, and then picks puzzles for the skills they don't have yet. A skill counts once two different puzzles were answered right and sure, at least one of them without a fresh explanation.
 
 ## Credits
 

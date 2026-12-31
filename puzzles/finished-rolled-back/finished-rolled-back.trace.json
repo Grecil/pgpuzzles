@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/finished-rolled-back/finished-rolled-back.scenario.sql",
- "title": "Finished, but how?",
+ "title": "Visibility after a ROLLBACK",
  "engine": {
   "version": "19.0",
   "major": 19,

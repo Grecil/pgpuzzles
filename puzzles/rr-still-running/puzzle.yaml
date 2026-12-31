@@ -1,6 +1,6 @@
 id: rr-still-running
-slug: the-stricter-level
-title: The stricter level
+slug: update-repeatable-read
+title: UPDATE in Repeatable Read
 topic: same-row
 skill: repeatable-read
 kind: predict

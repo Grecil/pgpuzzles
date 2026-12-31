@@ -77,13 +77,13 @@ function page(z: Loaded, topic: FullTopic) {
   return shell({
     title: `${p.title} | PGPuzzles`,
     about: `${p.intro} What will Postgres do?`,
-    root: "../",
-    card: `cards/${p.slug}.png`,
-    path: `${p.slug}/`,
+    root: "../../",
+    card: `cards/${z.id}.png`,
+    path: `${index.puzzles[z.id].slug}/`,
     bar: `<a class="skip" href="#stage">Skip to the puzzle</a>
 <header class="bar">
-  <a class="brand" href="../">${MARK}pgpuzzles</a>
-  <nav class="crumb" aria-label="Topic"><a href="../${topic.slug}/">${esc(topic.title)}</a> <span>${nth} of ${topic.puzzles.length}</span></nav>
+  <a class="brand" href="../../">${MARK}pgpuzzles</a>
+  <nav class="crumb" aria-label="Topic"><a href="../">${esc(topic.title)}</a> <span>${nth} of ${topic.puzzles.length}</span></nav>
   ${bars(p.level)}
 </header>
 <div class="path-note" hidden><span></span> <button type="button" class="plain" data-act="leave">Leave the path</button></div>`,
@@ -208,10 +208,10 @@ function home() {
   <section class="intro">
     <h1>What will Postgres do?</h1>
     <div class="brief">
-      <div><p class="lede">These puzzles are about a small bank whose customers often want something at the same moment. You step through a real run and predict what Postgres does next. Then you see what it did and why.</p>
+      <div><p class="lede">These puzzles help you understand how Postgres works inside. You step through a real run and predict what Postgres does next. Then you see what it did and why.</p>
       <p class="go"><a class="button primary" data-act="start" href="./${first.slug}/">Start with the first puzzle</a><button type="button" data-act="surprise">Open a random puzzle</button></p>
       <p class="up-next">Next up: ${esc(first.title)}</p></div>
-      <ul class="facts"><li>The ${count} puzzles tell one story, and each one prepares you for the next. You can also open any of them right away.</li><li>It’s fine to be wrong. You can then play your own prediction and see the step where Postgres does something else.</li><li>You don’t need to install anything. Every run was recorded on a real Postgres ${esc(version)}.</li></ul>
+      <ul class="facts"><li>The puzzles are grouped by topic, and you can open any of them right away. If a topic is new to you, it helps to go through it in order.</li><li>It’s fine to be wrong. You can then play your own prediction and see the step where Postgres does something else.</li><li>You don’t need to install anything. Every run was recorded on a real Postgres ${esc(version)}.</li></ul>
     </div>
   </section>
   ${levels}
@@ -244,8 +244,8 @@ function topicPage(t: FullTopic) {
     </div>
   </section>
   <section class="share" aria-labelledby="share" hidden><h2 id="share">Your result</h2><p class="share-line"></p><p class="go"><button type="button" data-act="copy">Copy it with a link</button><span class="copied" role="status"></span></p></section>
-  <section class="topic" aria-labelledby="all"><div class="topic-head"><h2 id="all">All puzzles in this topic</h2><p>They follow one story, but you can start with any of them.</p><p class="tally" data-count="${t.id}">${t.puzzles.length} puzzles</p></div>${listOf(t, "../")}</section>
-  <p class="again">${next ? `The story continues in <a href="../${next.slug}/">${esc(next.title)}</a>` : '<a href="../">Back to all topics</a>'}</p>
+  <section class="topic" aria-labelledby="all"><div class="topic-head"><h2 id="all">All puzzles in this topic</h2><p>If this topic is new to you, it helps to go through them in order. You can also start with any of them.</p><p class="tally" data-count="${t.id}">${t.puzzles.length} puzzles</p></div>${listOf(t, "../")}</section>
+  <p class="again">${next ? `The next topic is <a href="../${next.slug}/">${esc(next.title)}</a>` : '<a href="../">Back to all topics</a>'}</p>
 </main>`,
     script: '<script type="module" src="../assets/pages.js"></script>',
   });
@@ -261,7 +261,7 @@ for (const topic of index.topics)
       version = z.engine.version;
       const wrong = z.expect.filter((e) => e.want !== e.got);
       if (wrong.length) throw new Error(`${id}: the recording doesn't say what the puzzle does: ${JSON.stringify(wrong)}`);
-      const out = path.join(DIST, p.slug);
+      const out = path.join(DIST, index.puzzles[id].slug);
       await mkdir(path.join(out, "proof"), { recursive: true });
       await Bun.write(path.join(out, "index.html"), page(z, topic));
       const data = {

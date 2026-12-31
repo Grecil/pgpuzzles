@@ -1,6 +1,6 @@
 id: guarded-withdrawal
-slug: only-if-theres-enough
-title: Only if there’s enough
+slug: conditional-update
+title: Conditional UPDATE
 topic: same-row
 skill: read-committed
 kind: predict

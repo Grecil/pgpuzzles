@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/opposite-transfers/other-victim.scenario.sql",
- "title": "Two transfers cross",
+ "title": "Deadlock between two transactions, second run",
  "engine": {
   "version": "19.0",
   "major": 19,

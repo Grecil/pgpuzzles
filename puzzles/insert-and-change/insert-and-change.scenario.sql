@@ -1,4 +1,4 @@
--- @title Ten for everyone
+-- @title Concurrent UPDATE and INSERT
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

@@ -1,4 +1,4 @@
--- @title One more has started
+-- @title Snapshot xmax
 -- @sessions T1 T2 T3
 -- @each xids locks heap(accounts) rows(accounts)
 

@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/crash-before-commit/crash-before-commit.scenario.sql",
- "title": "The lights go out",
+ "title": "Crash before COMMIT",
  "engine": {
   "version": "19.0",
   "major": 19,

@@ -1,6 +1,6 @@
 id: slow-update
-slug: chen-joins-in-the-middle
-title: Chen joins in the middle
+slug: insert-during-long-update
+title: INSERT during a long UPDATE
 topic: snapshots
 skill: when-taken
 kind: predict

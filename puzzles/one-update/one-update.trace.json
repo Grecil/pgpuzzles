@@ -1,7 +1,7 @@
 {
  "v": 1,
  "scenario": "puzzles/one-update/one-update.scenario.sql",
- "title": "A change of balance",
+ "title": "Storage after an UPDATE",
  "engine": {
   "version": "19.0",
   "major": 19,

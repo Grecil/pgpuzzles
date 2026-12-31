@@ -1,4 +1,4 @@
--- @title Only if there’s enough
+-- @title Conditional UPDATE
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

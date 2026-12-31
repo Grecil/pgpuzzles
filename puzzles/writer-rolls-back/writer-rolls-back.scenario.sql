@@ -1,4 +1,4 @@
--- @title A gift taken back
+-- @title ROLLBACK during a lock wait
 -- @sessions T1 T2
 -- @each xids locks heap(accounts) rows(accounts)
 

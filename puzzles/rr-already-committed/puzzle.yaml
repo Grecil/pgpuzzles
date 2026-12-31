@@ -1,6 +1,6 @@
 id: rr-already-committed
-slug: nobody-in-the-way
-title: Nobody in the way
+slug: update-repeatable-read-after-commit
+title: UPDATE in Repeatable Read after a COMMIT
 topic: same-row
 skill: repeatable-read
 kind: contrast
