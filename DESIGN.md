@@ -13,6 +13,7 @@ colors:
   on-primary: "oklch(0.15 0.03 272)"
   session-one: "oklch(0.76 0.125 262)"
   session-two: "oklch(0.79 0.15 52)"
+  session-three: "oklch(0.82 0.15 155)"
   gold: "oklch(0.91 0.17 102)"
 typography:
   title:
@@ -95,8 +96,8 @@ The code tokens live in [site/style.css](site/style.css). Change them and this f
 The site is dark only. Never add a light theme.
 
 - One ink-blue ramp makes the page: `background` is the lightest layer, `surface` is the stage, and `well` holds the cells and controls. Never use plain black, because it looked flat.
-- `session-one` (blue) is always T1 and `session-two` (orange) is always T2. A third session needs a new hue, chosen and added here first.
-- Orange also marks what T2 causes: the reticle, checks, waits and "It breaks here".
+- `session-one` (blue) is always T1, `session-two` (orange) is always T2 and `session-three` (green) is always T3. A fourth needs a new hue, chosen and added here first.
+- The reticle, checks and waits take the colour of the session that causes them. "It breaks here" is always orange.
 - `gold` belongs to this puzzle's gold status. Don't use it as a general accent.
 - White fill marks the one main action, the chosen answer and the takeaway.
 - `border` is for quiet dividers. `border-strong` is for anything the reader can press, and for cells.
@@ -130,7 +131,7 @@ The background carries two patterns, built in [site/build.ts](site/build.ts):
 ## Shapes
 
 - Corners are always square. The only round shape is T1's circle.
-- T1 is a circle and T2 is a square, wherever they appear.
+- T1 is a circle, T2 is a square and T3 is a triangle, wherever they appear.
 - Lines are 1 to 1.5px. The reticle is 3px.
 - Solid lines mean real or committed. Dashed lines mean waiting, not committed, or not real.
 - Steps are small diamonds.
@@ -157,6 +158,10 @@ The background carries two patterns, built in [site/build.ts](site/build.ts):
 - **Stage** (`#stage`): the log, row versions, sentence and controls. Its drawing code is in [site/client.ts](site/client.ts).
 - **Prediction**: a diagonal hatch behind the stage and the line "This didn't happen". The last step crosses out the cell and names the rule that breaks it.
 - **Tabs**: only "Your prediction" and "What Postgres did", and only after a wrong answer.
+- **Strips**: small boxes under the rows for what isn't on the page, such as a snapshot, the running list or the commit log. Each entry is a chip with a number and a word.
+- **Cells** get smaller when a row has more than two versions or there are more than three rows. At most four versions show, with a count of the older ones.
+- **What's next**: one white button that leads on. At most one quieter button beside it offers another way.
+- **Home and topic pages**: the puzzles are a numbered list, like tuples on a page. Each shows its level and, once answered, "solved", "guessed right" or "missed".
 - **Options**: four boxes with lettered keys, then "I can explain it" or "I'm guessing".
 - **Proof**: every row that was checked, the script, its real output and a link to the docs.
 

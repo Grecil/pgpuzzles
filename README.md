@@ -2,6 +2,8 @@
 
 Animated puzzles about how Postgres behaves. You step through a real run, predict what happens next, then watch your prediction play out next to what Postgres did.
 
+There are 51 puzzles in three topics. One story about a little bank runs through all of them: what a change leaves behind, who gets to see it, and what happens when two people want the same row.
+
 The site is plain static files. It has no server, accounts or tracking. Your progress stays in your browser.
 
 ## Run it
@@ -13,19 +15,46 @@ bun install
 bun run build     # writes dist/
 bun run preview   # serves dist/ on http://127.0.0.1:4173
 bun test
+bun run cards     # redraws the share pictures whose words changed (needs Edge or Chrome)
 ```
 
 `dist/` uses relative links only, so it works at the root of a domain and in a sub-folder.
+
+Two settings are optional when you build:
+
+- `SITE_URL`: where the site will live, such as `https://example.org/puzzles`. It turns on the share pictures, which need a full address.
+- `REPORT_URL`: where readers can report a mistake. It adds a "This looks wrong" link to every answer.
 
 ## How a puzzle is made
 
 Each folder in `puzzles/` holds one puzzle:
 
-- `puzzle.yaml`: the scene, question, options and explanations
-- `proof/`: the script, its real output, and `run.sh` to repeat it
-- `*.scenario.sql` and `*.trace.json`: the scenario and its recording
+- `puzzle.yaml`: the scene, question, options, explanations and docs links
+- `*.scenario.sql`: the script that runs on a real Postgres
+- `*.trace.json`: the recording of that run, which the animation is drawn from
 
-The animation is built from the recording, and the tests check that the two agree. To record a scenario you need Docker. See [tools/recorder](tools/recorder/README.md).
+To add one:
+
+1. Write the scenario and record it with `bun run record <file>`. You need Docker. See [tools/recorder](tools/recorder/README.md).
+2. Write `puzzle.yaml`. Copy an existing one, such as [four-versions](puzzles/four-versions/puzzle.yaml).
+3. Add its id to a topic in [site/topics.yaml](site/topics.yaml). That file sets the order of the story and the skills in each topic.
+4. Run it 20 times with `bun run record <file> --repeat 20`. The count is kept in `puzzles/runs.json`.
+5. Run `bun run build`, `bun run cards` and `bun test`.
+
+### What goes in puzzle.yaml
+
+- `at` is a step in the recording, and `do` lists the statements that ran since the last picture.
+- `{T1}` becomes a transaction's number and `{Ben.2@7}` becomes the one that made Ben's second version at step 7. Never type these numbers by hand.
+- `expect` says what the recording must show for the answer to be right. The build fails if it doesn't.
+- `key` is the letter of the right option. Spread the letters evenly.
+- Every wrong option needs the belief behind it, what's true in it, where it breaks, and a `replay` that plays it out up to that point.
+- `next` on a wrong option names a puzzle about just that step. The site only offers it if it comes earlier in the story.
+- `bridge` is the sentence that leads on to the next puzzle.
+- `approved_by` and `checked_by` say who has looked at it.
+
+### Which puzzle comes next
+
+The rules are in [site/path.ts](site/path.ts). By default the story runs in order. A reader can also take a guided path through a topic. It starts with a short check, and then picks puzzles for the skills they don't have yet. A skill counts once two different puzzles were answered right and sure, at least one of them without a fresh explanation.
 
 ## Credits
 

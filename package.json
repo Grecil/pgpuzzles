@@ -5,6 +5,7 @@
   "scripts": {
     "record": "bun tools/recorder/record.mjs",
     "build": "bun site/build.ts",
+    "cards": "bun site/cards.ts",
     "preview": "bun site/build.ts && bun site/preview.ts",
     "test": "bun test"
   },

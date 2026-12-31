@@ -1,0 +1,78 @@
+# The story: the topics in order, the puzzles of each in order, and the skills they test.
+# how:    explains the whole mechanism. Shown after two misses in a row
+# check:  the guided path starts with these, from easy to hard
+# recall: one puzzle from the topic before, so that an old skill gets tested again
+- id: row-versions
+  slug: what-counts
+  title: What counts?
+  about: Every change leaves something behind on the page. Learn how Postgres tells what counts from what never happened.
+  check: [read-vs-writer, xmax-filled, number-when, after-rollback]
+  puzzles: [one-update, old-version, after-a-delete, xmax-filled, number-when, number-why, running-list, should-it-wait, crash-before-commit, recovery-replay, why-running-first, undo-time, after-rollback, read-vs-writer, write-vs-writer, writer-rolls-back, case-crash]
+  skills:
+    - id: versions
+      name: Row versions
+      how: A row is stored as one or more versions. Each version carries two numbers. xmin is the transaction that made it, and xmax is the one that replaced, deleted or locked it. An update fills in xmax on the old version and adds a new one. A delete only fills in xmax. Nothing is overwritten, and a number alone doesn’t say whether that transaction committed.
+    - id: numbers
+      name: Transaction numbers
+      how: Postgres gives a transaction its number at its first change, not at BEGIN. The number is written on every version that the transaction makes or ends. That’s how anyone who meets a version can look up who made it, and whether they committed.
+    - id: running-list
+      name: The running list
+      how: The running list is in shared memory. It says which transactions are running right now, and it changes all the time. A snapshot is a copy from one moment, and it never changes. Reading uses the snapshot, to decide what you see. Writing uses the running list, to decide whether you have to wait.
+    - id: commit-log
+      name: The commit log
+      how: At COMMIT, Postgres writes a commit record to disk and then marks the transaction in the commit log. After a crash, it repeats the recorded changes. A transaction without a commit record counts as rolled back. If the commit log says nothing, the transaction may be running or may have been cut off, so the running list is checked first.
+    - id: rollback
+      name: Rolling back
+      how: A rollback changes no rows. It marks the transaction as rolled back in the commit log, and that’s all. Its versions stay on the page, and everyone who meets them looks the number up and skips them. That’s why undoing a million rows takes no longer than undoing one.
+    - id: reading-writing
+      name: Readers and writers
+      how: A plain SELECT never waits for someone who is changing a row. In the default isolation level, it uses the last committed version. If two writers want the same row, the second waits for the first. When the first one ends, the second goes on. After a commit it works on the new version, and after a rollback it works on the old one.
+    - id: case
+      name: The case
+      how: Take the transactions one by one. For each, ask whether its commit was recorded before the crash. If it was, its changes are there. If it wasn’t, they don’t count, wherever they had been written.
+- id: snapshots
+  slug: who-sees-what
+  title: Who sees what?
+  about: Two people look at the same table and get different answers, and both are right. Learn what a snapshot is and work out what it shows.
+  recall: writer-rolls-back
+  check: [count-twice, first-query, in-list]
+  puzzles: [first-query, whole-database, slow-read, slow-update, count-twice, build-snapshot, next-started, above-xmax, in-list, finished-rolled-back, four-versions, why-not-live, own-changes, three-changes, which-level]
+  skills:
+    - id: when-taken
+      name: When it’s taken
+      how: In Read Committed, every statement takes a new snapshot when it starts. In Repeatable Read, the first query takes one, and the transaction keeps it to the end. BEGIN doesn’t take one. A snapshot covers the whole database at one moment, however long the statement runs. That’s why numbers read together belong together.
+    - id: inside
+      name: What’s in it
+      how: A snapshot is written as xmin:xmax:list. xmin is the oldest transaction that’s still running, so everything before it has finished. xmax is one past the newest finished one, so everything from there on is too new. The list holds those in between that were still running. If nobody is running, xmin is the same as xmax. How a transaction ended isn’t in there.
+    - id: using
+      name: Using it
+      how: To see whether a transaction counts for you, ask three questions in this order. Is its number below the snapshot’s xmax? Is it missing from the list? Does the commit log say it committed? Only three times yes means that it counts. You see a version if the transaction in its xmin counts, and the one in its xmax doesn’t.
+    - id: limits
+      name: Its limits
+      how: The snapshot is only about other people’s changes. Your own earlier changes always count, even before you commit. For everyone else’s, it makes no difference whether they changed, added or deleted a row. If they aren’t in your snapshot, you don’t see them.
+    - id: case
+      name: The case
+      how: Compare the two snapshots. A snapshot never changes, so two different ones mean that a new one was taken in between. Only Read Committed takes a new one for every statement. (In Postgres, Read Uncommitted is the same thing.) In Repeatable Read, both queries would print the same line.
+- id: same-row
+  slug: same-row
+  title: Two changes, one row
+  about: Both want the same row at the same time. Learn who waits, who wins, and how money can disappear without an error.
+  recall: own-changes
+  check: [two-withdrawals, app-writes-back, rr-still-running, opposite-transfers]
+  puzzles: [two-withdrawals, guarded-withdrawal, recheck-where, waits-for-which, insert-and-change, app-writes-back, one-locks, both-lock, compare-and-write, rr-still-running, rr-already-committed, rr-rolls-back, what-to-retry, why-error, opposite-transfers, same-order, three-in-a-circle, many-rows, case-missing-money]
+  skills:
+    - id: read-committed
+      name: Read Committed
+      how: An UPDATE searches once, with a snapshot from when it started. If a running transaction has changed a row that it found, it waits. After a commit, it takes the newest version of that row and checks the WHERE again. If it still matches, the update works from the new values. If not, the row is skipped, without an error. Rows that it didn’t find at the start are never picked up.
+    - id: lost-updates
+      name: Lost updates
+      how: An update gets lost when an app reads a value, does the sum itself and writes back a fixed number. Postgres can’t tell that the number is out of date. In Read Committed, there are three ways out. Let the UPDATE do the sum. Read with FOR UPDATE, in every app that writes. Or put the old value into the WHERE and look at the number of updated rows.
+    - id: repeatable-read
+      name: Repeatable Read
+      how: A transaction in Repeatable Read may only change rows that nobody has changed since its snapshot. If someone is changing the row right now, it waits. A commit then leads to an error, and a rollback lets it go on. If the other one has already committed, the error comes at once. Then the app has to run everything again from BEGIN, including the reads.
+    - id: deadlocks
+      name: Deadlocks
+      how: Each UPDATE locks its rows one at a time and keeps the locks until its transaction ends. If transactions wait for each other in a circle, none of them can go on. Postgres finds the circle and cancels one, and you can’t rely on which. To avoid it, lock shared rows in the same order everywhere, and take the strongest lock you’ll need right away.
+    - id: case
+      name: The case
+      how: Take the two complaints one at a time. For the missing money, look for a number that was read, changed in the app and written back. For the failed transfers, look at the order in which each one locks its rows. A fix for one doesn’t help with the other.

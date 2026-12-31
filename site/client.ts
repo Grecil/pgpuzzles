@@ -1,12 +1,31 @@
-import type { Frame, LogRow } from "./puzzle";
+// Plays one puzzle: draws the frames, asks the question, and leads on to the next one.
+import type { Frame, LogRow, Strip, Version } from "./puzzle";
+import { after, guided, reaches, record, status, stuck, type Index } from "./path";
+import { detour, guide, history, picked as store, type Pick } from "./store";
 
-type Puzzle = { id: string; version: string; scene: Frame[]; real: Frame[]; replays: (Frame[] | null)[]; right: number; answer: string };
+type Puzzle = {
+  id: string;
+  version: string;
+  scene: Frame[];
+  real: Frame[];
+  replays: (Frame[] | null)[];
+  narrower: string[];
+  right: number;
+  answer: string;
+  bridge: string;
+  how: string;
+  legend: { scene: string; after: string };
+  index: Index;
+};
 declare const __PUZZLE__: Puzzle; // the build replaces this with the data, once
 const PUZZLE: Puzzle = __PUZZLE__;
+const { index } = PUZZLE;
+const me = index.puzzles[PUZZLE.id];
 
 const STEP_MS = 3000;
 const KEYS = ["A", "B", "C", "D"];
-const STORE = `pgpuzzles:${PUZZLE.id}`;
+/** the most versions of one row that are drawn at once. Older ones are counted instead */
+const MOST = 4;
 const $ = <T extends HTMLElement = HTMLElement>(s: string, from: ParentNode = document) => from.querySelector<T>(s)!;
 const $$ = <T extends HTMLElement = HTMLElement>(s: string, from: ParentNode = document) => [...from.querySelectorAll<T>(s)];
 const el = (tag: string, cls = "", text = "") => Object.assign(document.createElement(tag), { className: cls, textContent: text });
@@ -14,6 +33,7 @@ const el = (tag: string, cls = "", text = "") => Object.assign(document.createEl
 const stage = $("#stage");
 const question = $("#question");
 const answer = $("#answer");
+const table = $(".table");
 const cells = $(".cells");
 const reticle = $(".reticle");
 const step = $<HTMLButtonElement>("[data-act=step]");
@@ -22,107 +42,211 @@ const play = $<HTMLButtonElement>("[data-act=play]");
 const reset = $<HTMLButtonElement>("[data-act=reset]");
 const speed = $<HTMLSelectElement>(".speed select");
 
-type View = { key: string; frames: Frame[]; seen: number; at: number; start: number };
-let picked: { choice: number; sure: boolean } | null = null;
-let view: View = { key: "scene", frames: PUZZLE.scene, seen: 0, at: 0, start: 0 };
+type View = { key: string; frames: Frame[]; seen: number; at: number };
+let picked: Pick | null = null;
+let view: View = { key: "scene", frames: PUZZLE.scene, seen: 0, at: 0 };
 let timer = 0;
 
-// ---- drawing ----
+// ---- the log: one lane per transaction ----
+
+type Lane = { from: number; to: number };
+/** where each session's lane starts and ends. It's open from BEGIN to COMMIT, or while a single statement waits */
+function lanes(rows: LogRow[], session: string): Lane[] {
+  const out: Lane[] = [];
+  let open: Lane | null = null;
+  let inTxn = false;
+  rows.forEach((r, i) => {
+    if (r.kind === "crash") {
+      if (open) open.to = i;
+      open = null;
+      inTxn = false;
+    }
+    if (r.session !== session) return;
+    if (!open && (r.kind === "begins" || r.kind === "waits")) out.push((open = { from: i, to: Infinity }));
+    if (r.kind === "begins") inTxn = true;
+    const over = r.kind === "commits" || r.kind === "rolls" || ((r.kind === "woke" || r.kind === "claim") && r.ends !== false) || (r.kind === "error" && !inTxn);
+    if (over && open) {
+      open.to = i;
+      open = null;
+      inTxn = false;
+    }
+  });
+  return out;
+}
+/** the wait that covers this row, if there is one */
+function waiting(rows: LogRow[], session: string, i: number) {
+  for (let k = i; k >= 0; k--) {
+    if (rows[k].session !== session) continue;
+    if (rows[k].kind === "waits") return true;
+    if (k < i || rows[k].kind !== "ran") return false;
+  }
+  return false;
+}
 
 function drawLog(f: Frame, asking: boolean) {
   const rows = f.log;
   const list = $(".rows");
-  const woken = rows.some((r) => r.kind === "woke" || r.kind === "claim" || (r.kind === "commits" && f.look));
-  const items = rows.map((r, i) => {
-    const li = el("li", `row ${r.session.toLowerCase()} ${r.kind}`);
-    const waitAt = rows.findIndex((x) => x.kind === "waits");
-    const t2Last = rows.findIndex((x) => x.kind === "woke" || x.kind === "claim");
-    const commitAt = rows.findIndex((x) => x.kind === "commits");
-    const lane = (n: 1 | 2) => {
-      const rail = el("span", `rail r${n}`);
-      const [from, to] = n === 1 ? [0, commitAt] : [waitAt, t2Last];
-      const on = from >= 0 && i >= from && (to < 0 || i <= to);
-      if (on) rail.classList.add("on");
-      if (i === from) rail.classList.add("first");
-      if (to >= 0 && i === to) rail.classList.add("last");
-      if (n === 2 && on && i >= waitAt) rail.classList.add("dashed");
-      if ((n === 1) === (r.session === "T1")) rail.append(el("i", "node"));
-      return rail;
-    };
+  const sessions = [...new Set(view.frames.flatMap((x) => x.log.map((r) => r.session)))].filter((s) => s !== "system").sort();
+  $(".log").style.setProperty("--lanes", String(sessions.length));
+  $$(".log-head .who").forEach((w) => (w.hidden = !sessions.includes(w.dataset.who!)));
+  const open = sessions.map((s) => lanes(rows, s));
+  const row = (r: LogRow | null, i: number) => {
+    const li = el("li", r ? `row ${r.session.toLowerCase()} ${r.kind}` : "row ask");
+    sessions.forEach((s, n) => {
+      const rail = el("span", `rail ${s.toLowerCase()}`);
+      const lane = open[n].find((l) => i >= l.from && i <= l.to);
+      if (lane) {
+        rail.classList.add("on");
+        if (i === lane.from) rail.classList.add("first");
+        if (i === lane.to) rail.classList.add("last");
+        if (!r || waiting(rows, s, i)) rail.classList.add("dashed");
+      }
+      if (r?.session === s) rail.append(el("i", "node"));
+      li.append(rail);
+    });
     const body = el("span", "body");
-    body.append(el("span", "sr", `${r.session}: `));
-    if (r.sql) body.append(el("code", "sql", r.sql));
-    if (r.result) {
-      const waited = r.kind === "waits" && woken;
-      body.append(el("span", "res", waited ? r.result.replace("waits", "waited") : r.result));
+    if (r && r.session !== "system") body.append(el("span", "sr", `${r.session}: `));
+    if (r?.sql) body.append(el(r.kind === "crash" || r.kind === "restart" ? "span" : "code", "sql", r.sql));
+    if (r?.result) {
+      const over = r.kind === "waits" && rows.slice(i + 1).some((x) => x.session === r.session);
+      body.append(el("span", "res", over ? r.result.replace(/^waits/, "waited") : r.result));
     }
-    li.append(lane(1), lane(2), body);
+    if (!r) body.append(el("span", "res", "Your call"));
+    li.append(body);
     return li;
-  });
-  if (asking) {
-    const li = el("li", "row t2 ask");
-    const r1 = el("span", "rail r1 on dashed");
-    const r2 = el("span", "rail r2 on dashed");
-    r2.append(el("i", "node"));
-    const body = el("span", "body");
-    body.append(el("span", "res", "Your call"));
-    li.append(r1, r2, body);
-    items.push(li);
-  }
+  };
+  const items = rows.map(row);
+  if (asking) items.push(row(null, rows.length));
   const had = list.children.length;
   list.replaceChildren(...items);
   items.slice(had).forEach((li) => li.classList.add("new"));
 }
 
+// ---- the row versions ----
+
+const WORDS: Record<Version["state"], string> = { committed: "committed", uncommitted: "not committed", replaced: "replaced", deleted: "deleted", "rolled back": "rolled back" };
+
+/** one column per row, with room for as many versions as this view ever shows. The scene never gives away what comes later */
+function layOut() {
+  const names = [...new Set(view.frames.flatMap((f) => Object.keys(f.versions)))];
+  const room = (n: string) => Math.min(MOST, Math.max(...view.frames.map((f) => f.versions[n]?.length ?? 0)));
+  const most = Math.max(...names.map(room));
+  cells.style.setProperty("--n", String(names.length));
+  cells.classList.toggle("dense", most > 2 || names.length > 2);
+  cells.replaceChildren(
+    ...names.map((name) => {
+      const col = el("div", "col");
+      const head = el("h2", "", name);
+      head.append(el("span", "older"));
+      col.append(head);
+      for (let i = 0; i < room(name); i++) {
+        const c = ($("#cell") as unknown as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLElement;
+        c.dataset.slot = `${name}.${i}`;
+        col.append(c);
+      }
+      return col;
+    }),
+  );
+}
+
 function drawCells(f: Frame) {
-  for (const [name, pair] of Object.entries(f.versions))
-    for (const which of ["old", "new"] as const) {
-      const c = $(`[data-cell="${name}-${which}"]`);
-      const v = pair[which];
-      const target = f.look?.row === name && f.look.version === which;
-      c.className = `cell ${v ? v.state : "empty"}`;
-      c.classList.toggle("looked", target);
-      c.classList.toggle("locked", f.wait === name && which === "old");
-      c.classList.toggle("has-gold", !!v?.gold);
-      c.classList.toggle("broken", !!f.broken?.includes(name) && (which === "new" || !pair.new));
-      $(".state", c).textContent = v ? { committed: "committed", uncommitted: "not committed", replaced: "replaced" }[v.state] : "";
-      $(".num", c).textContent = v?.value ?? "";
-      $(".xmin", c).textContent = v ? String(v.xmin) : "";
-      $(".xmax", c).textContent = v ? (v.xmax ? String(v.xmax) : "none") : "";
-    }
-  drawReticle(f);
-  const body = $(".now tbody");
-  body.replaceChildren(
+  const secret = view.key === "scene";
+  for (const c of $$(".cell", cells)) {
+    const [name, slot] = c.dataset.slot!.split(".");
+    const all = f.versions[name] ?? [];
+    const skip = Math.max(0, all.length - MOST);
+    const n = skip + Number(slot) + 1;
+    const v = all[n - 1];
+    const key = `${name}.${n}`;
+    c.dataset.cell = v ? key : "";
+    const neutral = secret && stage.dataset.hideState != null;
+    c.className = `cell ${!v ? "empty" : neutral ? "committed" : v.state.replace(" ", "-")} ${v?.by && !neutral ? `by-${v.by.toLowerCase()}` : ""}`;
+    c.classList.toggle("looked", f.look?.at === key);
+    c.classList.toggle("locked", !!v && (f.wait?.at === key || !!v.lock));
+    c.classList.toggle("has-gold", !!v?.gold);
+    c.classList.toggle("broken", !!f.broken?.includes(key));
+    $(".lock", c).setAttribute("class", `lock ${v?.lock?.toLowerCase() ?? ""}`);
+    $(".state", c).textContent = v && !neutral ? WORDS[v.state] : "";
+    $(".num", c).textContent = v?.value ?? "";
+    $(".xmin", c).textContent = v ? String(v.xmin) : "";
+    $(".xmax", c).textContent = v ? (v.xmax ? String(v.xmax) : "none") : "";
+    if (Number(slot) === 0) $(".older", c.parentElement!).textContent = skip ? `${skip} older` : "";
+  }
+  drawStrips(f.strips, f.broken ?? []);
+  const now = $(".now");
+  if (!now) return;
+  $("tbody", now).replaceChildren(
     ...f.committed.map((r) => {
       const tr = el("tr");
-      tr.append(el("td", "", r.name), el("td", "", r.balance), el("td", r.gold ? "yes" : "", r.gold ? "gold" : "no gold"));
+      tr.append(el("td", "", r.name), el("td", "", r.balance));
+      if (now.dataset.gold != null) tr.append(el("td", r.gold ? "yes" : "", r.gold ? "gold" : "no gold"));
       return tr;
     }),
   );
 }
 
+function drawStrips(strips: Strip[], broken: string[]) {
+  const box = $(".strips");
+  box.hidden = !strips.length;
+  box.replaceChildren(
+    ...strips.map((s) => {
+      const div = el("div", "strip");
+      div.dataset.cell = s.id;
+      div.classList.toggle("broken", broken.includes(s.id));
+      const head = el("p", "strip-head", s.title);
+      if (s.value) head.append(el("code", "", s.value));
+      div.append(head);
+      if (s.chips.length) {
+        const ul = el("ul", "chips");
+        for (const c of s.chips) {
+          const li = el("li", `chip ${c.tone}`);
+          li.dataset.cell = `${s.id}.${c.key}`;
+          li.classList.toggle("broken", broken.includes(`${s.id}.${c.key}`));
+          li.append(el("b", "", c.label), el("span", "", c.note));
+          ul.append(li);
+        }
+        div.append(ul);
+      }
+      return div;
+    }),
+  );
+}
+
 function drawReticle(f: Frame) {
-  const target = f.look ? `${f.look.row}-${f.look.version}` : f.wait ? `${f.wait}-old` : "";
-  reticle.classList.toggle("on", !!target);
-  reticle.classList.toggle("pass", !!f.look?.pass);
-  reticle.classList.toggle("fail", !!f.look && !f.look.pass);
+  const at = f.look?.at ?? f.wait?.at;
+  const target = at && $(`[data-cell="${at}"]`, table);
+  reticle.className = `reticle ${(f.look?.by ?? f.wait?.by ?? "").toLowerCase()}`;
   if (!target) return;
-  const c = $(`[data-cell="${target}"]`);
-  reticle.style.width = `${c.offsetWidth}px`;
-  reticle.style.height = `${c.offsetHeight}px`;
-  reticle.style.transform = `translate(${c.offsetLeft}px, ${c.offsetTop}px)`;
-  $(".test").textContent = f.look ? `${f.look.test} ${f.look.pass ? "true" : "false"}` : "waiting";
+  reticle.classList.add("on");
+  if (f.look) reticle.classList.add(f.look.pass ? "pass" : "fail");
+  reticle.classList.toggle("small", !target.matches(".cell"));
+  const a = target.getBoundingClientRect();
+  const b = table.getBoundingClientRect();
+  reticle.style.width = `${a.width}px`;
+  reticle.style.height = `${a.height}px`;
+  reticle.style.transform = `translate(${a.left - b.left}px, ${a.top - b.top}px)`;
+  const comparison = f.look && /^\S+ (>=|>|=) \d+$/.test(f.look.test);
+  const label = $(".test");
+  label.textContent = f.look ? (comparison ? `${f.look.test} ${f.look.pass}` : `${f.look.test}: ${f.look.pass ? "yes" : "no"}`.replace("?:", "?")) : "waiting";
+  // near the lower right corner of a cell, or under the left end of a chip, but never past the edge of the table
+  const wide = label.offsetWidth;
+  const x = target.matches(".cell") ? a.right - 14 - wide : a.left + 4;
+  label.style.left = `${Math.max(b.left + 6, Math.min(x, b.right - 6 - wide)) - a.left}px`;
 }
 
 function draw() {
   const f = view.frames[view.at];
   const last = view.at === view.frames.length - 1;
   const inScene = view.key === "scene";
-  const guess = view.key !== "scene" && view.key !== "real";
+  const real = view.key === "real";
+  const guess = !inScene && !real;
   stage.classList.toggle("is-guess", guess);
-  stage.classList.toggle("is-real", view.key === "real");
+  stage.classList.toggle("is-scene", inScene);
+  stage.classList.toggle("is-down", !!f.down);
   drawLog(f, inScene && last && !picked);
+  stage.classList.toggle("log-broken", !!f.broken?.includes("log"));
   drawCells(f);
+  drawReticle(f);
   $(".say .text").textContent = f.text;
   const rule = $(".say .rule");
   rule.hidden = !f.rule;
@@ -149,9 +273,8 @@ function draw() {
   $(".count").textContent = `${view.at + 1} of ${view.frames.length}`;
   // aria-disabled, not disabled, so keyboard focus isn't lost on the last step
   back.setAttribute("aria-disabled", String(view.at === 0));
-  // at the end of the scene the main button leads to the question, and at the end of a prediction to the real run
-  $(".step-label", step).textContent = last && guess ? "See the real run" : last && inScene ? "Answer" : "Step";
-  step.setAttribute("aria-disabled", String(last && view.key === "real"));
+  // at the end, the main button leads on: to the question, to the real run, or to the next puzzle
+  $(".step-label", step).textContent = !last ? "Step" : inScene ? "Answer" : guess ? "See the real run" : "Next puzzle";
   reset.setAttribute("aria-disabled", String(view.at === 0));
   play.setAttribute("aria-disabled", String(last && !timer));
   play.textContent = timer ? "Pause" : "Play";
@@ -180,15 +303,23 @@ function toggle() {
   timer = window.setInterval(() => go(view.at + 1, false), STEP_MS / Number(speed.value));
   draw();
 }
+function open(next: View) {
+  view = next;
+  $(".dots").replaceChildren();
+  $(".rows").replaceChildren();
+  const said = view.key === "scene" ? PUZZLE.legend.scene : PUZZLE.legend.after;
+  const legend = $(".legend");
+  legend.hidden = !said;
+  legend.replaceChildren(...said.split(/\b(xmin|xmax)\b/).map((w) => (w === "xmin" || w === "xmax" ? el("b", "", w) : document.createTextNode(w))));
+  layOut();
+  draw();
+}
 function show(key: string, scroll = true) {
   pause();
   const extra = key === "real" ? PUZZLE.real : PUZZLE.replays[Number(key)]!;
-  // Replays share the scene's steps. They open at the moment the scene stopped.
-  const start = PUZZLE.scene.length;
-  view = { key, frames: [...PUZZLE.scene, ...extra], seen: start, at: start, start };
-  $(".dots").replaceChildren();
   $$("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === key)));
-  draw();
+  // Replays share the scene's steps. They open right after the moment the scene stopped.
+  open({ key, frames: [...PUZZLE.scene, ...extra], seen: PUZZLE.scene.length, at: PUZZLE.scene.length });
   if (scroll) stage.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" });
 }
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -198,6 +329,57 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function ask() {
   question.focus({ preventScroll: true });
   question.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
+}
+
+/** the box that leads on. It has one main button, and at most one other way to go */
+function drawNext(right: boolean) {
+  const h = history.get();
+  const g = guide.get();
+  const from = detour.from(me.id);
+  const story = after(index, from ?? me.id);
+  const wanted = right ? undefined : PUZZLE.narrower[picked!.choice];
+  const narrower = reaches(index, me.id, wanted) ? wanted : undefined;
+  const lost = !right && stuck(index, h);
+  const box = $(".next", answer);
+  const link = (id: string | undefined, label: string, main: boolean) => {
+    const topic = index.topics.find((t) => t.id === me.topic)!;
+    const a = el("a", main ? "button primary" : "button", label) as HTMLAnchorElement;
+    a.href = id ? `../${index.puzzles[id].slug}/` : g ? `../${index.topics.find((t) => t.id === g.topic)!.slug}/` : `../${topic.slug}/`;
+    return a;
+  };
+  const say = (text: string) => el("p", "", text);
+  const out: HTMLElement[] = [];
+  if (lost) {
+    const how = el("div", "how");
+    how.append(el("h3", "", "Let’s take it from the start"), say(PUZZLE.how));
+    out.push(how);
+  }
+  if (g?.topic) {
+    const id = guided(index, h, g, narrower);
+    const name = index.topics.find((t) => t.id === g.topic)!.title;
+    out.push(say(!id ? `That was the last one on your path through “${name}”.` : id === narrower ? "This one looks at just the step that went wrong." : lost && index.puzzles[id].skill === me.skill ? "Now try the same thing in a new setting." : "Next on your path:"));
+    const a = link(id, id ? index.puzzles[id].title : "See how you did", true);
+    a.addEventListener("click", () => id && store.set(id, null)); // a puzzle on the path is always asked fresh
+    out.push(a);
+  } else if (narrower && !lost && !from) {
+    // one that's already solved is only worth another look, so the story stays the main way on
+    const solved = status(h, narrower) === "solved";
+    out.push(say(solved ? `“${index.puzzles[narrower].title}” looks at just the step that went wrong, if you want to see it again.` : "This one looks at just the step that went wrong. The story carries on after it."));
+    const a = link(narrower, solved ? "Look at it again" : index.puzzles[narrower].title, !solved);
+    a.addEventListener("click", () => {
+      detour.set({ from: me.id, to: narrower });
+      if (!solved) store.set(narrower, null); // a missed or guessed one is asked again
+    });
+    const on = link(story, !story ? "See how you did" : solved ? index.puzzles[story].title : "Carry on with the story", solved);
+    out.push(...(solved ? [on, a] : [a, on]));
+  } else {
+    if (from) out.push(say(`Back to the story, right after “${index.puzzles[from].title}”.`));
+    else out.push(say(PUZZLE.bridge));
+    const a = link(story, story ? index.puzzles[story].title : "See how you did", true);
+    a.addEventListener("click", () => detour.set(null));
+    out.push(a);
+  }
+  box.append(...out);
 }
 
 function reveal(now: boolean) {
@@ -223,28 +405,14 @@ function reveal(now: boolean) {
   );
   answer.prepend(head);
   $(`[data-option="${choice}"]`, answer).classList.add("yours");
+  drawNext(right);
   $("[data-act=again]", answer).onclick = () => {
-    save(null);
+    store.set(PUZZLE.id, null);
     location.reload();
   };
   answer.hidden = false;
   show(right ? "real" : String(choice), now);
   if (now) stage.focus({ preventScroll: true });
-}
-
-function save(v: typeof picked) {
-  try {
-    if (v) localStorage.setItem(STORE, JSON.stringify(v));
-    else localStorage.removeItem(STORE);
-  } catch {} // private windows can refuse storage: the puzzle still works, it just isn't remembered
-}
-function saved(): typeof picked {
-  try {
-    const v = JSON.parse(localStorage.getItem(STORE) ?? "null");
-    return v && Number.isInteger(v.choice) && v.choice >= 0 && v.choice < PUZZLE.replays.length ? { choice: v.choice, sure: !!v.sure } : null;
-  } catch {
-    return null;
-  }
 }
 
 $("form", question).addEventListener("submit", (e) => {
@@ -256,19 +424,33 @@ $("form", question).addEventListener("submit", (e) => {
     return $<HTMLInputElement>("input", form).focus();
   }
   picked = { choice: Number(choice), sure: ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "sure" };
-  save(picked);
+  store.set(PUZZLE.id, picked);
+  const g = guide.get();
+  const held = !!g?.check.includes(PUZZLE.id);
+  history.add(record(index, history.get(), { id: PUZZLE.id, right: picked.choice === PUZZLE.right, sure: picked.sure, t: Date.now() }, held));
+  if (g && held) {
+    // the starting check holds the explanations back until the end
+    g.check = g.check.filter((id) => id !== PUZZLE.id);
+    g.asked.push(PUZZLE.id);
+    guide.set(g);
+    const next = g.check[0];
+    if (next) store.set(next, null);
+    location.href = `../${next ? index.puzzles[next].slug : index.topics.find((t) => t.id === g.topic)!.slug}/`;
+    return;
+  }
   reveal(true);
 });
 question.addEventListener("change", () => ($(".need").textContent = ""));
 
 // ---- controls ----
 
-function next() {
+function next(byKey: boolean) {
   if (view.at < view.frames.length - 1) go(view.at + 1);
   else if (view.key === "scene") ask();
   else if (view.key !== "real") show("real", false);
+  else if (!byKey) $<HTMLAnchorElement>(".next .primary", answer).click();
 }
-step.onclick = next;
+step.onclick = () => next(false);
 back.onclick = () => go(view.at - 1);
 play.onclick = toggle;
 reset.onclick = () => go(0);
@@ -292,17 +474,31 @@ document.addEventListener("keydown", (e) => {
   if (t.closest("input, select, textarea, pre")) return;
   if (e.key === "ArrowRight") {
     // a held key stops at the end instead of running on into the next view
-    if (!e.repeat || view.at < view.frames.length - 1) next();
-  }
-  else if (e.key === "ArrowLeft") go(view.at - 1);
+    if (!e.repeat || view.at < view.frames.length - 1) next(true);
+  } else if (e.key === "ArrowLeft") go(view.at - 1);
   else if (e.key === " " && !t.closest("button, a, summary")) toggle();
   else return;
   e.preventDefault();
 });
 
-new ResizeObserver(() => drawReticle(view.frames[view.at])).observe(cells);
+new ResizeObserver(() => drawReticle(view.frames[view.at])).observe(table);
 document.fonts?.ready.then(() => drawReticle(view.frames[view.at]));
 
-picked = saved();
+// ---- start ----
+
+const g = guide.get();
+if (g) {
+  const topic = index.topics.find((t) => t.id === g.topic)!;
+  const checking = g.check.includes(PUZZLE.id);
+  $(".path-note").hidden = false;
+  $(".path-note span").textContent = checking
+    ? `Starting check for “${topic.title}”, ${g.asked.length + 1} of ${g.asked.length + g.check.length}. The explanations come at the end.`
+    : `Your path through “${topic.title}”.`;
+  $("[data-act=leave]").onclick = () => {
+    guide.set(null);
+    location.reload();
+  };
+}
+picked = store.get(PUZZLE.id, PUZZLE.replays.length);
 if (picked) reveal(false);
-else draw();
+else open(view);

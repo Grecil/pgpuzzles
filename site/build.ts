@@ -2,13 +2,18 @@
 // (Railway) and in a sub-folder (GitHub Pages).
 import { cp, mkdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { loadPuzzle } from "./puzzle";
+import { loadPuzzle, type Loaded } from "./puzzle";
+import { loadIndex, type FullTopic } from "./topics";
 
 const ROOT = path.resolve(import.meta.dir, "..");
 const DIST = path.join(ROOT, "dist");
+/** Where the site will live. Only needed for the preview images, which must have a full address */
+const SITE = process.env.SITE_URL?.replace(/\/$/, "");
+/** Where readers can report a mistake. The link only appears once this is set */
+const REPORT = process.env.REPORT_URL;
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 /** SQL words written in capitals inside a sentence are set as code */
-const prose = (s: string) => esc(s).replace(/\b(WHERE|UPDATE|SELECT|COMMIT|BEGIN)\b/g, "<code>$1</code>");
+const prose = (s: string) => esc(s).replace(/\b(WHERE|UPDATE|SELECT|COMMIT|BEGIN|ROLLBACK|INSERT|DELETE|FOR UPDATE|AND|SET)\b/g, "<code>$1</code>");
 const KEYS = ["A", "B", "C", "D"];
 const LEVELS = ["warm-up", "tricky", "brutal"];
 
@@ -17,39 +22,72 @@ await mkdir(path.join(DIST, "assets"), { recursive: true });
 
 const MARK = `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6"/><path class="fill" d="M12 7.5 16.5 12 12 16.5 7.5 12Z"/></svg>`;
 
-const cell = (name: string, which: "old" | "new") => `
-        <div class="cell" data-cell="${name}-${which}">
-          <div class="cell-top"><span class="state"></span><svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2M3 7h10v7H3z"/></svg><span class="gold"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1 2 4.8 5.2.4-4 3.4 1.3 5L8 11.900l-4.500 2.700 1.300-5-4-3.400L6 5.800z"/></svg>gold</span></div>
-          <span class="num"></span>
-          <div class="xids"><span>xmin <b class="xmin"></b></span><span>xmax <b class="xmax"></b></span></div>
-          <svg class="cross" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true"><path d="M0 0 100 100M100 0 0 100"/></svg>
-        </div>`;
+const CELL = `<template id="cell"><div class="cell">
+  <div class="cell-top"><span class="state"></span><svg class="lock" viewBox="0 0 16 16" aria-label="locked"><path d="M5 7V5a3 3 0 0 1 6 0v2M3 7h10v7H3z"/></svg><span class="gold"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1 2 4.8 5.2.4-4 3.4 1.3 5L8 11.9l-4.5 2.7 1.3-5-4-3.4L6 5.8z"/></svg>gold</span></div>
+  <span class="num"></span>
+  <div class="xids"><span class="made">xmin <b class="xmin"></b></span><span class="ended">xmax <b class="xmax"></b></span></div>
+  <svg class="cross" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true"><path d="M0 0 100 100M100 0 0 100"/></svg>
+</div></template>`;
 
-function page(z: Awaited<ReturnType<typeof loadPuzzle>>) {
-  const { p } = z;
-  const names = Object.keys(z.scene[0].versions);
-  const level = LEVELS.indexOf(p.level) + 1;
+const bars = (level: string) => `<span class="level" data-level="${LEVELS.indexOf(level) + 1}"><i></i><i></i><i></i>${esc(level)}</span>`;
+
+/** the parts that every page shares. root leads back to the front page */
+function shell(o: { title: string; about: string; root: string; bar: string; main: string; script: string; attrs?: string; card?: string; path?: string }) {
+  const card = SITE && o.card ? `
+<meta property="og:title" content="${esc(o.title)}">
+<meta property="og:description" content="${esc(o.about)}">
+<meta property="og:url" content="${SITE}/${o.path ?? ""}">
+<meta property="og:image" content="${SITE}/${o.card}">
+<meta name="twitter:card" content="summary_large_image">` : "";
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(p.title)} | PGPuzzles</title>
-<meta name="description" content="${esc(p.intro)} What will Postgres do?">
+<title>${esc(o.title)}</title>
+<meta name="description" content="${esc(o.about)}">${card}
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0e1328">
-<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
-<link rel="preload" href="../assets/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../assets/tektur.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="${o.root}assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="${o.root}assets/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${o.root}assets/tektur.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${o.root}assets/style.css">
 </head>
-<body>
-<a class="skip" href="#stage">Skip to the puzzle</a>
+<body data-root="${o.root}"${o.attrs ?? ""}>
+${o.bar}
+${o.main}
+<footer>
+  <p>PGPuzzles is a free, unofficial project. It isn’t affiliated with the PostgreSQL project.</p>
+  <p>Puzzles are drafted with AI. Every answer is run on a real Postgres and checked against the docs.</p>
+  <p>Your answers stay in this browser. There are no accounts and no tracking.</p>
+  <p>Recorded with an adapted <a href="https://github.com/harshpreet931/select-from-everything/tree/main/tools/pgtrace">pgtrace</a> by Harshpreet Singh and contributors (<a href="${o.root}assets/licenses.txt">licences</a>).</p>
+</footer>
+${o.script}
+</body>
+</html>
+`;
+}
+
+function page(z: Loaded, topic: FullTopic) {
+  const { p } = z;
+  const sessions = [...new Set([...z.scene, ...z.real, ...z.replays.flatMap((r) => r ?? [])].flatMap((f) => f.log.map((l) => l.session)))].filter((s) => s !== "system").sort();
+  const gold = [...z.real, ...z.replays.flat()].some((f) => f && Object.values(f.versions).flat().some((v) => v.gold));
+  const flags = [p.hide?.includes("xmin") && "data-hide-xmin", p.hide?.includes("xmax") && "data-hide-xmax", p.hide_state && "data-hide-state", p.cells === false && "data-no-cells"].filter(Boolean).join(" ");
+  const nth = topic.puzzles.indexOf(z.id) + 1;
+  return shell({
+    title: `${p.title} | PGPuzzles`,
+    about: `${p.intro} What will Postgres do?`,
+    root: "../",
+    card: `cards/${p.slug}.png`,
+    path: `${p.slug}/`,
+    bar: `<a class="skip" href="#stage">Skip to the puzzle</a>
 <header class="bar">
-  <span class="brand">${MARK}pgpuzzles</span>
-  <span class="level" data-level="${level}"><i></i><i></i><i></i>${esc(p.level)}</span>
+  <a class="brand" href="../">${MARK}pgpuzzles</a>
+  <nav class="crumb" aria-label="Topic"><a href="../${topic.slug}/">${esc(topic.title)}</a> <span>${nth} of ${topic.puzzles.length}</span></nav>
+  ${bars(p.level)}
 </header>
-<main>
+<div class="path-note" hidden><span></span> <button type="button" class="plain" data-act="leave">Leave the path</button></div>`,
+    main: `<main>
   <section class="intro">
     <h1>${esc(p.title)}</h1>
     <div class="brief">
@@ -58,22 +96,20 @@ function page(z: Awaited<ReturnType<typeof loadPuzzle>>) {
     </div>
   </section>
 
-  <section id="stage" class="stage" aria-label="The scene" tabindex="-1">
+  <section id="stage" class="stage" aria-label="The scene" tabindex="-1" ${flags}>
     <div class="views" role="group" aria-label="What to play" hidden></div>
     <div class="board">
       <div class="log">
-        <div class="log-head">${Object.entries<string>(p.sessions).map(([k, v]) => `<span class="who ${k.toLowerCase()}"><i class="node"></i><b>${k}</b> ${esc(v)}</span>`).join("")}</div>
+        <div class="log-head">${sessions.map((k) => `<span class="who ${k.toLowerCase()}" data-who="${k}"><i class="node"></i><b>${k}</b>${p.sessions?.[k] ? ` ${esc(p.sessions[k])}` : ""}</span>`).join("")}</div>
         <ol class="rows" aria-label="Statements so far"></ol>
-        <div class="now"><span class="cap">Committed</span><table><thead class="sr"><tr><th>name</th><th>balance</th><th>gold</th></tr></thead><tbody></tbody></table></div>
+        ${p.committed === false ? "" : `<div class="now"${gold ? " data-gold" : ""}><span class="cap">Committed</span><table><thead class="sr"><tr><th>name</th><th>${p.column ?? "balance"}</th>${gold ? "<th>gold</th>" : ""}</tr></thead><tbody></tbody></table></div>`}
       </div>
       <div class="table">
-        <div class="cells" style="--n:${names.length}">
-          ${names.map((n) => `<h2 class="col">${esc(n)}</h2>`).join("")}
-          ${(["old", "new"] as const).map((w) => names.map((n) => cell(n, w)).join("")).join("")}
-          <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="test"></span></div>
-        </div>
+        <div class="cells"></div>
+        <div class="strips" hidden></div>
+        <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="test"></span></div>
       </div>
-      <p class="legend"><b>xmin</b> is the transaction that made this version. <b>xmax</b> is the one that replaced or locked it. T1 is ${z.xid.T1} and T2 is ${z.xid.T2}.</p>
+      <p class="legend"></p>
     </div>
     <div class="dock">
       <div class="say" aria-live="polite" aria-atomic="true"><p class="text"></p><p class="rule" hidden></p></div>
@@ -105,23 +141,25 @@ function page(z: Awaited<ReturnType<typeof loadPuzzle>>) {
   </section>
 
   <section id="answer" class="answer" tabindex="-1" hidden></section>
-  <noscript><p class="noscript">This puzzle needs JavaScript to play. The <a href="${p.proof.script}">script</a> and its <a href="${p.proof.output}">real output</a> work without it, but they give away the answer.</p></noscript>
-</main>
-<footer>
-  <p>PGPuzzles is a free, unofficial project. It isn’t affiliated with the PostgreSQL project.</p>
-  <p>Puzzles are drafted with AI. Every answer is run on a real Postgres and checked against the docs.</p>
-  <p>Recorded with an adapted <a href="https://github.com/harshpreet931/select-from-everything/tree/main/tools/pgtrace">pgtrace</a> by Harshpreet Singh and contributors (<a href="../assets/licenses.txt">licences</a>).</p>
-</footer>
-<script type="module" src="./puzzle.js"></script>
-</body>
-</html>
-`;
+  <noscript><p class="noscript">This puzzle needs JavaScript to play. The <a href="proof/script.sql">script</a> and its <a href="proof/output.txt">real output</a> work without it, but they give away the answer.</p></noscript>
+</main>`,
+    script: `${CELL}\n<script type="module" src="./puzzle.js"></script>`,
+  });
+}
+
+type Runs = Record<string, { runs: number; recording: string }>;
+const RUNS: Runs = await Bun.file(path.join(ROOT, "puzzles/runs.json")).json().catch(() => ({}));
+/** how often this exact recording has been repeated. A new recording starts from one */
+function runs(z: Loaded) {
+  const seen = RUNS[`puzzles/${z.id}/${z.recording.replace(".trace.json", ".scenario.sql")}`];
+  return Math.max(z.p.proof.runs ?? 1, seen?.recording === z.hash ? seen.runs + 1 : 1);
 }
 
 /** Everything that gives the answer away. It goes in the script, and the page adds it after the learner answers. */
-function answer(z: Awaited<ReturnType<typeof loadPuzzle>>) {
+function answer(z: Loaded) {
   const { p } = z;
-  const doc = p.proof.docs[0];
+  const n = runs(z);
+  const file = (title: string, text: string) => `<details><summary>${title}</summary><pre tabindex="0">${esc(text)}</pre></details>`;
   return `<h2>Every option, explained</h2>
 <ol class="why">${p.options
     .map((o: any, i: number) =>
@@ -131,46 +169,129 @@ function answer(z: Awaited<ReturnType<typeof loadPuzzle>>) {
     )
     .join("")}</ol>
 <p class="takeaway">${prose(p.takeaway)}</p>
+<section class="next" aria-labelledby="next"><h2 id="next">What’s next</h2></section>
 <section class="proof" aria-labelledby="proof"><h2 id="proof">Proof</h2>
-<p>Run ${p.proof.runs} times on Postgres ${esc(p.proof.postgres)} in Docker, with the same result each time.</p>
-<div class="checks"><h3>Every row T2 checked, in order</h3>
+<p>Run ${n === 1 ? "once" : `${n} times`} on Postgres ${esc(z.engine.version)} in Docker${n === 1 ? "" : ", with the same result each time"}.${p.proof.note ? ` ${prose(p.proof.note)}` : ""}</p>
+${z.checks.length ? `<div class="checks"><h3>Every row T2 checked, in order</h3>
 <p>In a second run, the <code>WHERE</code> reported each row it was asked about.</p>
-<ol>${z.checks.map((c, i) => `${i && z.checks[i - 1].beforeWait && !c.beforeWait ? '<li class="gap">T2 waits, then T1 commits</li>' : ""}<li><span>${esc(c.name)}</span><code>${c.value} &gt;= ${p.condition.at_least}</code><b>${c.pass ? "true" : "false"}</b></li>`).join("")}</ol></div>
-<details><summary>The script</summary><pre tabindex="0">${esc(z.script)}</pre></details>
-<details><summary>Its real output</summary><pre tabindex="0">${esc(z.output)}</pre></details>
-<p class="docs"><a href="${doc.url}">${esc(doc.section)}</a><br>${prose(doc.supports)}</p>
-<p class="files"><a href="${p.proof.script}" download>Script</a><a href="${p.proof.output}" download>Output</a><a href="proof/recording.json" download>Recording</a></p>
+<ol>${z.checks.map((c, i) => `${i && z.checks[i - 1].beforeWait && !c.beforeWait ? '<li class="gap">T2 waits, then T1 commits</li>' : ""}<li><span>${esc(c.name)}</span><code>${c.value}${esc(p.condition.replace(/^\w+/, ""))}</code><b>${c.pass ? "true" : "false"}</b></li>`).join("")}</ol></div>` : ""}
+${file("The script", z.script)}${file("Its real output", z.output)}${z.extra.map((x) => file("The second run: script", x.script) + file("The second run: real output", x.output)).join("")}
+${p.proof.docs.map((d: any) => `<p class="docs"><a href="${d.url}">${esc(d.section)}</a><br>${prose(d.supports)}</p>`).join("")}
+<p class="files"><a href="proof/script.sql" download>Script</a><a href="proof/output.txt" download>Output</a><a href="proof/recording.json" download>Recording</a>${REPORT ? `<a href="${esc(REPORT)}">This looks wrong</a>` : ""}</p>
 </section>
 <p class="again"><button type="button" data-act="again">Start this puzzle again</button></p>`;
 }
 
-const slugs: string[] = [];
-for (const file of new Bun.Glob("*/puzzle.yaml").scanSync(path.join(ROOT, "puzzles"))) {
-  const dir = path.join(ROOT, "puzzles", path.dirname(file));
-  const z = await loadPuzzle(dir);
-  const out = path.join(DIST, z.p.slug);
-  await mkdir(path.join(out, "proof"), { recursive: true });
-  await Bun.write(path.join(out, "index.html"), page(z));
-  const data = {
-    id: z.p.id,
-    version: z.engine.version,
-    scene: z.scene,
-    real: z.real,
-    replays: z.replays,
-    right: z.p.options.findIndex((o: any) => o.correct),
-    answer: answer(z),
-  };
-  const js = await Bun.build({
-    entrypoints: [path.join(import.meta.dir, "client.ts")],
-    minify: true,
-    target: "browser",
-    define: { __PUZZLE__: JSON.stringify(data) },
+const index = await loadIndex();
+/** what the browser needs to know about all the puzzles. No answers */
+const small = {
+  topics: index.topics.map(({ id, slug, title, check, recall, puzzles, skills }) => ({ id, slug, title, check, recall, puzzles, skills: skills.map(({ id, name }) => ({ id, name })) })),
+  puzzles: index.puzzles,
+};
+const count = Object.keys(index.puzzles).length;
+
+const listOf = (t: FullTopic, root: string) => `<ol class="tuples">${t.puzzles.map((id, i) => {
+    const e = index.puzzles[id];
+    return `<li><a href="${root}${e.slug}/" data-puzzle="${id}" data-level="${e.level}"><span class="nth">${i + 1}</span><b>${esc(e.title)}</b>${bars(e.level)}<span class="status"></span></a></li>`;
+  }).join("")}</ol>`;
+const levels = `<fieldset class="levels"><legend class="sr">Show level</legend>${["all", ...LEVELS].map((l, i) => `<label><input type="radio" name="level" value="${l}"${i ? "" : " checked"}><span>${l}</span></label>`).join("")}</fieldset>`;
+
+function home() {
+  const first = index.puzzles[index.topics[0].puzzles[0]];
+  return shell({
+    title: "PGPuzzles",
+    about: "Animated puzzles about how Postgres behaves. Step through a real run, predict what happens next, and watch where your idea breaks.",
+    root: "./",
+    card: "cards/home.png",
+    bar: `<header class="bar"><span class="brand">${MARK}pgpuzzles</span></header>`,
+    main: `<main class="home">
+  <section class="intro">
+    <h1>What will Postgres do?</h1>
+    <div class="brief">
+      <div><p class="lede">One little bank, a few customers, and people who all want something at the same moment. Step through a real run, predict what comes next, and watch where your idea breaks.</p>
+      <p class="go"><a class="button primary" data-act="start" href="./${first.slug}/">Start with the first puzzle</a><button type="button" data-act="surprise">Surprise me</button></p>
+      <p class="up-next">Next up: ${esc(first.title)}</p></div>
+      <ul class="facts"><li>${count} puzzles tell one story, and each leads to the next. You can also open any of them right away.</li><li>If you’re wrong, your own prediction plays out, up to the step where it fails.</li><li>Every run was recorded on a real Postgres ${esc(version)}.</li></ul>
+    </div>
+  </section>
+  ${levels}
+  ${index.topics.map((t) => `<section class="topic" aria-labelledby="${t.id}"><div class="topic-head"><h2 id="${t.id}"><a href="./${t.slug}/">${esc(t.title)}</a></h2><p>${esc(t.about)}</p><p class="tally" data-count="${t.id}">${t.puzzles.length} puzzles</p></div>${listOf(t, "./")}<p class="none" hidden>This topic has no puzzles at this level.</p></section>`).join("\n  ")}
+  <p class="again"><button type="button" data-act="forget" hidden>Clear my progress</button></p>
+</main>`,
+    script: '<script type="module" src="./assets/pages.js"></script>',
   });
-  await Bun.write(path.join(out, "puzzle.js"), js.outputs[0]);
-  for (const f of [z.p.proof.script, z.p.proof.output]) await cp(path.join(dir, f), path.join(out, f));
-  await cp(path.join(dir, z.p.recording), path.join(out, "proof/recording.json"));
-  slugs.push(z.p.slug);
 }
+
+function topicPage(t: FullTopic) {
+  const next = index.topics[index.topics.indexOf(t) + 1];
+  return shell({
+    title: `${t.title} | PGPuzzles`,
+    about: t.about,
+    root: "../",
+    card: "cards/home.png",
+    path: `${t.slug}/`,
+    attrs: ` data-topic="${t.id}"`,
+    bar: `<header class="bar"><a class="brand" href="../">${MARK}pgpuzzles</a><nav class="crumb" aria-label="Topics">${index.topics.map((x) => (x === t ? `<span aria-current="page">${esc(x.title)}</span>` : `<a href="../${x.slug}/">${esc(x.title)}</a>`)).join(" ")}</nav></header>`,
+    main: `<main class="home">
+  <section class="intro">
+    <h1>${esc(t.title)}</h1>
+    <div class="brief">
+      <div><p class="lede">${esc(t.about)}</p>
+      <p class="go"><button type="button" class="primary" data-act="guide">Take me through this topic</button></p>
+      <p class="guide-note">It starts with a few questions, then picks puzzles for the skills you haven’t got yet.</p>
+      <ul class="check-list" hidden></ul></div>
+      <ul class="skills">${t.skills.filter((s) => s.id !== "case").map((s) => `<li data-skill="${s.id}"><b>${esc(s.name)}</b><span class="state">not tested yet</span></li>`).join("")}</ul>
+    </div>
+  </section>
+  <section class="share" aria-labelledby="share" hidden><h2 id="share">Your result</h2><p class="share-line"></p><p class="go"><button type="button" data-act="copy">Copy it with a link</button><span class="copied" role="status"></span></p></section>
+  <section class="topic" aria-labelledby="all"><div class="topic-head"><h2 id="all">All puzzles in this topic</h2><p>They follow one story, but you can start anywhere.</p><p class="tally" data-count="${t.id}">${t.puzzles.length} puzzles</p></div>${listOf(t, "../")}</section>
+  <p class="again">${next ? `The story goes on in <a href="../${next.slug}/">${esc(next.title)}</a>` : '<a href="../">Back to all topics</a>'}</p>
+</main>`,
+    script: '<script type="module" src="../assets/pages.js"></script>',
+  });
+}
+
+let version = "";
+for (const topic of index.topics)
+  await Promise.all(
+    topic.puzzles.map(async (id) => {
+      const z = await loadPuzzle(path.join(ROOT, "puzzles", id));
+      const { p } = z;
+      if (version && version !== z.engine.version) throw new Error(`${id} was recorded on ${z.engine.version}, the others on ${version}`);
+      version = z.engine.version;
+      const wrong = z.expect.filter((e) => e.want !== e.got);
+      if (wrong.length) throw new Error(`${id}: the recording doesn't say what the puzzle does: ${JSON.stringify(wrong)}`);
+      const out = path.join(DIST, p.slug);
+      await mkdir(path.join(out, "proof"), { recursive: true });
+      await Bun.write(path.join(out, "index.html"), page(z, topic));
+      const data = {
+        id,
+        version: z.engine.version,
+        scene: z.scene,
+        real: z.real,
+        replays: z.replays,
+        narrower: p.options.map((o: any) => o.next ?? ""),
+        right: p.options.findIndex((o: any) => o.correct),
+        answer: answer(z),
+        bridge: p.bridge,
+        how: topic.skills.find((s) => s.id === p.skill)!.how,
+        legend: z.legend,
+        index: small,
+      };
+      await bundle("client.ts", { __PUZZLE__: JSON.stringify(data) }, path.join(out, "puzzle.js"));
+      await Bun.write(path.join(out, "proof/script.sql"), z.script);
+      await Bun.write(path.join(out, "proof/output.txt"), z.output);
+      await cp(path.join(z.dir, z.recording), path.join(out, "proof/recording.json"));
+    }),
+  );
+async function bundle(file: string, define: Record<string, string>, to: string) {
+  const js = await Bun.build({ entrypoints: [path.join(import.meta.dir, file)], minify: true, target: "browser", define });
+  if (!js.success) throw new AggregateError(js.logs, `${file} doesn't build`);
+  await Bun.write(to, js.outputs[0]);
+}
+await bundle("pages.ts", { __INDEX__: JSON.stringify(small) }, path.join(DIST, "assets/pages.js"));
+for (const t of index.topics) await Bun.write(path.join(DIST, t.slug, "index.html"), topicPage(t));
+await Bun.write(path.join(DIST, "index.html"), home());
 
 /** Background art, used as masks so the colour stays in the stylesheet */
 const svg = (w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`;
@@ -203,7 +324,6 @@ await Bun.write(
   path.join(DIST, "assets/licenses.txt"),
   `pgtrace, adapted for PGPuzzles\n\n${await Bun.file(path.join(ROOT, "tools/recorder/LICENSE")).text()}\n\n----\n\nMartian Mono\n\n${await Bun.file(path.join(font, "LICENSE")).text()}\n\n----\n\nTektur\n\n${await Bun.file(path.join(titleFont, "LICENSE")).text()}`,
 );
-// One puzzle so far, so the front page goes straight to it.
-await Bun.write(path.join(DIST, "index.html"), `<!doctype html><html lang="en"><meta charset="utf-8"><title>PGPuzzles</title><meta name="color-scheme" content="dark"><meta http-equiv="refresh" content="0; url=./${slugs[0]}/"><a href="./${slugs[0]}/">Open the puzzle</a></html>\n`);
+if (SITE) await cp(path.join(import.meta.dir, "cards"), path.join(DIST, "cards"), { recursive: true, filter: (f) => !f.endsWith(".json") });
 await Bun.write(path.join(DIST, ".nojekyll"), "");
-console.log(`Built ${slugs.length} puzzle${slugs.length === 1 ? "" : "s"} into dist/`);
+console.log(`Built ${count} puzzles in ${index.topics.length} topics into dist/`);
