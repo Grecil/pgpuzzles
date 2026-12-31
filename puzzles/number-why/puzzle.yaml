@@ -21,40 +21,40 @@ key: A
 options:
   - correct: true
     text: T2 couldn’t tell who made the new version, or whether it counts yet.
-    rule: The number links a version to its transaction. A reader uses it to look up whether that transaction has committed.
-    here: T2 sees {T1} on the new version and finds {T1} still running. So it skips the 80 and returns 100.
+    rule: "The number connects a version to its transaction. A reader uses it to look up whether that transaction has committed."
+    here: "T2 sees {T1} on the new version and finds that {T1} is still running. So it skips the 80 and returns 100."
   - text: T1 couldn’t lock Asha’s row, so T2 would read a half-written balance.
-    belief: The number is there for locking.
-    true_part: Row locks do use the number. It’s how a second writer knows whom to wait for.
-    fails: T2 is only reading, and a read doesn’t need the lock. What it needs is to know which version counts.
+    belief: "Numbers and locks are connected in Postgres, so it makes sense to think of locking first."
+    true_part: "Row locks do use the number. It shows a second writer which transaction it has to wait for."
+    fails: "T2 is only reading here, and a plain read doesn’t need the lock. T2 needs to know which of the two versions counts."
     breaks_at: T2’s read
     next: read-vs-writer
     replay:
       - {at: 2, look: Asha.2, test: "half-written?", pass: false, text: "T2 meets the new version. It’s complete, and says 80."}
-      - {at: 2, claim: "T2: reads half a balance", broken: [log], text: "T2 reads a balance that’s only partly written.", rule: "Each version is complete. The open question is whether T1’s version counts, and only its number can answer that."}
+      - {at: 2, claim: "T2: reads half a balance", broken: [log], text: "T2 reads a balance that’s only partly written.", rule: "T2 can’t see a half-written version, because each one is complete. What T2 needs to know is whether T1’s version counts, and it needs the number for that."}
   - text: Postgres couldn’t bring T1’s change back after a crash.
-    belief: The number is there for crash recovery.
-    true_part: The log that’s used after a crash does note transaction numbers.
-    fails: No crash is needed for this to go wrong. T2 is stuck at its very first read.
+    belief: "It’s a good thought that the number helps after a crash."
+    true_part: "The log that Postgres uses after a crash does contain transaction numbers."
+    fails: "The problem would show up much earlier, though. T2 couldn’t finish its very first read, even without a crash."
     breaks_at: T2’s read
     next: recovery-replay
     replay:
-      - {at: 2, look: Asha.2, test: "whose is this?", pass: false, text: "T2 meets a version with 80 and no name on it."}
-      - {at: 2, claim: "T2: fine until a crash", broken: [log], text: "T2 carries on. The number only matters after a crash.", rule: "T2 has to choose between 100 and 80 right now. It can’t choose if it doesn’t know who wrote the 80."}
+      - {at: 2, look: Asha.2, test: "whose is this?", pass: false, text: "T2 meets a version with 80 that doesn’t say who made it."}
+      - {at: 2, claim: "T2: fine until a crash", broken: [log], text: "T2 continues. The number only matters after a crash.", rule: "T2 has to choose between 100 and 80 now. Without a number, it can’t find out whether the transaction that wrote the 80 has committed."}
   - text: T1 and T2 couldn’t be put in order, so T2 would have to wait its turn.
-    belief: Numbers form a queue, and transactions run in that order.
-    true_part: Numbers are handed out in order.
-    fails: Transactions run side by side. T2 only reads, so it has no number at all, and it doesn’t wait.
+    belief: "The numbers go up one by one, so it’s easy to imagine that transactions take turns in that order."
+    true_part: "Postgres does give the numbers out in order."
+    fails: "Transactions can run at the same time, whatever their numbers are. T2 only reads, so it has no number, and it doesn’t wait."
     breaks_at: T2’s turn
     next: read-vs-writer
     replay:
-      - {at: 2, claim: "T2: waits its turn", broken: [log], text: "T2 waits until T1’s number has been dealt with.", rule: "Transactions don’t queue by number. T2 reads straight away and only uses the number to look T1 up."}
+      - {at: 2, claim: "T2: waits its turn", broken: [log], text: "T2 waits until T1’s number has been dealt with.", rule: "Transactions don’t wait for each other’s numbers. T2 reads right away, and it uses the number only to look up T1."}
 real:
   - {at: 2, look: Asha.2, test: "{T1} still running", pass: false, text: "T2 meets the version with 80. Its xmin is {T1}, and {T1} is still running. It doesn’t count yet."}
   - {at: 3, do: [3], look: Asha.1, test: "still counts", pass: true, text: "So T2 uses the version with 100."}
 expect: {3: "100"}
-takeaway: The number on a version answers one question. Who made this, and did they commit?
-bridge: T2 knew that {T1} was still running. That comes from the running list. Next, a closer look at it.
+takeaway: "The number on a version tells you who made it. With that, you can look up whether that transaction committed."
+bridge: "T2 knew that {T1} was still running because it could check the running list. The next puzzle looks at that list more closely."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-id.html", section: "Postgres 19 docs, section 67.1: Transactions and identifiers", supports: "Transaction numbers are used to decide which row versions a transaction can see."}

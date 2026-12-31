@@ -21,42 +21,42 @@ key: D
 options:
   - correct: true
     text: 3. It sees Dev but not Chen.
-    rule: A transaction always sees its own changes. For everyone else’s, the snapshot decides.
-    here: Dev is T2’s own row, so it’s counted. Chen was committed after the snapshot, so he isn’t.
+    rule: "A transaction always sees its own earlier changes. For everyone else’s changes, the snapshot decides."
+    here: "T2 added Dev’s row itself, so it counts it. Chen’s row was committed after the snapshot, so T2 doesn’t see it."
   - text: 3. It sees Chen but not Dev.
-    belief: Committed rows are visible, and uncommitted ones aren’t.
-    true_part: Exactly one of the two is counted. And for everyone but T2, this would be right.
-    fails: It’s the other way round for T2. Chen is too new, and Dev is T2’s own.
+    belief: "Chen’s row is committed and Dev’s isn’t, so it makes sense to count Chen."
+    true_part: "T2 does count exactly one of the two. And for any other transaction that starts now, your answer would be right."
+    fails: "For T2, it’s the other way round. Chen’s row is newer than its snapshot, and Dev’s row is its own."
     breaks_at: both new rows
     next: in-list
     replay:
       - {at: 4, look: Chen.1, test: "committed", pass: true, text: "Chen is committed, so T2 counts him."}
-      - {at: 4, claim: "T2: 3, with Chen", ends: false, broken: [Chen.1, Dev.1], text: "Dev isn’t committed, so he’s left out.", rule: "It’s the right number with the wrong people. T2 sees its own Dev, and Chen came after its snapshot."}
+      - {at: 4, claim: "T2: 3, with Chen", ends: false, broken: [Chen.1, Dev.1], text: "Dev isn’t committed, so T2 leaves him out.", rule: "You have the right number, but T2 counts Dev and not Chen. It sees its own row, and Chen’s row came after its snapshot."}
   - text: 2. The snapshot was taken before either of them.
-    belief: The snapshot hides everything that’s newer.
-    true_part: Both rows are newer than the snapshot, and that does hide Chen.
-    fails: Your own changes are the exception. Otherwise you couldn’t work with what you’ve just done.
+    belief: "The snapshot hides everything that is newer, so it seems that both new rows should be hidden."
+    true_part: "Both rows are newer than the snapshot, and Chen’s row is hidden for that reason."
+    fails: "Your own changes are an exception. Without it, you couldn’t continue working with a row that you’ve just added."
     breaks_at: Dev’s row
     next: first-query
     replay:
       - {at: 4, look: Dev.1, test: "before the snapshot?", pass: false, text: "Dev was added after T2’s snapshot."}
-      - {at: 4, claim: "T2: 2", ends: false, broken: [Dev.1], text: "So T2 doesn’t even see its own new row.", rule: "A transaction always sees its own changes. Dev’s xmin is T2’s own number."}
+      - {at: 4, claim: "T2: 2", ends: false, broken: [Dev.1], text: "So T2 doesn’t even see its own new row.", rule: "A transaction always sees its own earlier changes. Dev’s xmin is T2’s own number, so T2 counts his row."}
   - text: 4. Both rows are in the table by now.
-    belief: A count goes through everything in the table.
+    belief: "A count goes through the whole table, so you might expect it to include every row."
     true_part: All four rows are on the page.
-    fails: Chen was committed after T2’s snapshot. In Repeatable Read, new rows from others stay hidden too.
+    fails: "Chen’s row was committed after T2’s snapshot. Repeatable Read also hides new rows from other transactions."
     breaks_at: Chen’s row
     next: above-xmax
     replay:
       - {at: 4, look: Chen.1, test: "on the page", pass: true, text: "T2 counts every row it finds, including Chen."}
-      - {at: 4, claim: "T2: 4", ends: false, broken: [Chen.1], text: "That makes 4.", rule: "Chen came after T2’s snapshot. Repeatable Read hides new rows as well as changed ones."}
+      - {at: 4, claim: "T2: 4", ends: false, broken: [Chen.1], text: "That makes 4.", rule: "Chen’s row came after T2’s snapshot. Repeatable Read hides new rows in the same way as changed ones."}
 real:
   - {at: 4, look: Chen.1, test: "in the snapshot?", pass: false, text: "Chen’s row was committed after T2’s snapshot. T2 skips it."}
   - {at: 4, look: Dev.1, test: "my own", pass: true, text: "Dev’s row carries T2’s own number. T2 counts it."}
   - {at: 5, do: [5], text: "T2 gets 3."}
 expect: {2: "2", 5: "Asha, Ben, Dev"}
-takeaway: You always see what you changed earlier in your transaction. The snapshot is only about everyone else’s changes.
-bridge: Now mix it all. One row is deleted, one is added, and one is changed by you.
+takeaway: "You always see what you changed earlier in your own transaction. The snapshot only decides which changes from others you see."
+bridge: "The next puzzle puts this together. One row is deleted, one is added, and T2 changes one itself."
 proof:
   note: "The second count lists the names, so that you can see who is counted."
   docs:

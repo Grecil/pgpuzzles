@@ -21,39 +21,39 @@ key: C
 options:
   - correct: true
     text: It has none. It gets one when it first changes something.
-    rule: Postgres hands out a transaction number at the first change, not at BEGIN and not at the first read.
-    here: T1 has only read so far, so no version has to carry its number. Its first UPDATE is what gives it {T1}.
+    rule: "Postgres gives a transaction its number when it first changes something. BEGIN doesn’t do it, and neither does the first read."
+    here: "T1 has only read so far, so there is no version that needs its number. It will get {T1} with its first UPDATE."
   - text: "{T1}, which it got at BEGIN."
-    belief: BEGIN registers the transaction, and that takes a number.
-    true_part: BEGIN does start the transaction, and {T1} is the next number.
-    fails: No row carries T1’s number yet, so Postgres saves it. Numbers are limited, and most transactions only read.
+    belief: "BEGIN starts the transaction, so it seems like the natural moment to give it a number."
+    true_part: "T1 does start at BEGIN, and {T1} is the next number that Postgres will give out."
+    fails: "Many transactions only read and never need a number. Postgres has a limited supply, so it waits until T1 needs one."
     breaks_at: BEGIN
     next: number-why
     replay:
-      - {at: 1, claim: "T1: gets {T1} at BEGIN", ends: false, broken: [log], text: "T1 has had the number {T1} since BEGIN.", rule: "BEGIN doesn’t use up a number. Asked for its number here, T1 has none."}
+      - {at: 1, claim: "T1: gets {T1} at BEGIN", ends: false, broken: [log], text: "T1 has had the number {T1} since BEGIN.", rule: "BEGIN doesn’t use a number. If you ask T1 for its number at this point, it doesn’t have one yet."}
   - text: "{T1}, which it got with its first query."
-    belief: The first real statement gives the transaction its number.
-    true_part: The first query does matter for something else. In Repeatable Read, it fixes what T1 can see.
-    fails: A read writes nothing, so nothing has to carry a number.
+    belief: "You might think that the first query is when the real work starts, so the number would come with it."
+    true_part: "The first query does matter for something else. In Repeatable Read, it decides which changes T1 can see."
+    fails: "A read doesn’t create or replace any version. So there is nothing that has to carry T1’s number yet."
     breaks_at: the first read
     next: number-why
     replay:
-      - {at: 2, claim: "T1: gets {T1} at SELECT", ends: false, broken: [log], text: "T1’s first query gives it the number {T1}.", rule: "Only a transaction that writes needs a number, and locking a row counts as writing. One that just reads can finish without ever getting one."}
+      - {at: 2, claim: "T1: gets {T1} at SELECT", ends: false, broken: [log], text: "T1’s first query gives it the number {T1}.", rule: "A transaction needs a number when it writes, and locking a row counts as writing. A transaction that only reads can finish without one."}
   - text: It has none, and it won’t get one. Only rows have numbers.
-    belief: xmin and xmax are row numbers.
-    true_part: The numbers are stored on row versions, and T1 has none right now.
-    fails: They’re transaction numbers. As soon as T1 changes a row, it needs one to put there.
+    belief: "You see xmin and xmax on rows, so it’s easy to think that they number the rows."
+    true_part: "The numbers are stored on row versions, and T1 has no number at this moment."
+    fails: "The numbers belong to transactions. When T1 changes a row, it needs a number that can be written there."
     breaks_at: the first change
     next: old-version
     replay:
-      - {at: 4, do: [4], set: {Asha.2: {xmin: "0"}}, broken: [Asha.2], text: "T1 changes Asha’s row, still without a number.", rule: "The new version has to say who created it. That’s the moment when T1 gets its number."}
+      - {at: 4, do: [4], set: {Asha.2: {xmin: "0"}}, broken: [Asha.2], text: "T1 changes Asha’s row, still without a number.", rule: "The new version has to say which transaction created it. So T1 gets its number at this moment."}
 real:
   - {at: 3, do: [3], text: "T1 asks for its own number. The answer is NULL: it doesn’t have one."}
   - {at: 4, do: [4], text: "T1 takes 20 from Asha. This is its first change, and now it needs a number."}
   - {at: 5, do: [5], text: "T1 asks again and gets {T1}. The new version carries it as xmin."}
 expect: {3: "NULL", 5: "{T1}"}
-takeaway: A transaction gets its number at its first change. If it only reads, it never needs one.
-bridge: Numbers are saved for transactions that change something. What would go wrong without them?
+takeaway: "A transaction gets its number when it first changes something. If it only reads, it doesn’t need one."
+bridge: "So the number is there for transactions that change something. The next puzzle asks what would go wrong without it."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-id.html", section: "Postgres 19 docs, section 67.1: Transactions and identifiers", supports: "A transaction gets its number when it first writes to the database."}

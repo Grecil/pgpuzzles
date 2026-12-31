@@ -17,45 +17,45 @@ show: [wal]
 scene:
   - {at: 0, text: "Asha has 100. This is also what’s on the disk."}
   - {at: 3, do: [2, 3], text: "T1 adds a random bonus. Asha now has {bonus}, but only in memory."}
-  - {at: 4, do: [4], text: "T1 commits. The log is safely on disk now. The table’s page isn’t."}
+  - {at: 4, do: [4], text: "T1 commits. The log is now on disk, but the table’s page isn’t yet."}
   - {at: 5, do: [5], text: "The server loses power, and everything in memory is lost."}
 question: The server starts again. What is Asha’s balance?
 key: B
 options:
   - correct: true
     text: "{bonus} again, because the log says which row changed and to what."
-    rule: The log records the changes that were made to pages. Recovery makes the same changes again. It never runs the SQL.
-    here: The log holds the row version with {bonus}. Recovery puts it back on the page, and random() isn’t called.
+    rule: "The log records the changes that were made to pages. After a crash, Postgres makes those same changes again, and it doesn’t run the SQL again."
+    here: "The log holds the row version with {bonus}. Postgres puts that version back on the page without calling random() again."
   - text: Some other amount, because T1’s UPDATE runs again.
-    belief: The log is a list of statements, and recovery runs them again.
-    true_part: Recovery does repeat T1’s work from the log.
-    fails: What it repeats is the finished change, not the statement. Otherwise every crash would hand out a new bonus.
+    belief: "“Repeating the work” does sound like running the same statement again."
+    true_part: "Postgres does use the log to repeat T1’s work after the crash."
+    fails: "It repeats the finished change and doesn’t run the statement again. Otherwise Asha could get a different bonus after each crash."
     breaks_at: the replay
     next: crash-before-commit
     replay:
-      - {at: 6, do: [6], set: {Asha.2: {value: "?"}}, broken: [Asha.2], text: "Recovery runs the UPDATE again, and random() returns a new number.", rule: "The log doesn’t hold the SQL. It holds the row version that T1 wrote, so the result is the same every time."}
+      - {at: 6, do: [6], set: {Asha.2: {value: "?"}}, broken: [Asha.2], text: "Postgres runs the UPDATE again, and random() returns a new number.", rule: "The log doesn’t contain the SQL. It contains the row version that T1 wrote, so the result is always the same."}
   - text: 100, because the table’s page never reached the disk.
-    belief: A change is only safe once the table’s own page is on disk.
-    true_part: The page on disk did still say 100.
-    fails: The log was on disk before COMMIT returned. That’s enough to make the change again.
+    belief: "The page on disk hadn’t been written yet, so it’s reasonable to worry that the change was lost."
+    true_part: "When the server lost power, the page on disk did still say 100."
+    fails: "The log was on disk before COMMIT returned. That is enough for Postgres to make the change again."
     breaks_at: the page on disk
     next: case-crash
     replay:
-      - {at: 6, do: [6], drop: [Asha.2], set: {Asha.1: {xmax: "0", state: committed}}, broken: [Asha.1], text: "The page on disk says 100, so that’s what Asha has.", rule: "COMMIT only returns once the log is on disk. Recovery uses the log to bring the page up to date."}
+      - {at: 6, do: [6], drop: [Asha.2], set: {Asha.1: {xmax: "0", state: committed}}, broken: [Asha.1], text: "The page on disk says 100, so that’s what Asha has.", rule: "COMMIT returns only after the log is on disk. After the restart, Postgres uses the log to bring the page up to date."}
   - text: More than {bonus}, because the bonus is added a second time.
-    belief: Recovery adds the bonus to whatever it finds.
-    true_part: Recovery can meet a page that already has some of the changes on it.
-    fails: The log stores the new version, not “add the bonus”. And each page knows how far it has got, so nothing is applied twice.
+    belief: "If the bonus is applied again after the crash, it does seem that Asha could get it twice."
+    true_part: "Postgres can indeed come across a page that already has some of the changes on it."
+    fails: "The log stores the finished version, so there is no “add the bonus” step to repeat. Each page also records how far it is, so Postgres doesn’t apply a change twice."
     breaks_at: the replay
     next: crash-before-commit
     replay:
-      - {at: 6, do: [6], set: {Asha.2: {value: "?"}}, broken: [Asha.2], text: "Recovery adds the bonus on top of {bonus}.", rule: "The log says “this version now exists”, not “add the bonus”. Repeating that can’t change the amount."}
+      - {at: 6, do: [6], set: {Asha.2: {value: "?"}}, broken: [Asha.2], text: "Postgres adds the bonus on top of {bonus}.", rule: "The log contains the version with its final amount. Writing that same version again can’t change the amount."}
 real:
-  - {at: 6, do: [6], text: "Recovery reads the log and puts T1’s version back on the page. It has the same {bonus}."}
-  - {at: 7, do: [7], text: "Asha has {bonus}. The commit was kept, and so was the exact amount."}
+  - {at: 6, do: [6], text: "Postgres reads the log and puts T1’s version back on the page. It has the same {bonus}."}
+  - {at: 7, do: [7], text: "Asha has {bonus}. Both the commit and the exact amount were kept."}
 expect: {7: "{bonus}"}
-takeaway: Recovery repeats the recorded changes, not the SQL. A committed result comes back exactly as it was.
-bridge: The commit log now has T1 down as committed. But for some transactions it says nothing at all.
+takeaway: "After a crash, Postgres repeats the recorded changes and doesn’t run the SQL again. A committed result comes back exactly as it was."
+bridge: "The commit log now shows that T1 committed. But there are also transactions that the commit log says nothing about, and we’ll look at those next."
 proof:
   note: "random() is started from a fixed seed in step 1, so that every run of this proof gives the same bonus."
   docs:

@@ -8,7 +8,7 @@ level: brutal
 teaches: Using the newest balance would make a transaction act on a value that its own snapshot doesn’t show
 needs: [what-to-retry, two-withdrawals]
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
-intro: T2 reads that Asha has 100, so 50 is fine. Then T1 takes 80. In Repeatable Read, T2’s withdrawal now fails. But in Read Committed it would simply carry on with the newest balance.
+intro: "T2 reads that Asha has 100, so it decides that taking 50 is fine. Then T1 takes 80. In Repeatable Read, T2’s withdrawal now fails. In Read Committed, it would continue with the newest balance."
 facts:
   - T2’s app decides with the balance that it has read.
   - T2 says balance = balance - 50.
@@ -21,39 +21,39 @@ key: A
 options:
   - correct: true
     text: Asha would end up at -30, although T2 only ever saw 100.
-    rule: A transaction in Repeatable Read is promised one consistent view. Changing a row that it can’t see would break that promise.
-    here: T2 decided on 50 because it saw 100. The newest balance is 20. The error stops a decision that’s out of date.
+    rule: "Repeatable Read promises a transaction one consistent view. If the transaction changed a row version that it can’t see, that promise would be broken."
+    here: "T2 decided to take 50 because it saw 100, but the newest balance is 20. The error stops T2 before it acts on old information."
   - text: Nothing. The error only makes you do the same thing twice.
-    belief: The result is the same, just with more work.
+    belief: "If the app just repeats the same steps, the error can look like unnecessary work."
     true_part: Sometimes the second try does lead to the same decision.
-    fails: Here it doesn’t. On the second try, T2 reads 20 and can see that 50 is too much.
+    fails: "Here it leads to a different one. On the second try, T2 reads 20 and can see that 50 is too much."
     breaks_at: the decision
     next: what-to-retry
     replay:
-      - {at: 4, claim: "T2: same result either way", ends: false, broken: [Asha.2], text: "T2 takes its 50 now instead of later.", rule: "Later, T2 would read 20 first and say no. Without the error, it would never look."}
+      - {at: 4, claim: "T2: same result either way", ends: false, broken: [Asha.2], text: "T2 takes its 50 now instead of later.", rule: "If T2 starts again, it reads 20 first and can refuse the withdrawal. Without the error, it wouldn’t check the balance again."}
   - text: T1’s withdrawal would be lost, and Asha would have 50.
-    belief: Carrying on means writing over the other change.
-    true_part: That’s what happens if the app writes a fixed number.
-    fails: T2 subtracts from whatever is there, so T1’s 80 stays taken. The trouble is what’s left after that.
+    belief: "T1 and T2 both change the same balance, so it’s natural to worry about a lost update."
+    true_part: "That is what happens if the app writes back a fixed number."
+    fails: "T2 subtracts from the balance that is there, so T1’s 80 still counts. The problem is that Asha doesn’t have enough money left."
     breaks_at: T2’s calculation
     next: app-writes-back
     replay:
-      - {at: 4, set: {Asha.3: {value: 50, xmin: "{Asha.2@4+1}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "T2 writes 100 - 50 over T1’s 20.", rule: "With balance = balance - 50 on the newest version, the sum is 20 - 50. No change gets lost, but Asha is overdrawn."}
+      - {at: 4, set: {Asha.3: {value: 50, xmin: "{Asha.2@4+1}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "T2 writes 100 - 50 over T1’s 20.", rule: "With balance = balance - 50, the newest version gives 20 - 50. No change is lost, but Asha’s balance goes below zero."}
   - text: T2 would notice by itself, because its next read shows 20.
-    belief: The transaction would catch up and correct itself.
+    belief: "You might expect T2 to notice the change the next time it reads the balance."
     true_part: In Read Committed, the next read would show T1’s change.
-    fails: T2 has already decided, so it won’t read again before the UPDATE. And if it did, Repeatable Read would still show 100.
+    fails: "T2 has already decided, so it doesn’t read again before the UPDATE. If it did, Repeatable Read would still show 100."
     breaks_at: the next read
     next: whole-database
     replay:
-      - {at: 4, claim: "T2: reads again and stops", ends: false, broken: [log], text: "T2 reads Asha’s balance once more, sees 20 and stops.", rule: "The app has done its check, so it won’t read again. The error is the only sign that something has changed."}
+      - {at: 4, claim: "T2: reads again and stops", ends: false, broken: [log], text: "T2 reads Asha’s balance once more, sees 20 and stops.", rule: "The app has already done its check, so it doesn’t read the balance again. Only the error tells it that something has changed."}
 real:
   - {at: 6, do: [5, 6], text: "To see what the error prevents, T2 rolls back, and T1 puts Asha’s balance back to 100."}
   - {at: 9, do: [7, 8, 9], by: T3, look: Asha.3, test: "50 is fine", pass: true, text: "T3 does what T2 did, but in Read Committed. It reads 100 and decides to go ahead. Then T1 takes 80 again."}
-  - {at: 10, do: [10], text: "T3’s UPDATE goes through on the newest balance. 20 - 50 is -30. Asha is overdrawn, and nobody got an error."}
+  - {at: 10, do: [10], text: "T3’s UPDATE goes through on the newest balance, and 20 - 50 is -30. Asha’s balance is below zero, and nobody got an error."}
 expect: {4: "40001", 8: "100", 10: "UPDATE 1", 11.rows: "Asha -30, Ben 50"}
-takeaway: The error says that you decided on old information. Without it, you’d act on a balance that you never saw.
-bridge: One row, one winner, one waiting. What if each has something that the other one wants?
+takeaway: "The error tells you that your decision was based on an old balance. It gives the app a chance to read again and decide again."
+bridge: "So far, two transactions wanted the same row. In the next puzzle, each one holds a row that the other one needs."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-REPEATABLE-READ", section: "Postgres 19 docs, section 13.2.2: Repeatable Read", supports: "This level guarantees each transaction a completely stable view of the database, and it can’t change rows that others have changed since."}

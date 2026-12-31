@@ -8,7 +8,7 @@ level: brutal
 teaches: A lost update and a deadlock have different causes, so they need different fixes
 needs: [app-writes-back, same-order, what-to-retry]
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
-intro: The bank has two complaints. Asha paid two shops, but only one payment shows. And some transfers fail with an error. You look at the log of one bad minute.
+intro: "The bank has two complaints. Asha paid two shops, but her account shows only one payment. And some transfers fail with an error. You look at the log of one minute when this happened."
 facts:
   - All transactions run in Read Committed.
   - "The payment code reads the balance, does the sum in the app, and writes the result. The transfer code says balance = balance - 10, and changes the sender first."
@@ -16,49 +16,49 @@ scene:
   - {at: 4, do: [1, 2, 3, 4], text: "Two payments start. Both read that Asha has 100."}
   - {at: 8, do: [5, 6, 7, 8], text: "T1 took 30, so it writes 70. T2 took 50, so it writes 50. Both report UPDATE 1."}
   - {at: 12, do: [9, 10, 11, 12], text: "Later, two transfers start. T1 takes 10 from Asha for Ben. T2 takes 10 from Ben for Asha."}
-  - {at: 14, do: [13, 14], woke: T1, text: "Each now wants the other’s row. One of them gets an error."}
-question: What do you change, so that both complaints go away?
+  - {at: 14, do: [13, 14], woke: T1, text: "Each of them now wants the other’s row. One of them gets an error."}
+question: "What would you change to solve both complaints?"
 key: C
 options:
   - correct: true
     text: Let the UPDATE do the sum, and lock both accounts of a transfer in the order of their names.
-    rule: There are two causes. The payment writes back an old result. The transfers lock their rows in opposite orders.
-    here: With balance = balance - 50, the second payment builds on the first. With one order for all, the transfers can’t form a circle.
+    rule: "The two complaints have different causes. The payments write back a result from an old balance, and the transfers lock their rows in opposite orders."
+    here: "With balance = balance - 50, the second payment continues from the first. If all transfers use the same order, they can’t wait in a circle."
   - text: Read the balance with FOR UPDATE. One cause explains both complaints.
-    belief: The payments and the transfers have the same problem, a missing lock.
-    true_part: This does fix the payments.
-    fails: The transfers already lock their rows. Their problem is the order, and that stays the same.
+    belief: "It would be nice if one change solved both, and a missing lock does explain the first complaint."
+    true_part: "This does solve the problem with the payments."
+    fails: "The transfers already lock their rows. Their problem is the order of the locks, and that stays the same."
     breaks_at: the transfers
     next: same-order
     replay:
       - {at: 8, set: {Asha.3: {value: 20}}, text: "With the lock, T2 reads 70 and writes 20. The payments are right."}
-      - {at: 14, set: {Asha.3: {value: 20}, Asha.4: {value: 10}}, claim: "T2: ERROR: deadlock detected", broken: [log], text: "But the transfers go on as before, and one still fails.", rule: "A lock doesn’t help if everyone takes it in a different order. The deadlock needs a fix of its own."}
+      - {at: 14, set: {Asha.3: {value: 20}, Asha.4: {value: 10}}, claim: "T2: ERROR: deadlock detected", broken: [log], text: "But the transfers work as before, and one of them still fails.", rule: "Locks don’t prevent a deadlock if the transfers take them in different orders. So the transfers need a separate change."}
   - text: Run failed transfers again. The missing money is from the cancelled ones.
-    belief: A transfer that fails halfway loses money on the way.
-    true_part: Running a failed transfer again is right, and it’s worth doing in any case.
-    fails: A cancelled transfer leaves nothing behind. The money was lost in the payments, and those had no error.
+    belief: "A failed transfer and missing money sound like they belong together."
+    true_part: "It’s right to run a failed transfer again, and the app should do that in any case."
+    fails: "A cancelled transfer leaves both balances as they were. The money went missing in the payments, and those didn’t report an error."
     breaks_at: the payments
     next: app-writes-back
     replay:
-      - {at: 8, claim: "T2: no error here", broken: [Asha.3], text: "You look for an error among the payments. There isn’t one.", rule: "The first payment was written over without a word. Repeating failed transfers doesn’t bring it back."}
+      - {at: 8, claim: "T2: no error here", broken: [Asha.3], text: "You look for an error among the payments. There isn’t one.", rule: "The second payment replaced the result of the first one, without an error. Repeating the failed transfers doesn’t bring that payment back."}
   - text: Run everything in Repeatable Read. That stops writes to rows that have changed.
-    belief: A stricter level solves conflicts of every kind.
-    true_part: It would turn the lost payment into an error, and the app could then try again.
-    fails: Row locks work the same in every level. The transfers would still wait for each other in a circle.
+    belief: "Repeatable Read does prevent lost updates, so it’s a sensible thing to try."
+    true_part: "It would turn the lost payment into an error, and then the app could try again."
+    fails: "Row locks work the same in every level. So the transfers would still wait for each other in a circle."
     breaks_at: the transfers
     next: rr-still-running
     replay:
       - {at: 8, set: {Asha.2: {state: committed}}, drop: [Asha.3], text: "T2’s payment now gets an error, and the app runs it again."}
-      - {at: 14, set: {Asha.3: {value: 20}, Asha.4: {value: 10}}, claim: "T2: ERROR: deadlock detected", broken: [log], text: "The transfers still cross, and one of them still fails.", rule: "Repeatable Read changes what you see, not how rows are locked. The deadlock is still there."}
+      - {at: 14, set: {Asha.3: {value: 20}, Asha.4: {value: 10}}, claim: "T2: ERROR: deadlock detected", broken: [log], text: "The transfers still cross, and one of them still fails.", rule: "Repeatable Read changes what a transaction sees, but not how it locks rows. So the deadlock can still happen."}
 real:
   - {at: 17, do: [15, 16, 17], text: "You put the accounts back to 100 and 50, and run it all again with both changes."}
   - {at: 21, do: [18, 19, 20, 21], woke: T2, text: "The payments now let the UPDATE do the sum. T2 waits, and then takes its 50 from T1’s 70. Asha has 20."}
-  - {at: 25, do: [22, 23, 24, 25], by: T2, wait: Asha.6, text: "The transfers now lock both accounts, Asha before Ben. T2 waits at the first one, without holding anything."}
+  - {at: 25, do: [22, 23, 24, 25], by: T2, wait: Asha.6, text: "The transfers now lock both accounts, Asha before Ben. T2 waits at the first one and isn’t holding a lock on an account."}
   - {at: 28, do: [26, 27, 28], woke: T2, text: "T1 makes its transfer and commits. Now it’s T2’s turn."}
-  - {at: 31, do: [29, 30, 31], text: "Both payments count, both transfers went through, and there are no errors. Case closed."}
+  - {at: 31, do: [29, 30, 31], text: "Both payments count, both transfers went through, and there are no errors. You’ve solved both complaints."}
 expect: {8.rows: "Asha 50, Ben 50", 14: "40P01", 21.rows: "Asha 20, Ben 50", 31.rows: "Asha 20, Ben 50"}
-takeaway: Two symptoms can have two causes. Let the database do the sum, and lock in one order.
-bridge: That’s the last case. You’ve followed one little bank from a single row to a whole pile of transactions.
+takeaway: "Two problems that show up together can have different causes. Here, Postgres now does the calculation, and all transfers lock their rows in the same order."
+bridge: "This was the last case. You’ve followed one small bank from a change to a single row to many transactions at the same time. Thank you for playing it to the end."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED", section: "Postgres 19 docs, section 13.2.1: Read Committed", supports: "Why balance = balance - 50 is safe here. The second updater starts from the updated version of the row."}

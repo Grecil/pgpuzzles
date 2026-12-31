@@ -10,12 +10,12 @@ needs: [running-list, xmax-filled]
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T1 changed Asha’s row and then rolled back. T2 took its snapshot in between, while T1 was still running. Now T2 wants to change Asha’s row too.
 facts:
-  - Two transactions can’t change the same row at once. Sometimes the second one has to wait.
+  - Two transactions can’t change the same row at the same time. Sometimes the second one has to wait.
   - T2 uses Repeatable Read, so its snapshot doesn’t change.
 show: [running, {snapshot: {of: T2}}]
 scene:
   - {at: 2, do: [1, 2], text: "T1 takes 20 from Asha. Her old version now has {T1} in its xmax."}
-  - {at: 3, do: [3], text: "T3 gives 10 to Ben and is done."}
+  - {at: 3, do: [3], text: "T3 gives 10 to Ben and finishes."}
   - {at: 5, do: [4, 5], text: "T2 reads her balance and takes its snapshot. It lists {T1} as running."}
   - {at: 6, do: [6], text: "T1 rolls back. It leaves the running list, but not T2’s snapshot. Next, T2 updates Asha’s row."}
 question: T2 now adds 5 to Asha’s balance. Does it have to wait for T1?
@@ -23,41 +23,41 @@ key: D
 options:
   - correct: true
     text: No, because T1 isn’t running any more, and that’s what a writer checks.
-    rule: To decide whether to wait, a writer looks at the running list, not at its snapshot.
-    here: Asha’s xmax holds {T1}. The running list doesn’t have {T1} any more, so T2 goes ahead at once.
+    rule: "To decide whether it has to wait, a writer looks at the running list. It doesn’t use its snapshot for this."
+    here: "Asha’s xmax holds {T1}, but {T1} is no longer on the running list. So T2 can go ahead right away."
   - text: Yes, because T2’s snapshot still lists T1 as running.
-    belief: T2 sees everything through its snapshot, including who is running.
+    belief: "T2 uses its snapshot for everything it reads, so it makes sense to expect the same for waiting."
     true_part: The snapshot does still list {T1}, and T2 uses it to choose which versions it can see.
-    fails: Waiting for T1 would mean waiting for something that’s already over. Only the running list can tell.
+    fails: "T1 has already ended, so there is nothing left to wait for. The snapshot can’t show that, but the running list can."
     breaks_at: the check before waiting
     next: running-list
     replay:
       - {at: 6, look: "snapshot.{T1}", test: "{T1} running?", pass: true, text: "T2 looks {T1} up in its snapshot and finds it listed."}
-      - {at: 6, claim: "T2: waits for T1", ends: false, broken: [log], text: "So T2 waits for T1 to finish.", rule: "T1 is over, so nothing would ever wake T2 up. A writer asks the running list, which knows about right now."}
+      - {at: 6, claim: "T2: waits for T1", ends: false, broken: [log], text: "So T2 waits for T1 to finish.", rule: "If T2 waited here, nothing would ever wake it up, because T1 is already over. So a writer checks the running list, which is up to date."}
   - text: Yes, because {T1} is still in the row’s xmax.
-    belief: A filled xmax keeps the row locked.
-    true_part: The number is still there, and it does make T2 check on T1.
-    fails: After the check, the number means nothing. T1 isn’t running, and it didn’t commit.
+    belief: "A number in xmax can look like a sign that says “this row is taken”."
+    true_part: "The number is still there, and it does make T2 check what happened to T1."
+    fails: "That check shows that T1 isn’t running and didn’t commit. After that, the number doesn’t stop T2."
     breaks_at: reading xmax
     next: xmax-filled
     replay:
       - {at: 6, look: Asha.1, test: "xmax is filled", pass: true, text: "T2 finds {T1} in xmax."}
-      - {at: 6, claim: "T2: waits for xmax to clear", ends: false, broken: [log], text: "T2 waits for the number to go away.", rule: "Nobody clears xmax after a rollback. The number only tells T2 whom to look up."}
-  - text: No, because T2 works on its own copy and sorts it out when it commits.
-    belief: In Repeatable Read, changes stay private until COMMIT.
-    true_part: T2 doesn’t wait here, and others can’t see its change until it commits.
-    fails: T2 changes the shared table, and it does check first. If T1 were still running, it would wait.
+      - {at: 6, claim: "T2: waits for xmax to clear", ends: false, broken: [log], text: "T2 waits for the number to go away.", rule: "Postgres doesn’t clear xmax after a rollback, so T2 could wait for ever. The number only tells T2 which transaction to look up."}
+  - text: "No, because T2 works on its own copy until it commits."
+    belief: "Repeatable Read keeps your view separate, so you might expect your changes to be separate as well."
+    true_part: "It’s true that T2 doesn’t wait here, and that others can’t see its change until it commits."
+    fails: "T2 changes the shared table, so it does check the row first. If T1 were still running, T2 would have to wait."
     breaks_at: skipping the check
     next: rr-still-running
     replay:
-      - {at: 6, claim: "T2: never checks", ends: false, broken: [log], text: "T2 changes the row without checking for anyone.", rule: "There are no private copies. T2 checks the row before changing it, and it would wait for a running T1 even in Repeatable Read."}
+      - {at: 6, claim: "T2: never checks", ends: false, broken: [log], text: "T2 changes the row without checking for anyone.", rule: "Everyone changes the same table, even in Repeatable Read. So T2 always checks the row first, and it would wait if T1 were still running."}
 real:
   - {at: 6, look: Asha.1, test: "xmax is {T1}", pass: true, text: "T2 finds {T1} in the row’s xmax. Is that transaction still working?"}
   - {at: 6, look: running, test: "{T1} running?", pass: false, text: "T2 checks the running list. {T1} isn’t on it."}
   - {at: 7, do: [7], text: "So T2 doesn’t wait. {T1} rolled back, so T2 adds its 5 to the original 100."}
 expect: {5: "100", 7: "UPDATE 1", 7.Asha: "100, 80, 105"}
-takeaway: A snapshot decides what you see. The running list decides whether you wait.
-bridge: The running list lives in memory, so it’s gone after a crash. What happens to a transaction that was on it?
+takeaway: "T2 uses its snapshot to decide what it can see. It uses the running list to decide whether it has to wait."
+bridge: "The running list is kept in memory, so it is lost in a crash. The next puzzle looks at a transaction that was on the list when that happened."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-REPEATABLE-READ", section: "Postgres 19 docs, section 13.2.2: Repeatable Read", supports: "If the first updater rolls back, its changes don’t count, and the second can go ahead with the row it originally found."}

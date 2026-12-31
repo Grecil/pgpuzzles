@@ -8,9 +8,9 @@ level: tricky
 teaches: Locking shared rows in the same order prevents the deadlock
 needs: [opposite-transfers, both-lock]
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
-intro: The bank wants no more deadlocks. T1 still sends 10 from Asha to Ben, and T2 sends 20 from Ben to Asha, at the same moment.
+intro: "The bank wants to prevent these deadlocks. T1 still sends 10 from Asha to Ben, and T2 sends 20 from Ben to Asha, at the same moment."
 facts:
-  - A deadlock is a circle. T1 waits for T2, and T2 waits for T1.
+  - "In a deadlock, transactions wait for each other in a circle. Here T1 would wait for T2, and T2 would wait for T1."
   - A transfer has to change both rows, and it holds each lock until it ends.
 scene:
   - {at: 0, text: "Asha has 100 and Ben has 50. Two transfers in opposite directions are about to start. You can give them one rule."}
@@ -19,43 +19,43 @@ key: D
 options:
   - correct: true
     text: Lock both accounts first, always in the order of their names.
-    rule: If everyone locks shared rows with FOR UPDATE and in the same order, these rows can’t form a circle. Whoever gets the first row will get the rest.
-    here: Both start with Asha. T2 has to wait right there, before it holds anything that T1 needs.
+    rule: "If everyone locks shared rows with FOR UPDATE and in the same order, these rows can’t form a circle. Whoever gets the first row can get the rest too."
+    here: "Both start with Asha’s row. T2 has to wait there, before it holds a lock on anything that T1 needs."
   - text: Always lock the sender’s account first.
-    belief: One clear rule for everyone is what’s needed.
-    true_part: It is one rule, and a rule for the order is the right idea.
-    fails: The sender is Asha for T1 and Ben for T2. The rule leads to two different orders.
+    belief: "A simple rule that everyone follows is a good approach, and “sender first” sounds simple."
+    true_part: "A rule about the order is the right idea."
+    fails: "The sender is Asha for T1 and Ben for T2. So with this rule, the two transfers still lock the rows in different orders."
     breaks_at: the first lock
     next: opposite-transfers
     replay:
       - {at: 0, claim: "T1: locks Asha, the sender", ends: false, text: "T1 locks its sender. That’s Asha."}
-      - {at: 0, claim: "T2: locks Ben, the sender", ends: false, broken: [log], text: "T2 locks its sender. That’s Ben. Now each has what the other needs next.", rule: "It’s the same deadlock as before. The order has to come from the rows, not from their part in the transfer."}
+      - {at: 0, claim: "T2: locks Ben, the sender", ends: false, broken: [log], text: "T2 locks its sender. That’s Ben. Now each has what the other needs next.", rule: "This leads to the same deadlock as before. The order has to depend on the rows, and not on who sends the money."}
   - text: Run both in Repeatable Read.
-    belief: A stricter level prevents conflicts like this one.
-    true_part: A stricter level does prevent lost updates.
-    fails: Writers lock rows in every level, and they wait for each other in every level.
+    belief: "Repeatable Read prevents other conflicts, so it’s worth asking whether it prevents this one."
+    true_part: "Repeatable Read does prevent lost updates."
+    fails: "It doesn’t change how rows are locked. Transactions that change rows lock them and wait for each other in every level."
     breaks_at: the second lock
     next: rr-still-running
     replay:
       - {at: 0, claim: "T1: locks Asha", ends: false, text: "T1 changes Asha, in Repeatable Read."}
-      - {at: 0, claim: "T2: locks Ben", ends: false, broken: [log], text: "T2 changes Ben. Each will now wait for the other one.", rule: "Snapshots decide what you see. Row locks work the same in every level, and so do deadlocks."}
+      - {at: 0, claim: "T2: locks Ben", ends: false, broken: [log], text: "T2 changes Ben. Each will now wait for the other one.", rule: "The level decides what a transaction sees. Row locks work the same in every level, so the deadlock can still happen."}
   - text: Make both wait longer before Postgres steps in.
-    belief: With more time, one of them would finish.
-    true_part: Many waits do end by themselves if you give them time.
-    fails: Not this one. Each is waiting for the other, so more time only makes the pause longer.
+    belief: "Many problems with waiting do go away if you give them more time."
+    true_part: "Many waits do end by themselves after a while."
+    fails: "This one can’t, because each transaction is waiting for the other. More time would only make the wait longer."
     breaks_at: the wait
     next: opposite-transfers
     replay:
       - {at: 0, claim: "T1: waits for T2", ends: false, text: "T1 has Asha and waits for Ben."}
-      - {at: 0, claim: "T2: waits for T1", ends: false, broken: [log], text: "T2 has Ben and waits for Asha. They have all the time in the world.", rule: "In a circle, nobody can go first. Only a different order of locks avoids it."}
+      - {at: 0, claim: "T2: waits for T1", ends: false, broken: [log], text: "T2 has Ben and waits for Asha. Neither of them can continue, however long they wait.", rule: "When transactions wait in a circle, none of them can go first. To prevent that, they have to lock the rows in the same order."}
 real:
-  - {at: 2, do: [1, {n: 2, note: "has both rows"}], text: "T1 locks both accounts, in the order of their names. First Asha, then Ben."}
-  - {at: 4, do: [3, 4], by: T2, wait: Asha.1, text: "T2 wants to do the same. It starts with Asha too, so it waits there. It isn’t holding anything yet."}
+  - {at: 2, do: [1, {n: 2, note: "has both rows"}], text: "T1 locks both accounts in the order of their names, so Asha comes first and Ben second."}
+  - {at: 4, do: [3, 4], by: T2, wait: Asha.1, text: "T2 does the same. It also starts with Asha, so it waits there. It isn’t holding any lock on an account yet."}
   - {at: 7, do: [5, 6, 7], woke: T2, text: "T1 makes its transfer and commits. Now T2 gets both rows."}
-  - {at: 10, do: [8, 9, 10], text: "T2 makes its transfer too. Both went through, and nobody was cancelled."}
+  - {at: 10, do: [8, 9, 10], text: "T2 makes its transfer too. Both transfers went through, and Postgres didn’t have to cancel anything."}
 expect: {4: "waits for T1", 10.rows: "Asha 110, Ben 40"}
-takeaway: Lock shared rows with FOR UPDATE, in the same order everywhere. Then they can’t form a circle.
-bridge: Two transfers make a small circle. How large can one get?
+takeaway: "Lock shared rows with FOR UPDATE, and use the same order everywhere. Then the transactions can’t wait for each other in a circle."
+bridge: "So far, two transactions waited for each other. The next puzzle looks at a circle with three."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/explicit-locking.html#LOCKING-DEADLOCKS", section: "Postgres 19 docs, section 13.3.4: Deadlocks", supports: "The best defence against deadlocks is that all applications take locks on several objects in a consistent order."}

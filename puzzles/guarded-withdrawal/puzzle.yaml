@@ -8,7 +8,7 @@ level: tricky
 teaches: After the wait, the WHERE is checked again. If it fails, the row is skipped without an error
 needs: [two-withdrawals]
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
-intro: Asha has 100, and two shops want 80 each. The bank has learned its lesson. A withdrawal only goes through if there’s enough money.
+intro: "Asha has 100, and two shops want 80 each. The bank now has a check for this. A withdrawal only goes through if there’s enough money."
 facts:
   - Both run in Read Committed, the default.
   - Both statements end with AND balance >= 80.
@@ -21,42 +21,42 @@ key: D
 options:
   - correct: true
     text: It updates no rows, and there’s no error.
-    rule: After a wait, Read Committed checks the WHERE again on the newest version. If the row no longer matches, it’s skipped.
-    here: Asha has 20 now, and 20 >= 80 is false. T2 reports UPDATE 0, and it’s up to the app to notice.
+    rule: "After a wait, Read Committed checks the WHERE again on the newest version. If the row no longer matches, Postgres skips it."
+    here: "Asha has 20 now, and 20 >= 80 is false. T2 reports UPDATE 0, so the app has to look at that number to notice."
   - text: It fails with an error, because the row was changed.
-    belief: If the row has changed in the meantime, something must complain.
+    belief: "The row changed while T2 was waiting, so you might expect an error."
     true_part: In Repeatable Read, T2 would get an error here.
-    fails: In Read Committed, a changed row is nothing special. T2 checks it again and moves on.
+    fails: "Read Committed allows for rows that change during a wait. T2 checks the row again and then continues."
     breaks_at: T2 waking up
     next: rr-still-running
     replay:
       - {at: 4, do: [4], before_wake: true, text: "T1 commits. Asha has 20."}
-      - {at: 4, before_wake: true, claim: "T2: ERROR: row has changed", broken: [log], text: "T2 sees that the row isn’t what it was, and fails.", rule: "Read Committed never raises an error for this. It just checks the WHERE again."}
+      - {at: 4, before_wake: true, claim: "T2: ERROR: row has changed", broken: [log], text: "T2 sees that the row has changed, and stops with an error.", rule: "Read Committed doesn’t raise an error for this. It checks the WHERE again on the newest version."}
   - text: It goes through, and Asha ends up at -60.
-    belief: The check was passed at the start, and that settles it.
+    belief: "T2 had already checked the balance, so it seems that nothing more could stop it."
     true_part: Asha did have 100 when T2 checked for the first time.
-    fails: T2 checks again after the wait. By now there are only 20 left.
+    fails: "T2 checks again after the wait. By then, Asha has only 20 left."
     breaks_at: the second check
     next: recheck-where
     replay:
       - {at: 4, do: [4], before_wake: true, text: "T1 commits. Asha has 20."}
-      - {at: 4, before_wake: true, set: {Asha.3: {value: -60, xmin: "{T2}", state: committed}, Asha.2: {state: replaced}}, claim: "T2: UPDATE 1", broken: [Asha.3], text: "T2 has already checked, so it takes its 80.", rule: "The check from before the wait doesn’t count any more. T2 checks the newest version, and 20 isn’t enough."}
+      - {at: 4, before_wake: true, set: {Asha.3: {value: -60, xmin: "{T2}", state: committed}, Asha.2: {state: replaced}}, claim: "T2: UPDATE 1", broken: [Asha.3], text: "T2 has already checked, so it takes its 80.", rule: "After the wait, T2 has to check again on the newest version. Asha has 20 there, which isn’t enough for the 80."}
   - text: It updates no rows, because it never saw a balance of 80 or more.
-    belief: T2 only looked at the row after T1 had committed.
+    belief: "T2 had to wait first, so you might think that it only looked at the row afterwards."
     true_part: T2 does end with UPDATE 0.
-    fails: T2 found Asha at 100, and that matched. That’s the only reason it had to wait.
+    fails: "T2 found Asha’s row at 100, and that matched. It had to wait because it wanted to change this row."
     breaks_at: the reason
     next: waits-for-which
     replay:
-      - {at: 3, before_wake: true, look: Asha.1, claim: "T2: never saw a match", broken: [Asha.1], text: "But T2 did see 100 when it started, and 100 is enough.", rule: "If the 100 hadn’t matched, T2 would have skipped Asha at once. It waited because the row did match."}
+      - {at: 3, before_wake: true, look: Asha.1, claim: "T2: never saw a match", broken: [Asha.1], text: "T2 did see 100 when it started, and that was enough for the 80.", rule: "If the 100 hadn’t matched, T2 would have skipped Asha’s row without waiting. It waited because the row did match."}
 real:
-  - {at: 3, before_wake: true, look: Asha.1, text: "T2 found Asha with 100. That matches, so it wants this row, and it waits."}
+  - {at: 3, before_wake: true, look: Asha.1, text: "T2 found Asha with 100. That matches, so T2 wants to change this row and has to wait."}
   - {at: 4, do: [4], before_wake: true, text: "T1 commits. Asha has 20."}
-  - {at: 4, look: Asha.2, text: "T2 wakes up and checks the WHERE again, on the newest version. It fails."}
+  - {at: 4, look: Asha.2, text: "T2 wakes up and checks the WHERE again on the newest version. The row doesn’t match any more."}
   - {at: 4, woke: T2, text: "T2 skips the row. It reports UPDATE 0, and that isn’t an error."}
 expect: {3: "waits for T1", 4.T2: "UPDATE 0", 4.rows: "Asha 20, Ben 50"}
-takeaway: After a wait, the WHERE is checked again. If your app counts on the change, look at the number of updated rows.
-bridge: T2 checked one row twice. Next, there are two rows to check, and the transfer changes both.
+takeaway: "After a wait, Postgres checks the WHERE again. Your app should look at the number of updated rows to see whether the change was made."
+bridge: "T2 checked one row twice here. In the next puzzle there are two rows to check, and the transfer changes both of them."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED", section: "Postgres 19 docs, section 13.2.1: Read Committed", supports: "The WHERE is evaluated again to see whether the updated version of the row still matches."}

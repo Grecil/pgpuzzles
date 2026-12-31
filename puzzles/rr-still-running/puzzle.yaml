@@ -20,41 +20,41 @@ key: C
 options:
   - correct: true
     text: It waits. If T1 commits, it fails with an error.
-    rule: In Repeatable Read, an UPDATE waits for the other transaction like in any level. Only a commit turns the wait into an error.
-    here: T1 could still roll back, and then nothing would have changed. So T2 waits to find out. T1 commits, and T2 fails.
-  - text: It fails at once, because T1 has changed the row.
-    belief: Any change by someone else is a conflict.
-    true_part: If T1 had already committed, T2 would fail at once.
-    fails: T1 hasn’t. If it rolls back, there’s no conflict at all, so failing now would be too early.
+    rule: "In Repeatable Read, an UPDATE waits for the other transaction, as it does in every level. The error comes only if that transaction commits."
+    here: "T1 could still roll back, and then T2 could continue. So T2 waits to find out. T1 commits, and T2 fails."
+  - text: It fails right away, because T1 has changed the row.
+    belief: "The rule says that T2 can’t change a row that someone else has changed, so an immediate error seems logical."
+    true_part: "If T1 had already committed, T2 would fail right away."
+    fails: "T1 hasn’t committed yet. If it rolls back, there is no conflict, so it’s too early for an error."
     breaks_at: T2’s update
     next: rr-rolls-back
     replay:
       - {at: 4, look: Asha.1, test: "xmax is {T1}", pass: true, text: "T2 finds {T1} in the row’s xmax."}
-      - {at: 4, claim: "T2: ERROR: row has changed", ends: false, broken: [log], text: "It gives up straight away.", rule: "{T1} is still running and may roll back. T2 has to wait before it can tell."}
+      - {at: 4, claim: "T2: ERROR: row has changed", ends: false, broken: [log], text: "It fails right away.", rule: "{T1} is still running and may roll back. T2 has to wait before it knows whether there is a conflict."}
   - text: It waits. If T1 commits, it takes 50 from the new 70.
-    belief: After a wait, an UPDATE works on the newest version.
-    true_part: That’s how Read Committed does it.
-    fails: T2’s snapshot says 100. In Repeatable Read, it may not build on a balance that it can’t see.
+    belief: "In the default level, an update waits and then uses the newest version. So it makes sense to expect that here."
+    true_part: "This is how it works in Read Committed."
+    fails: "T2’s snapshot still says 100. In Repeatable Read, T2 isn’t allowed to calculate with a balance that its snapshot can’t see."
     breaks_at: T2 waking up
     next: why-error
     replay:
       - {at: 6, do: [5, 6], text: "T2 waits. Then T1 commits, and Asha has 70."}
-      - {at: 6, set: {Asha.3: {value: 20, xmin: "{T2}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "T2 takes 50 from the 70.", rule: "T2 keeps its snapshot, where Asha has 100. Building on 70 would break that promise, so Postgres stops it."}
+      - {at: 6, set: {Asha.3: {value: 20, xmin: "{T2}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "T2 takes 50 from the 70.", rule: "T2 keeps its snapshot, in which Asha has 100. It can’t see the 70, so Postgres doesn’t let it change that version."}
   - text: It goes ahead with the 100 from its snapshot.
-    belief: The snapshot shields T2 from everyone else, for writing too.
-    true_part: T2 can go on reading 100 for as long as it likes.
-    fails: Writing is different. There’s only one table, and T1 is changing the same row.
+    belief: "T2 has its own snapshot, so you might think that it can also write without looking at others."
+    true_part: "T2 can keep reading 100 for as long as its transaction is open."
+    fails: "Writing is different from reading. All transactions change the same table, and T1 is changing this row right now."
     breaks_at: T2’s update
     next: should-it-wait
     replay:
-      - {at: 4, set: {Asha.3: {value: 50, xmin: "{T1+1}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "T2 writes 50, based on its own snapshot.", rule: "Two running transactions can’t change the same row, whatever their snapshots say. T2 has to wait."}
+      - {at: 4, set: {Asha.3: {value: 50, xmin: "{T1+1}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "T2 writes 50, based on its own snapshot.", rule: "Two running transactions can’t change the same row, whatever their snapshots show. So T2 has to wait."}
 real:
-  - {at: 5, do: [5], wait: Asha.1, text: "T2 finds {T1} at work on the row. It waits, just like in Read Committed."}
+  - {at: 5, do: [5], wait: Asha.1, text: "T2 finds that {T1} is changing the row. It waits, just as it would in Read Committed."}
   - {at: 6, do: [6], text: "T1 commits. Asha’s row has now changed since T2’s snapshot."}
   - {at: 6, woke: T2, text: "T2 wakes up and fails. The error says that the row was changed by a concurrent update."}
 expect: {2: "100", 5: "waits for T1", 6.T2: "40001"}
-takeaway: Repeatable Read waits first and fails later. The error only comes if the other transaction commits.
-bridge: T2 had to wait to find out about T1. What if T1 had already committed?
+takeaway: "In Repeatable Read, the update waits first. It fails only if the other transaction commits."
+bridge: "T2 had to wait to find out how T1 would end. In the next puzzle, T1 has already committed."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-REPEATABLE-READ", section: "Postgres 19 docs, section 13.2.2: Repeatable Read", supports: "The second updater waits for the first. If that one commits after changing the row, the second is rolled back with a serialization error."}

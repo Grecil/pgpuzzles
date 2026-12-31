@@ -20,42 +20,42 @@ key: B
 options:
   - correct: true
     text: 20. T2 takes its 50 from the 70 that T1 left.
-    rule: After the wait, an UPDATE in Read Committed works on the newest version of the row. It calculates with that balance.
+    rule: "After the wait, an UPDATE in Read Committed works on the newest version of the row. It uses the balance in that version for its calculation."
     here: T1 left 70. T2 wakes up, takes the version with 70, and subtracts 50.
   - text: 50. T2 takes its 50 from the 100 that it saw at the start.
-    belief: A statement calculates with the values in its snapshot.
-    true_part: T2 did find Asha’s row with its snapshot, and there she had 100.
-    fails: That would wipe out T1’s withdrawal. T2 has to use the version it finally locked, and that’s the 70.
+    belief: "T2 saw 100 when it started, so it’s logical to calculate with 100."
+    true_part: "T2 did find Asha’s row with its snapshot, and she had 100 there."
+    fails: "That would erase T1’s withdrawal. So T2 uses the version that it locks after the wait, and that one has 70."
     breaks_at: T2’s calculation
     next: slow-update
     replay:
       - {at: 4, do: [4], before_wake: true, text: "T1 commits. Asha has 70."}
-      - {at: 4, before_wake: true, set: {Asha.3: {value: 50, xmin: "{T2}", state: committed}, Asha.2: {state: replaced}}, claim: "T2: UPDATE 1", broken: [Asha.3], text: "T2 still has the 100 from its snapshot. 100 - 50 is 50.", rule: "After a wait, the UPDATE is worked out again on the newest version. T2 calculates 70 - 50."}
-  - text: 70. T2 is dropped, because someone else was first.
-    belief: Only one of two clashing changes can win.
-    true_part: Only one of them can work on the row at a time.
-    fails: Nothing is lost by waiting. T2’s withdrawal is still possible afterwards.
+      - {at: 4, before_wake: true, set: {Asha.3: {value: 50, xmin: "{T2}", state: committed}, Asha.2: {state: replaced}}, claim: "T2: UPDATE 1", broken: [Asha.3], text: "T2 still has the 100 from its snapshot. 100 - 50 is 50.", rule: "After a wait, Postgres works out the new balance again from the newest version. So T2 calculates 70 - 50."}
+  - text: "70. T2’s withdrawal is dropped, because T1 was first."
+    belief: "When two changes collide, you might expect that only one of them is kept."
+    true_part: "It’s true that only one of them can change the row at a time."
+    fails: "T2 only has to wait for its turn. Its withdrawal is still possible after that."
     breaks_at: T2 waking up
     next: guarded-withdrawal
     replay:
       - {at: 4, do: [4], before_wake: true, text: "T1 commits. Asha has 70."}
-      - {at: 4, before_wake: true, claim: "T2: UPDATE 0", broken: [log], text: "T2 comes too late and does nothing.", rule: "T2 looks at the row again after the wait. It’s still Asha’s row, so the update goes ahead."}
+      - {at: 4, before_wake: true, claim: "T2: UPDATE 0", broken: [log], text: "T2 is too late and does nothing.", rule: "T2 looks at the row again after the wait. It’s still Asha’s row, so the update goes ahead."}
   - text: 20, because T2 only looks for Asha’s row after the wait.
-    belief: A waiting statement hasn’t started yet.
+    belief: "T2 is waiting, so it seems that it hasn’t started its work yet."
     true_part: The result is 20, and T2 does calculate after the wait.
-    fails: T2 has already searched. How else would it know that it has to wait for this row?
+    fails: "T2 has already searched the table before the wait. That’s how it found out that it has to wait for this row."
     breaks_at: the reason
     next: waits-for-which
     replay:
       - {at: 4, do: [4], before_wake: true, text: "T1 commits. T2 hasn’t looked at anything yet."}
-      - {at: 4, before_wake: true, look: Asha.2, test: "first look", pass: true, claim: "T2: UPDATE 1, after a fresh search", broken: [log], text: "Now T2 starts to search, finds the 70 and takes 50.", rule: "T2 searched before the wait. It makes no difference to this result, but in one of the next puzzles it will."}
+      - {at: 4, before_wake: true, look: Asha.2, test: "first look", pass: true, claim: "T2: UPDATE 1, after a fresh search", broken: [log], text: "Now T2 starts to search, finds the 70 and takes 50.", rule: "T2 searched before the wait. It makes no difference to this result, but it will matter in one of the next puzzles."}
 real:
   - {at: 4, do: [4], before_wake: true, text: "T1 commits. The version with 70 is now the current one."}
   - {at: 4, before_wake: true, look: Asha.2, test: "newest version", pass: true, text: "T2 wakes up and takes the newest version of the row it was waiting for."}
-  - {at: 4, woke: T2, text: "It takes 50 from the 70. Asha has 20, and both shops have been paid."}
+  - {at: 4, woke: T2, text: "It takes 50 from the 70. Asha has 20, and both shops were paid."}
 expect: {3: "waits for T1", 4.T2: "UPDATE 1", 4.rows: "Asha 20, Ben 50"}
-takeaway: With balance = balance - 50, the second update waits and then builds on the first. No money gets lost.
-bridge: Asha could afford both. What if there isn’t enough for two?
+takeaway: "With balance = balance - 50, the second update waits and then continues from the result of the first. Both withdrawals count."
+bridge: "Asha had enough money for both shops this time. The next puzzle looks at what happens when there isn’t enough for both."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED", section: "Postgres 19 docs, section 13.2.1: Read Committed", supports: "The second updater waits, and then works from the updated version of the row."}

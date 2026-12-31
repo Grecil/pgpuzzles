@@ -20,41 +20,41 @@ options:
   - correct: true
     text: 2, then 3. Each count takes its own snapshot.
     rule: In Read Committed, every statement starts with a new snapshot. It sees everything that was committed before that statement.
-    here: At the first count, Chen isn’t committed. At the second one he is, so he’s counted.
+    here: "At the first count, Chen’s row isn’t committed yet. At the second count it is, so he is counted."
   - text: 2, then 2. The transaction keeps the view it started with.
-    belief: One transaction has one view of the data.
-    true_part: That’s how Repeatable Read works.
-    fails: T2 is in Read Committed. There, the view lasts for one statement only.
+    belief: "T2 is one transaction, so it seems natural that it keeps one view of the data."
+    true_part: "That is how Repeatable Read works."
+    fails: "T2 uses Read Committed. In that level, a view only lasts for one statement."
     breaks_at: the second count
     next: first-query
     replay:
       - {at: 5, do: [4, 5], text: "T2 counts 2. Then T1 commits."}
-      - {at: 5, claim: "T2: 2", ends: false, broken: [Chen.1], text: "T2 counts again, with the same view. It’s still 2.", rule: "In Read Committed, the second count takes a new snapshot. Chen is committed by then."}
+      - {at: 5, claim: "T2: 2", ends: false, broken: [Chen.1], text: "T2 counts again, with the same view. It’s still 2.", rule: "In Read Committed, the second count takes a new snapshot. Chen’s row is committed by then, so T2 counts it."}
   - text: 3, then 3. Read Committed shows changes as soon as they’re made.
-    belief: The looser level lets you see work in progress.
-    true_part: Read Committed does show you other people’s changes during your transaction.
-    fails: It shows them only once they’re committed. The name says so.
+    belief: "Read Committed is the less strict level, so you might expect it to show work in progress."
+    true_part: "Read Committed does show you other people’s changes while your transaction is open."
+    fails: "It shows them only after they’re committed, and that’s where the level gets its name."
     breaks_at: the first count
     next: read-vs-writer
     replay:
       - {at: 3, look: Chen.1, test: "it’s there", pass: true, text: "T2 finds Chen’s row in the table."}
-      - {at: 3, claim: "T2: 3", ends: false, broken: [Chen.1], text: "T2 counts him at once.", rule: "T1 hasn’t committed. No isolation level in Postgres shows you other people’s uncommitted rows."}
+      - {at: 3, claim: "T2: 3", ends: false, broken: [Chen.1], text: "T2 counts Chen’s row right away.", rule: "T1 hasn’t committed yet. No isolation level in Postgres shows you other people’s uncommitted rows."}
   - text: 2, then 2. T1 began before T2, so T2 never sees its work.
-    belief: What you see depends on who began first.
-    true_part: The order does matter, but it’s the order of T1’s commit and T2’s statement.
-    fails: When T1 began plays no part. It committed before T2’s second count started.
+    belief: "T1 started first, so it makes sense to look at who began before whom."
+    true_part: "The order does matter. What counts is whether T1 commits before T2’s statement starts."
+    fails: "It doesn’t matter when T1 began. T1 committed before T2’s second count started, so T2 sees its row."
     breaks_at: the second count
     next: whole-database
     replay:
       - {at: 5, do: [4, 5], text: "T2 counts 2. Then T1 commits."}
-      - {at: 5, claim: "T2: 2", ends: false, broken: [Chen.1], text: "T1 began before T2, so its row stays hidden.", rule: "T2’s second count sees whatever was committed before it started. Who began first doesn’t matter."}
+      - {at: 5, claim: "T2: 2", ends: false, broken: [Chen.1], text: "T1 began before T2, so its row stays hidden.", rule: "T2’s second count sees everything that was committed before that count started. It makes no difference which transaction began first."}
 real:
   - {at: 4, do: [4], look: Chen.1, test: "committed?", pass: false, text: "T2 counts 2. Chen’s row is in the table, but it isn’t committed."}
   - {at: 5, do: [5], text: "T1 commits."}
   - {at: 6, do: [6], look: Chen.1, test: "committed", pass: true, text: "T2 counts again. This statement takes a new snapshot, and now it’s 3."}
 expect: {4: "2", 6: "3"}
 takeaway: Read Committed takes a new snapshot for each statement. Repeatable Read keeps the first one.
-bridge: You know when snapshots are taken. Now open one and see what’s in it.
+bridge: "You now know when Postgres takes a snapshot. The next puzzle shows what is written inside one."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED", section: "Postgres 19 docs, section 13.2.1: Read Committed", supports: "Two SELECT commands in the same transaction can see different data, if others commit in between."}

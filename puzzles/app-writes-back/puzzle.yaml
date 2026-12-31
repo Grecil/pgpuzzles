@@ -20,41 +20,41 @@ question: What does Asha have in the end?
 key: C
 options:
   - correct: true
-    text: 50. T2 writes over T1’s result, and nobody notices.
-    rule: An UPDATE with a fixed value stores exactly that value. Postgres can’t know that it came from an old balance.
-    here: T2’s 50 was worked out from 100. It replaces the 70, and T1’s withdrawal is lost.
+    text: "50. T2 writes over T1’s result, and there’s no error."
+    rule: "If an UPDATE sets a fixed value, Postgres stores exactly that value. It can’t know that the value came from an old balance."
+    here: "T2’s app worked out 50 from the old balance of 100. That 50 replaces the 70, and T1’s withdrawal is lost."
   - text: 20. Postgres notices that both took something away.
-    belief: The database works out what each transaction meant.
-    true_part: 20 would be right, and with balance = balance - 50 you’d get it.
-    fails: Postgres only sees “set it to 50”. The subtraction took place in the app.
+    belief: "Both apps took money away, so you’d hope that Postgres takes both into account."
+    true_part: "Asha should have 20, and with balance = balance - 50 she would."
+    fails: "Postgres only receives “set it to 50”. It can’t know about the subtraction, because the app did that."
     breaks_at: T2’s write
     next: two-withdrawals
     replay:
       - {at: 6, look: Asha.2, test: "100 to 70, so 30 less", pass: true, text: "Postgres compares the balances and works out what changed."}
-      - {at: 7, set: {Asha.3: {value: 20}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "So it takes 50 from the 70.", rule: "T2 said SET balance = 50, and that’s what’s stored. Nobody told Postgres about a subtraction."}
+      - {at: 7, set: {Asha.3: {value: 20}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "So it takes 50 from the 70.", rule: "T2 sent SET balance = 50, so Postgres stores 50. It never received the information that this was a withdrawal of 50."}
   - text: 70. T1 was first, so T2’s write is refused.
-    belief: Whoever writes first wins.
+    belief: "T1 wrote first, so it seems right that a later write from old data would be refused."
     true_part: In Repeatable Read, T2’s write would be refused.
-    fails: In Read Committed, nobody checks whether the row has changed since T2 read it.
+    fails: "Read Committed doesn’t check whether the row has changed since T2 read it."
     breaks_at: T2’s write
     next: rr-already-committed
     replay:
       - {at: 6, look: Asha.2, test: "changed since T2 read it", pass: false, text: "Postgres sees that Asha’s row has changed since T2 read it."}
-      - {at: 6, claim: "T2: ERROR: row has changed", ends: false, broken: [log], text: "T2’s write is refused.", rule: "Read Committed forgets what a transaction has read before. T2’s write goes straight through."}
+      - {at: 6, claim: "T2: ERROR: row has changed", ends: false, broken: [log], text: "T2’s write is refused.", rule: "In Read Committed, Postgres doesn’t compare the write with what T2 read before. So T2’s write goes through."}
   - text: 50, and T2 gets a warning that it replaced a newer balance.
-    belief: Such a thing can’t pass without a word.
-    true_part: The result is 50.
-    fails: There’s no warning. To Postgres, this is a normal update of a normal row.
+    belief: "Replacing a newer balance is a serious mistake, so you’d expect at least a warning."
+    true_part: "Asha does have 50 in the end."
+    fails: "Postgres gives no warning here. It sees an ordinary update of an ordinary row."
     breaks_at: the warning
     next: compare-and-write
     replay:
-      - {at: 7, do: [7], claim: "T2: WARNING: newer balance replaced", ends: false, broken: [log], text: "T2 writes 50, and Postgres warns the app.", rule: "Postgres doesn’t know that T2’s number is out of date. This is called a lost update, and it’s silent."}
+      - {at: 7, do: [7], claim: "T2: WARNING: newer balance replaced", ends: false, broken: [log], text: "T2 writes 50, and Postgres warns the app.", rule: "Postgres can’t know that T2’s number is out of date, so it can’t warn the app. This problem is called a lost update."}
 real:
-  - {at: 7, do: [7], text: "T2 writes its 50. T1 has finished, so there’s nobody to wait for, and nothing to complain about."}
-  - {at: 8, do: [8], text: "T2 commits. Both shops got their money, 80 in all. But Asha has only paid 50."}
+  - {at: 7, do: [7], text: "T2 writes its 50. T1 has already finished, so T2 doesn’t have to wait, and there’s no error."}
+  - {at: 8, do: [8], text: "T2 commits. The two shops got 80 together, but Asha has only paid 50."}
 expect: {7: "UPDATE 1", 8.rows: "Asha 50, Ben 50"}
-takeaway: If the app reads a balance, does the sum and writes back a fixed number, another change can be lost without a word.
-bridge: The bank tells its developers to lock the row first. One of the two apps gets the memo.
+takeaway: "If an app reads a balance, does the calculation and writes back a fixed number, it can erase another change. Postgres doesn’t report an error when this happens."
+bridge: "The bank now asks its developers to lock the row before they read it. In the next puzzle, only one of the two apps has been changed."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED", section: "Postgres 19 docs, section 13.2.1: Read Committed", supports: "Each command sees only what was committed before it began. Nothing ties T2’s write to the value it read earlier."}

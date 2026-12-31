@@ -21,39 +21,39 @@ key: C
 options:
   - correct: true
     text: Everything from BEGIN, including the read and the sum.
-    rule: The error means that what the transaction read is out of date. So everything that was based on it has to be done again.
+    rule: "The error means that the balance the transaction read is out of date. So the app has to redo everything that was based on it."
     here: A new transaction takes a new snapshot and reads 70. The app works out 20 and writes that.
   - text: Only the UPDATE, in the same transaction.
-    belief: One statement failed, so one statement needs repeating.
-    true_part: The UPDATE is what failed.
-    fails: After an error, the whole transaction is broken off. Postgres refuses everything until ROLLBACK.
+    belief: "Only the UPDATE failed, so it makes sense to repeat only the UPDATE."
+    true_part: "You’re right that the UPDATE is the statement that failed."
+    fails: "After an error, the whole transaction has failed. Postgres refuses every further command until ROLLBACK."
     breaks_at: the next statement
     next: rr-still-running
     replay:
-      - {at: 6, claim: "T2: UPDATE 1", ends: false, broken: [log], text: "The app sends the UPDATE again, and this time it works.", rule: "The transaction has already failed. Until ROLLBACK, the only answer is that it’s aborted and commands are ignored."}
+      - {at: 6, claim: "T2: UPDATE 1", ends: false, broken: [log], text: "The app sends the UPDATE again, and this time it works.", rule: "The transaction has already failed. Until ROLLBACK, Postgres answers that it is aborted and that commands are ignored."}
   - text: ROLLBACK, then only the UPDATE with 50, in a new transaction.
-    belief: A new transaction makes the old write valid.
+    belief: "The old transaction failed, so writing the same value in a new one seems like a clean solution."
     true_part: This does run without an error.
-    fails: The 50 was worked out from the old 100. Written now, it wipes out T1’s withdrawal.
+    fails: "The app worked out the 50 from the old 100. If it writes that 50 now, T1’s withdrawal is lost."
     breaks_at: the number 50
     next: app-writes-back
     replay:
-      - {at: 8, set: {Asha.3: {value: 50, xmin: "{T1+2}", state: committed}, Asha.2: {state: replaced}}, claim: "T2: UPDATE 1", broken: [Asha.3], text: "The app starts a new transaction and writes the same 50 again.", rule: "Asha had 70 and paid 50, so she should have 20. The sum has to be done again with a fresh balance."}
+      - {at: 8, set: {Asha.3: {value: 50, xmin: "{T1+2}", state: committed}, Asha.2: {state: replaced}}, claim: "T2: UPDATE 1", broken: [Asha.3], text: "The app starts a new transaction and writes the same 50 again.", rule: "Asha had 70 and paid 50, so she should have 20. The app has to read the balance and calculate again."}
   - text: Nothing. Postgres runs the transaction again by itself.
-    belief: Postgres knows all the statements, so it can repeat them.
-    true_part: Postgres does advise you to retry.
-    fails: The sum is done in the app, and Postgres knows nothing about it. Only the app can do it again.
+    belief: "Postgres has seen all the statements, so you might hope that it can repeat them for you."
+    true_part: "Postgres does suggest that you retry the transaction."
+    fails: "The app did the calculation, and Postgres doesn’t know about it. So only the app can do it again."
     breaks_at: the retry
     next: compare-and-write
     replay:
-      - {at: 6, claim: "T2: Postgres tries again", ends: false, broken: [log], text: "The app waits, and Postgres starts the transaction again.", rule: "Postgres only reports the error. It can’t know that 50 came from 100 - 50."}
+      - {at: 6, claim: "T2: Postgres tries again", ends: false, broken: [log], text: "The app waits, and Postgres starts the transaction again.", rule: "Postgres can only report the error. It doesn’t know that the 50 came from 100 - 50."}
 real:
-  - {at: 7, do: [7], text: "Sending the UPDATE again in the same transaction doesn’t work. Everything is refused until ROLLBACK."}
+  - {at: 7, do: [7], text: "If the app sends the UPDATE again in the same transaction, it doesn’t work. Postgres refuses everything until ROLLBACK."}
   - {at: 10, do: [8, 9, 10], look: Asha.2, test: "new snapshot", pass: true, text: "So the app rolls back and starts from BEGIN. The new snapshot shows 70."}
-  - {at: 12, do: [11, 12], text: "The app works out 70 - 50 = 20, writes it and commits. Both withdrawals are there."}
+  - {at: 12, do: [11, 12], text: "The app works out 70 - 50 = 20, writes it and commits. Both withdrawals count."}
 expect: {6: "40001", 7: "25P02", 10: "70", 12.rows: "Asha 20, Ben 50"}
-takeaway: After a serialization error, start again from BEGIN. Read, calculate and write, all of it.
-bridge: That’s a lot of work for an app. Why doesn’t Postgres just use the newest balance?
+takeaway: "After a serialization error, start again from BEGIN. That means you repeat the read, the calculation and the write."
+bridge: "Retrying is extra work for the app. The next puzzle looks at why Postgres doesn’t just use the newest balance."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/mvcc-serialization-failure-handling.html", section: "Postgres 19 docs, section 13.5: Serialization failure handling", supports: "Retry the complete transaction, including all the logic that decides which SQL to run and which values to use. Postgres can’t do that on its own."}

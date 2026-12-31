@@ -8,7 +8,7 @@ level: brutal
 teaches: Two single UPDATE statements can deadlock if they reach the rows in a different order
 needs: [same-order]
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
-intro: T1 and T2 each give everyone a bonus point, with one single UPDATE. There’s no BEGIN, and no second statement.
+intro: "T1 and T2 each give everyone a bonus point with one single UPDATE. They don’t use BEGIN, and there is no second statement."
 facts:
   - T1 reads through the table. T2 uses an index on the balance, so it starts with the smallest.
   - The function slowly() takes a long break before a statement’s second row.
@@ -16,48 +16,48 @@ column: points
 scene:
   - {at: 0, text: "Asha has 200 and Ben has 50 in the bank. The cards show their bonus points, 0 for now."}
   - {at: 2, do: [{n: 2, note: "has done Asha"}], text: "T1 starts with Asha, because her row comes first in the table. Then it takes its break."}
-  - {at: 3, do: [{n: 3, note: "has done Ben"}], text: "T2 starts with Ben, because he has the smallest balance. Then it takes its break. Next, both carry on."}
-question: Both statements carry on to their second row. What happens?
+  - {at: 3, do: [{n: 3, note: "has done Ben"}], text: "T2 starts with Ben, because he has the smallest balance. Then it takes its break. Next, both continue."}
+question: "Both statements continue with their second row. What happens?"
 key: A
 options:
   - correct: true
     text: They deadlock, and Postgres cancels one of them.
-    rule: One UPDATE takes many locks, one row at a time. If two of them go through the rows in a different order, they can deadlock.
-    here: T1 has Asha and wants Ben. T2 has Ben and wants Asha. That’s a circle, although each has only one statement.
+    rule: "An UPDATE locks its rows one at a time. If two of them go through the rows in a different order, they can deadlock."
+    here: "T1 has Asha’s row and wants Ben’s. T2 has Ben’s row and wants Asha’s. So they wait for each other in a circle, even with one statement each."
   - text: One waits for the other, and then both finish.
-    belief: A single statement can wait, but it can’t be part of a deadlock.
-    true_part: Usually this is what happens, because both go through the rows in the same order.
-    fails: Here each already holds the row that the other one needs. Waiting doesn’t help.
+    belief: "A single statement seems too simple to be part of a deadlock."
+    true_part: "This is what usually happens, because both statements normally go through the rows in the same order."
+    fails: "Here, each one already has the row that the other one needs. So waiting doesn’t help them."
     breaks_at: the second row
     next: opposite-transfers
     replay:
       - {at: 3, claim: "T1: waits for T2", ends: false, text: "T1 wants Ben, and T2 has him. T1 waits."}
-      - {at: 3, claim: "T2: UPDATE 2", broken: [log], text: "T2 carries on to Asha and finishes.", rule: "T2 can’t get Asha. T1 has her, and T1 is waiting for T2."}
-  - text: Both finish at once. A statement locks all its rows before it starts.
-    belief: A statement gets everything it needs in one go.
-    true_part: A statement does take effect as a whole, or not at all.
-    fails: The locks come one by one, whenever the statement gets to a row. It doesn’t know them all in advance.
+      - {at: 3, claim: "T2: UPDATE 2", broken: [log], text: "T2 goes on to Asha and finishes.", rule: "T2 can’t change Asha’s row, because T1 has it locked. And T1 is already waiting for T2."}
+  - text: "Both finish. A statement locks all its rows before it starts."
+    belief: "A statement works as one unit, so you might expect it to lock everything at the start."
+    true_part: "All the changes of a statement do take effect together, or none of them do."
+    fails: "It locks each row when it gets to that row. It doesn’t know all of its rows in advance."
     breaks_at: the first lock
     next: waits-for-which
     replay:
       - {at: 3, claim: "T1: UPDATE 2", text: "T1 has had both rows since the start, so it finishes."}
-      - {at: 3, claim: "T2: UPDATE 2", broken: [log], text: "Then it’s T2’s turn.", rule: "If T1 had locked both rows at the start, T2 couldn’t have done Ben. Rows are locked as the statement gets to them."}
-  - text: Both finish at once. Without BEGIN, no locks are held.
-    belief: Locks belong to transactions, and there isn’t one here.
-    true_part: Without BEGIN, you don’t have to commit.
-    fails: Every statement runs in a transaction, even without BEGIN. It holds its locks until the statement ends.
+      - {at: 3, claim: "T2: UPDATE 2", broken: [log], text: "Then it’s T2’s turn.", rule: "If T1 had locked both rows at the start, T2 couldn’t have changed Ben’s row. But T2 did change it, because T1 hadn’t got to that row yet."}
+  - text: "Both finish. Without BEGIN, no locks are held."
+    belief: "Locks belong to transactions, and without BEGIN there doesn’t seem to be a transaction."
+    true_part: "It’s true that you don’t have to commit if you don’t use BEGIN."
+    fails: "Postgres runs every statement in a transaction, even without BEGIN. The locks are held until the statement has finished."
     breaks_at: the locks
     next: write-vs-writer
     replay:
-      - {at: 3, claim: "T1: UPDATE 2", text: "T1 gives Ben his point. Nobody is holding his row."}
-      - {at: 3, claim: "T2: UPDATE 2", broken: [log], text: "T2 gives Asha hers.", rule: "T2 changed Ben’s row and hasn’t finished. Until it has, the row is locked, with or without BEGIN."}
+      - {at: 3, claim: "T1: UPDATE 2", text: "T1 gives Ben his point, because his row isn’t locked."}
+      - {at: 3, claim: "T2: UPDATE 2", broken: [log], text: "T2 gives Asha her point.", rule: "T2 has changed Ben’s row and hasn’t finished yet. Until it finishes, the row stays locked, even without BEGIN."}
 real:
   - {at: 3, text: "Both breaks are over. T1 wants Ben’s row, which T2 has. T2 wants Asha’s row, which T1 has."}
   - {at: 4, woke: T2, text: "Postgres finds the circle and cancels one of them. In this run it’s T2. All of its work is undone, including Ben’s point."}
   - {at: 4, woke: T1, text: "That frees Ben’s row. T1 finishes, and both have one point."}
 expect: {4.T2: "40P01", 4.T1: "UPDATE 2", 4.Asha: "0, 1", 4.Ben: "0, 1, 1"}
-takeaway: One statement can lock many rows, one after the other. Two of them can deadlock if they go in a different order.
-bridge: Lost updates, retries, deadlocks. The bank now has all of these at once, and it’s asking for you.
+takeaway: "One statement can lock many rows, one after another. Two statements can deadlock if they go through the rows in a different order."
+bridge: "You’ve now seen lost updates, retries and deadlocks. In the last case, the bank needs your help with more than one of them."
 proof:
   note: "Which order a statement uses depends on the plan that Postgres picks. The script switches off plain table scans for T2, so that it uses the index. A separate session holds the lock that slowly() waits for. T1 is set to check for deadlocks much later than T2, so that every run ends the same way."
   docs:

@@ -26,41 +26,41 @@ key: A
 options:
   - correct: true
     text: "{T3}, one past the newest finished transaction."
-    rule: xmax is one past the newest transaction that has finished. Transactions that are running don’t move it.
-    here: "The newest finished one is {Ben.2@3}, so xmax is {T3}. That’s enough to hide {T3}, and it doesn’t even need to be in the list."
+    rule: "xmax is one past the newest transaction that has finished. Transactions that are still running don’t change it."
+    here: "The newest finished one is {Ben.2@3}, so xmax is {T3}. That already hides {T3}, so it doesn’t have to be in the list."
   - text: "{T3+1}, the next number to be given out."
-    belief: xmax is where the counter stands now.
+    belief: "{T3+1} is the next number to be given out, so it looks like the natural place for a snapshot to end."
     true_part: If {T3} had finished, xmax would be {T3+1}.
-    fails: "{T3} is still running, so it doesn’t move xmax. The snapshot really says {T2}:{T3}:{T2}."
+    fails: "{T3} is still running, so it doesn’t change xmax. The real snapshot is {T2}:{T3}:{T2}."
     breaks_at: xmax
     next: build-snapshot
     replay:
       - {at: 5, look: "numbers.{T3}", test: "newest number", pass: true, text: "{T3} is the newest number given out, so the next is {T3+1}."}
-      - {at: 5, claim: "T1: {T2}:{T3+1}:{T2},{T3}", broken: ["numbers.{T3}"], text: "The snapshot ends at {T3+1}, with {T3} in the list.", rule: "That would hide the same rows, but Postgres doesn’t do it that way. Only finished transactions move xmax."}
+      - {at: 5, claim: "T1: {T2}:{T3+1}:{T2},{T3}", broken: ["numbers.{T3}"], text: "The snapshot ends at {T3+1}, with {T3} in the list.", rule: "This would hide the same rows, so it’s a sensible idea. But in Postgres, only a finished transaction moves xmax up."}
   - text: "{Ben.2@3}, the newest finished transaction."
-    belief: xmax is the last number that you can see.
-    true_part: "{Ben.2@3} is the newest finished one, and xmax depends on it."
-    fails: Numbers of xmax or higher are hidden. {Ben.2@3} has committed, so it has to be below xmax.
+    belief: "You might read xmax as the last number that the snapshot can see."
+    true_part: "{Ben.2@3} is the newest finished transaction, and xmax does depend on it."
+    fails: "Numbers that are equal to xmax or higher are hidden. {Ben.2@3} has committed, so it has to be below xmax."
     breaks_at: xmax
     next: build-snapshot
     replay:
       - {at: 5, look: "numbers.{Ben.2@3}", test: "newest finished", pass: true, text: "{Ben.2@3} is the newest finished one."}
-      - {at: 5, claim: "T1: {T2}:{Ben.2@3}:{T2}", broken: ["numbers.{Ben.2@3}"], text: "The snapshot ends at {Ben.2@3}.", rule: "xmax itself is hidden. {Ben.2@3} is committed and must be visible, so xmax is one higher."}
+      - {at: 5, claim: "T1: {T2}:{Ben.2@3}:{T2}", broken: ["numbers.{Ben.2@3}"], text: "The snapshot ends at {Ben.2@3}.", rule: "The number xmax itself is hidden. {Ben.2@3} has committed and should be visible, so xmax is one higher."}
   - text: "{T2}, because everything from the oldest running one on is unsafe."
-    belief: Once something is still running, nothing after it can be trusted.
-    true_part: "{T2} does mark a point in the snapshot. It’s xmin."
-    fails: "{Ben.2@3} comes after {T2} and has committed. The list makes it possible to hide {T2} alone."
+    belief: "It seems careful to hide everything that comes after the oldest running transaction."
+    true_part: "{T2} does have a place in the snapshot. It’s xmin."
+    fails: "{Ben.2@3} comes after {T2} and has already committed. With the list, the snapshot can hide {T2} and still show {Ben.2@3}."
     breaks_at: "{Ben.2@3}"
     next: in-list
     replay:
       - {at: 5, look: "numbers.{T2}", test: "oldest running", pass: true, text: "{T2} is still running, so the snapshot stops there."}
-      - {at: 5, claim: "T1: {T2}:{T2}:", broken: ["numbers.{Ben.2@3}"], text: "Everything from {T2} on is hidden.", rule: "That would hide {Ben.2@3}, which has committed. That’s what the list is for. It hides {T2} and nothing else."}
+      - {at: 5, claim: "T1: {T2}:{T2}:", broken: ["numbers.{Ben.2@3}"], text: "Everything from {T2} on is hidden.", rule: "That would also hide {Ben.2@3}, which has committed. The snapshot has a list so that it can hide only {T2}."}
 real:
   - {at: 5, look: "numbers.{Ben.2@3}", test: "newest finished", pass: true, by: T1, text: "The newest finished one is {Ben.2@3}. One past it is {T3}."}
-  - {at: 6, do: [6], show: [numbers, {snapshot: {of: T1, at: 6}}], text: "So xmax is {T3}. The list holds only {T2}, because {T3} is too new anyway."}
+  - {at: 6, do: [6], show: [numbers, {snapshot: {of: T1, at: 6}}], text: "So xmax is {T3}. The list holds only {T2}, because {T3} isn’t below xmax and is hidden already."}
 expect: {6: "{T2}:{T3}:{T2}"}
-takeaway: Only finished transactions move xmax. A newer one that’s still running is simply too new.
-bridge: That’s how a snapshot is made. Now put one to work.
+takeaway: "Only finished transactions move xmax up. A newer transaction that is still running is hidden because its number isn’t below xmax."
+bridge: "You’ve now seen how a snapshot is made. In the next puzzle, T2 uses one to decide what it can see."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/functions-info.html#FUNCTIONS-PG-SNAPSHOT-PARTS", section: "Postgres 19 docs, section 9.28.8: Transaction ID and snapshot information", supports: "xmax is one past the highest finished number. Everything from xmax on hadn’t finished at the time of the snapshot, so it’s invisible."}

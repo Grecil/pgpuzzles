@@ -23,38 +23,38 @@ key: C
 options:
   - correct: true
     text: Its xmax, which now holds T1’s number.
-    rule: When a transaction replaces or deletes a version, Postgres writes that transaction’s number into the version’s xmax.
-    here: Asha’s old version still says 100, but its xmax is now {T1}. The new version has {T1} as its xmin.
+    rule: "When a transaction replaces or deletes a version, Postgres writes the number of that transaction into the version’s xmax."
+    here: "Asha’s old version still says 100, but its xmax is now {T1}. The new version has {T1} as its xmin, because T1 created it."
   - text: Its balance, which now says 80.
-    belief: The old version is kept, but brought up to date.
+    belief: "You might expect Postgres to keep the old version and also bring it up to date."
     true_part: The new balance does get stored, and it is 80.
-    fails: The 80 goes into the new version. The old one keeps the 100, for anyone who still needs it.
+    fails: "The 80 is stored in the new version. The old version keeps its 100, because another transaction may still need it."
     breaks_at: the old version’s balance
     next: one-update
     replay:
-      - {at: 2, do: [2], set: {Asha.1: {value: 80, xmax: "0"}}, broken: [Asha.1], text: "The old version now says 80 too.", rule: "The values in a version never change. If they did, a transaction that should still see 100 would lose it."}
+      - {at: 2, do: [2], set: {Asha.1: {value: 80, xmax: "0"}}, broken: [Asha.1], text: "The old version now says 80 too.", rule: "The values in a version never change. If they did, a transaction that should still see 100 would no longer find it."}
   - text: Its xmin, because T1 is the last one to touch it.
-    belief: xmin holds whoever changed the version last.
-    true_part: T1’s number does get written on the old version.
-    fails: xmin is about who created the version, and that never changes. T1 goes into xmax.
+    belief: "It’s easy to read xmin as “the last transaction that touched this version”."
+    true_part: "T1’s number does get written on the old version, so you’re close."
+    fails: "xmin holds the transaction that created the version, and that never changes. T1’s number goes into xmax instead."
     breaks_at: the old version’s xmin
     next: xmax-filled
     replay:
-      - {at: 2, do: [2], set: {Asha.1: {xmin: "{T1}", xmax: "0"}}, broken: [Asha.1], text: "The old version’s xmin becomes {T1}.", rule: "xmin says who created a version. T1 didn’t create this one. It ended it, and that goes into xmax."}
+      - {at: 2, do: [2], set: {Asha.1: {xmin: "{T1}", xmax: "0"}}, broken: [Asha.1], text: "The old version’s xmin becomes {T1}.", rule: "T1 didn’t create this version, so its number doesn’t belong in xmin. T1 replaced the version, and Postgres records that in xmax."}
   - text: Nothing, because old versions can’t be changed.
-    belief: An old version is a frozen copy.
-    true_part: Its data is frozen. The balance stays 100 for good.
-    fails: Readers need to know that the version has been replaced, so Postgres marks it.
+    belief: "It’s reasonable to think of an old version as a finished copy that nothing can change."
+    true_part: "That is true for its data. The balance on this version will always say 100."
+    fails: "Readers need a way to know that this version has been replaced. So Postgres does write one thing on it."
     breaks_at: the mark on the old version
     next: after-a-delete
     replay:
-      - {at: 2, do: [2], set: {Asha.1: {xmax: "0"}}, broken: [Asha.1], text: "The new version is added, and nothing on the old one changes.", rule: "Without a mark, nobody could tell that the 100 has been replaced. Postgres writes T1’s number into xmax."}
+      - {at: 2, do: [2], set: {Asha.1: {xmax: "0"}}, broken: [Asha.1], text: "The new version is added, and nothing on the old one changes.", rule: "If nothing were written on the old version, nobody could tell that it has been replaced. That’s why Postgres puts T1’s number into its xmax."}
 real:
   - {at: 2, do: [2], text: "T1 adds the new version. The old one keeps its 100, and its xmax becomes {T1}."}
   - {at: 3, do: [3], text: "T1 commits. Nothing on either version has to change for that."}
 expect: {3.Asha: "100, 80"}
-takeaway: xmin says which transaction created a version. xmax says which one replaced, deleted or locked it.
-bridge: An update fills in xmax and adds a version. A delete has nothing to add.
+takeaway: "xmin tells you which transaction created a version. xmax tells you which one replaced, deleted or locked it."
+bridge: "An update fills in xmax and also adds a new version. A delete has no new version to add, so let’s see what it does."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/ddl-system-columns.html", section: "Postgres 19 docs, section 5.6: System columns", supports: "xmin is the transaction that inserted this version, and an update creates a new version. xmax is the transaction that deleted it."}

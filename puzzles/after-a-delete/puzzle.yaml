@@ -21,39 +21,39 @@ key: A
 options:
   - correct: true
     text: The same version, still with 50, and with T1’s number in xmax.
-    rule: A delete writes the transaction’s number into xmax. It removes nothing from the page.
-    here: Ben’s version still says 50. The only change is that its xmax is now {T1}. T1 has committed, so new queries skip it.
+    rule: "A delete writes the number of the transaction into xmax. It doesn’t remove anything from the page."
+    here: "Ben’s version still says 50, and only its xmax has changed, to {T1}. Because T1 has committed, new queries skip this version."
   - text: Nothing, because the delete frees the space.
-    belief: Deleting a row removes it from the page.
-    true_part: Queries no longer find Ben, and the space can be used again at some point.
-    fails: A transaction that started earlier may still need Ben’s row, so Postgres can’t remove it yet.
+    belief: "It’s natural to expect that deleting a row removes it from the page."
+    true_part: "Queries really don’t find Ben any more, and Postgres can use the space again at some point."
+    fails: "A transaction that started earlier may still need Ben’s row. For that reason, Postgres can’t remove it right away."
     breaks_at: the delete
     next: old-version
     replay:
-      - {at: 3, do: [2, 3], drop: [Ben.1], broken: [log], claim: "T1: Ben’s space is free", text: "Ben’s version is gone from the page.", rule: "A delete never removes a version from the page. It only marks it. Cleaning up comes later."}
-  - text: The old version, plus a new empty one that says “deleted”.
-    belief: A delete works like an update, so it adds a version.
-    true_part: An update does add a version, and both fill in xmax on the old one.
-    fails: A delete has no new values to store. Filling in xmax says all that’s needed.
+      - {at: 3, do: [2, 3], drop: [Ben.1], broken: [log], claim: "T1: Ben’s space is free", text: "Ben’s version is gone from the page.", rule: "A delete only marks the version as deleted. Postgres removes it from the page later, when nobody can need it any more."}
+  - text: "The old version, and a new empty one that says “deleted”."
+    belief: "An update adds a version, so it makes sense to think that a delete does too."
+    true_part: "The two do have something in common. Both of them fill in xmax on the old version."
+    fails: "A delete has no new values to store, so it doesn’t need a new version. The number in xmax is enough."
     breaks_at: the extra version
     next: old-version
     replay:
-      - {at: 3, do: [2, 3], set: {Ben.2: {value: "–", xmin: "{T1}", state: deleted}}, broken: [Ben.2], text: "A second, empty version marks Ben as deleted.", rule: "Only an update or an insert adds a version. A delete just fills in xmax on the one that’s there."}
-  - text: The same version, unchanged. Only the index forgets about Ben.
-    belief: Deleting means that the row can’t be found any more.
-    true_part: Ben’s version does stay on the page with his 50.
-    fails: A query can read the table without an index, so the mark has to be on the version itself.
+      - {at: 3, do: [2, 3], set: {Ben.2: {value: "–", xmin: "{T1}", state: deleted}}, broken: [Ben.2], text: "A second, empty version marks Ben as deleted.", rule: "Only an insert or an update adds a version. A delete just fills in xmax on the version that is already there."}
+  - text: "The same version, unchanged. Only the index no longer lists Ben."
+    belief: "You might think of deleting as making the row impossible to look up."
+    true_part: "Ben’s version does stay on the page, and it still has his 50."
+    fails: "A query can also read the table without using an index. So the version itself has to show that it was deleted."
     breaks_at: the version’s xmax
     next: xmax-filled
     replay:
-      - {at: 3, do: [2, 3], set: {Ben.1: {xmax: "0", state: committed}}, broken: [Ben.1], text: "Ben’s version looks just as it did before.", rule: "Without an xmax, every query that reads the table would still find Ben."}
+      - {at: 3, do: [2, 3], set: {Ben.1: {xmax: "0", state: committed}}, broken: [Ben.1], text: "Ben’s version looks just as it did before.", rule: "If xmax stayed empty, every query that reads the whole table would still find Ben."}
 real:
   - {at: 2, do: [2], text: "T1 deletes Ben. His version keeps its 50, and its xmax becomes {T1}."}
   - {at: 3, do: [3], text: "T1 commits. The version is still on the page, but it now counts as deleted."}
   - {at: 4, do: [4], text: "A new query returns only Asha."}
 expect: {3.Ben: "50", 4: "Asha 100"}
-takeaway: A delete only fills in xmax. The version stays on the page until it’s cleaned up.
-bridge: So a deleted row has its xmax filled in. Does that work the other way round?
+takeaway: "A delete only fills in xmax. The version stays on the page until Postgres cleans it up later."
+bridge: "So a deleted row has a number in its xmax. If you find a number in xmax, can you be sure that the row was deleted?"
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/routine-vacuuming.html#VACUUM-FOR-SPACE-RECOVERY", section: "Postgres 19 docs, section 24.1.2: Recovering disk space", supports: "A DELETE doesn’t remove the row version straight away, because other transactions may still be able to see it."}

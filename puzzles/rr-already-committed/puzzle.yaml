@@ -8,7 +8,7 @@ level: tricky
 teaches: If the other transaction has already committed, Repeatable Read fails at once
 needs: [rr-still-running]
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
-intro: It’s the same story, but T1 is quicker. By the time T2 wants to take its 50, T1 has committed. Nobody is holding Asha’s row any more.
+intro: "The situation is almost the same, but T1 is quicker this time. T1 has already committed when T2 wants to take its 50. Nobody is holding a lock on Asha’s row any more."
 facts:
   - T2 uses Repeatable Read. Its snapshot was taken before T1’s change.
   - No other transaction is running.
@@ -20,42 +20,42 @@ question: What happens when T2 runs its UPDATE?
 key: B
 options:
   - correct: true
-    text: It fails at once, because the row has changed since its snapshot.
-    rule: Repeatable Read doesn’t only care about locks. If a row has been changed since the snapshot, it can’t be updated.
-    here: Asha’s version from T2’s snapshot was replaced by {T1}, and {T1} has committed. There’s nothing to wait for, so the error comes right away.
+    text: "It fails right away, because the row has changed since its snapshot."
+    rule: "In Repeatable Read, you can’t update a row that has changed since your snapshot. This is true even if nobody has the row locked."
+    here: "{T1} replaced the version that T2’s snapshot shows, and {T1} has committed. T2 has nothing to wait for, so the error comes right away."
   - text: It works, because nobody is holding the row.
-    belief: Only a lock can get in the way.
-    true_part: The row is free. In Read Committed, the update would go through at once.
-    fails: T2’s snapshot still shows 100, and that version has been replaced.
+    belief: "Nobody has the row locked, so it seems that nothing can stop T2."
+    true_part: "The row isn’t locked, and in Read Committed the update would go through right away."
+    fails: "T2’s snapshot still shows 100, but that version has already been replaced."
     breaks_at: T2’s version of the row
     next: why-error
     replay:
       - {at: 5, look: running, test: "anyone in the way?", pass: false, text: "T2 checks for running transactions. There aren’t any."}
-      - {at: 5, set: {Asha.3: {value: 20, xmin: "{T1+1}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "So it takes 50 from the 70.", rule: "A free row isn’t enough. T2 may only change rows that are still as its snapshot shows them."}
+      - {at: 5, set: {Asha.3: {value: 20, xmin: "{T1+1}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "So it takes 50 from the 70.", rule: "It isn’t enough that the row is unlocked. T2 can only change a row if it’s still the same as in its snapshot."}
   - text: It works on the 100 from its snapshot, and Asha ends up with 50.
-    belief: T2 lives in its own copy of the past.
-    true_part: T2 still sees 100, and it could read it again and again.
-    fails: Writing 50 would wipe out T1’s withdrawal. That’s the lost update that this level prevents.
+    belief: "T2 still sees 100, so it seems consistent that it calculates with 100."
+    true_part: "T2 does still see 100, and it can read that balance again and again."
+    fails: "Writing 50 would erase T1’s withdrawal. Repeatable Read prevents exactly this kind of lost update."
     breaks_at: T2’s update
     next: app-writes-back
     replay:
       - {at: 5, look: Asha.1, test: "in my snapshot", pass: true, text: "T2 looks at the version from its snapshot."}
-      - {at: 5, set: {Asha.3: {value: 50, xmin: "{T1+1}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "It takes 50 from the 100.", rule: "The version with 100 has been replaced. Changing it now would wipe out T1’s work, so Postgres refuses."}
+      - {at: 5, set: {Asha.3: {value: 50, xmin: "{T1+1}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "It takes 50 from the 100.", rule: "The version with 100 has been replaced. If T2 wrote 50 now, T1’s withdrawal would be lost, so Postgres stops T2 with an error."}
   - text: It updates no rows, because Asha’s old version is gone.
-    belief: T2 can’t find its row any more, so there’s nothing to do.
-    true_part: The version that T2 sees isn’t the current one.
-    fails: Doing nothing without a word would hide the problem. In this level, you get an error.
+    belief: "In Read Committed, an update can end with UPDATE 0, so you might expect that here as well."
+    true_part: "The version that T2 sees isn’t the current one any more."
+    fails: "With UPDATE 0, the app might not notice the problem. Repeatable Read reports an error so that the app knows about it."
     breaks_at: T2’s result
     next: guarded-withdrawal
     replay:
-      - {at: 5, claim: "T2: UPDATE 0", ends: false, broken: [log], text: "T2 reports that no rows matched.", rule: "T2 can still see Asha, so she does match. She just can’t be changed any more, and that’s an error."}
+      - {at: 5, claim: "T2: UPDATE 0", ends: false, broken: [log], text: "T2 reports that no rows matched.", rule: "T2 can still see Asha’s row, so the row does match. But T2 can’t change it any more, and Postgres reports that as an error."}
 real:
   - {at: 5, look: Asha.1, test: "replaced since?", pass: true, text: "T2 finds the version with 100 in its snapshot. {T1} has replaced it."}
   - {at: 5, look: running, test: "{T1} running?", pass: false, text: "{T1} isn’t running, so there’s nothing to wait for. It has committed."}
   - {at: 6, do: [6], text: "T2 fails right away, with the same error as after a wait."}
 expect: {2: "100", 6: "40001"}
-takeaway: In Repeatable Read, you can only change rows that nobody has changed since your snapshot. No lock is needed for the error.
-bridge: If T1 commits, T2 fails, whether it had to wait or not. That leaves one more ending.
+takeaway: "In Repeatable Read, you can only change rows that nobody else has changed since your snapshot. You get the error even if no one holds a lock."
+bridge: "If T1 commits, T2 fails, whether it had to wait or not. The next puzzle shows what happens if T1 rolls back."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-REPEATABLE-READ", section: "Postgres 19 docs, section 13.2.2: Repeatable Read", supports: "A Repeatable Read transaction can’t change or lock rows that others changed after it began."}

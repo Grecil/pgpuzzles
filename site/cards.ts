@@ -18,7 +18,7 @@ export type Card = { title: string; text: string; foot: string };
 export async function words(): Promise<Record<string, Card>> {
   const index = await loadIndex();
   const out: Record<string, Card> = {
-    home: { title: "What will Postgres do?", text: `${Object.keys(index.puzzles).length} puzzles. Step through a real run, predict what comes next, and watch where your idea breaks.`, foot: "free, no account" },
+    home: { title: "What will Postgres do?", text: `${Object.keys(index.puzzles).length} puzzles about a small bank. Step through a real run, predict what Postgres does next, and see why.`, foot: "free, no account" },
   };
   for (const t of index.topics)
     for (const id of t.puzzles) {

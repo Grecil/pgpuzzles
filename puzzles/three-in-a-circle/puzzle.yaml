@@ -8,53 +8,53 @@ level: tricky
 teaches: Postgres finds circles of any size, not only pairs
 needs: [opposite-transfers]
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
-intro: Three transfers run at once. T1 sends from Asha to Ben, T2 from Ben to Chen, and T3 from Chen to Asha. No two of them are waiting for each other.
+intro: Three transfers run at the same time. T1 sends from Asha to Ben, T2 from Ben to Chen, and T3 from Chen to Asha. No two of them are waiting for each other.
 facts:
   - A transaction holds its row locks until it ends.
   - If a transaction has waited for a while, Postgres looks for the reason.
 scene:
   - {at: 6, do: [1, 2, 3, 4, 5, 6], text: "Each transfer has taken 10 from its sender. All three rows are locked."}
-  - {at: 7, do: [7], text: "T1 wants to give Ben his 10. T2 has his row, so T1 waits."}
-  - {at: 8, do: [8], text: "T2 wants to give Chen his 10. T3 has his row, so T2 waits. Next, T3 wants Asha’s row."}
-question: T3 now wants Asha’s row, which T1 has. What happens?
+  - {at: 7, do: [7], text: "T1 wants to give Ben his 10. T2 has his row locked, so T1 waits."}
+  - {at: 8, do: [8], text: "T2 wants to give Chen his 10. T3 has his row locked, so T2 waits. Next, T3 wants Asha’s row."}
+question: "T3 now wants Asha’s row, which T1 has locked. What happens?"
 key: C
 options:
   - correct: true
     text: Postgres finds the circle, cancels one, and the other two finish.
-    rule: Postgres follows the whole chain. Who is waiting for whom, and whom are they waiting for? If it gets back to the start, that’s a deadlock.
-    here: T3 waits for T1, which waits for T2, which waits for T3. One is cancelled, and that frees the next, and then the one after.
-  - text: All three hang, because no two of them wait for each other.
-    belief: A deadlock is something between two transactions.
-    true_part: No two of them are waiting for each other.
-    fails: Postgres doesn’t look for pairs. It follows the chain for as long as it goes.
+    rule: "Postgres checks who each transaction is waiting for, one after another. If that leads back to the first transaction, it’s a deadlock."
+    here: "T3 waits for T1, T1 waits for T2, and T2 waits for T3. When one is cancelled, the next one can finish, and then the last one."
+  - text: "All three wait for ever, because no two of them wait for each other."
+    belief: "A deadlock often has just two transactions, so it’s natural to think of them as pairs."
+    true_part: "You’re right that no two of them are waiting for each other directly."
+    fails: "Postgres doesn’t only compare pairs. It follows the whole chain of transactions that are waiting."
     breaks_at: the search for a circle
     next: opposite-transfers
     replay:
-      - {at: 8, claim: "T3: waits for T1, for ever", ends: false, broken: [log], text: "T3 waits too. Postgres compares them in pairs and finds nothing wrong.", rule: "Postgres goes from T3 to T1, then to T2, and arrives back at T3. That’s a circle, whatever its size."}
+      - {at: 8, claim: "T3: waits for T1, for ever", ends: false, broken: [log], text: "T3 waits too. Postgres compares them in pairs and finds nothing wrong.", rule: "Postgres goes from T3 to T1, then to T2, and then it’s back at T3. So it finds the circle, even with three transactions in it."}
   - text: Postgres cancels all three, because each is part of the circle.
-    belief: Everyone in the circle has to go.
-    true_part: All three are stuck as long as the circle exists.
-    fails: One gap is enough. As soon as one gives up its row, the next can go on.
+    belief: "All three are stuck, so it may seem that all three have to be cancelled."
+    true_part: "None of the three can continue as long as they wait in a circle."
+    fails: "It’s enough to cancel one of them. Its row becomes free, and then the next one can continue."
     breaks_at: the second cancellation
     next: opposite-transfers
     replay:
-      - {at: 8, claim: "T3: ERROR: deadlock, for all three", broken: [log], text: "All three transfers are cancelled.", rule: "One is enough. In this run it’s T3. Then Chen’s row is free, T2 finishes, and then T1 does."}
-  - text: T3 simply waits. It isn’t a deadlock until T1 wants T3’s row.
-    belief: It’s only a deadlock if T1 and T3 block each other directly.
-    true_part: T1 doesn’t want Chen’s row.
-    fails: It doesn’t need to. T1 is waiting for T2, and T2 is waiting for T3.
+      - {at: 8, claim: "T3: ERROR: deadlock, for all three", broken: [log], text: "All three transfers are cancelled.", rule: "Postgres only has to cancel one, and in this run it’s T3. Then Chen’s row is free, so T2 can finish, and T1 after that."}
+  - text: "T3 just waits. It isn’t a deadlock until T1 wants T3’s row."
+    belief: "You might expect a deadlock only when T1 and T3 block each other directly."
+    true_part: "It’s true that T1 doesn’t want Chen’s row."
+    fails: "T1 is waiting for T2, and T2 is waiting for T3. So T1 depends on T3, even though it doesn’t want T3’s row."
     breaks_at: the chain
     next: waits-for-which
     replay:
-      - {at: 8, claim: "T3: waits until T1 is done", ends: false, broken: [log], text: "T3 waits until T1 is done.", rule: "T1 can’t finish. It needs T2, and T2 needs T3. T3 would be waiting for itself."}
+      - {at: 8, claim: "T3: waits until T1 is done", ends: false, broken: [log], text: "T3 waits until T1 has finished.", rule: "T1 can’t finish until T2 does, and T2 can’t finish until T3 does. So T3 would in fact be waiting for itself."}
 real:
-  - {at: 9, do: [9], text: "T3 closes the circle. Postgres follows the chain and has to cancel one of them. In this run it’s T3, so Chen’s row is free again."}
+  - {at: 9, do: [9], text: "Now all three wait in a circle. Postgres follows the chain and has to cancel one of them. In this run it’s T3, so Chen’s row is free again."}
   - {at: 9, woke: T2, text: "T2 gives Chen his 10."}
-  - {at: 10, do: [10], woke: T1, text: "T2 commits. That frees Ben’s row, and T1 can go on."}
+  - {at: 10, do: [10], woke: T1, text: "T2 commits. That releases Ben’s row, so T1 can continue."}
   - {at: 11, do: [11], text: "T1 commits. Two transfers went through, and only T3 has to be run again."}
 expect: {7: "waits for T2", 8: "waits for T3", 9: "40P01", 9.T2: "UPDATE 1", 10.T1: "UPDATE 1", 11.rows: "Asha 90, Ben 50, Chen 40"}
-takeaway: A deadlock can go through any number of transactions. Postgres follows the chain and cancels one of them.
-bridge: So far, each deadlock took transactions with several statements. Is one statement safe?
+takeaway: "A deadlock can include any number of transactions. Postgres follows the chain and cancels one of them."
+bridge: "All these transactions had several statements. The next puzzle looks at two transactions with only one statement each."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/explicit-locking.html#LOCKING-DEADLOCKS", section: "Postgres 19 docs, section 13.3.4: Deadlocks", supports: "Deadlocks happen when transactions hold locks that others want. Postgres detects them and aborts one of the transactions involved."}

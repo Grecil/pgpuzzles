@@ -8,7 +8,7 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string, from: ParentNode = do
 const $$ = <T extends HTMLElement = HTMLElement>(s: string, from: ParentNode = document) => [...from.querySelectorAll<T>(s)];
 const root = document.body.dataset.root!;
 const url = (id: string) => `${root}${index.puzzles[id].slug}/`;
-const WORDS: Record<Status, string> = { new: "", missed: "missed", guessed: "guessed right", solved: "solved" };
+const WORDS: Record<Status, string> = { new: "", missed: "worth another try", guessed: "guessed right", solved: "solved" };
 
 function draw() {
   const h = history.get();
@@ -28,9 +28,9 @@ function draw() {
   const start = $<HTMLAnchorElement>("[data-act=start]");
   if (start && h.length) {
     const id = resume(index, h);
-    start.textContent = id ? "Carry on" : "Start over from the first puzzle";
+    start.textContent = id ? "Continue" : "Start again from the first puzzle";
     start.href = url(id ?? index.topics[0].puzzles[0]);
-    $(".up-next")!.textContent = id ? `Next up: ${index.puzzles[id].title}` : "You’ve answered every puzzle.";
+    $(".up-next")!.textContent = id ? `Next up: ${index.puzzles[id].title}` : "You’ve answered every puzzle. Well done.";
   }
   const forget = $("[data-act=forget]");
   if (forget) forget.hidden = !h.length;
@@ -43,14 +43,14 @@ function draw() {
     const done = passed(index, h, topic.id, li.dataset.skill!) || good === ids.length;
     const weak = ids.some((id) => status(h, id) === "missed");
     li.dataset.state = done ? "done" : weak ? "weak" : "open";
-    $(".state", li)!.textContent = done ? "you’ve got it" : weak ? "needs work" : good ? "getting there" : "not tested yet";
+    $(".state", li)!.textContent = done ? "you know this" : weak ? "worth more practice" : good ? "making progress" : "not tried yet";
   }
   const g = guide.get();
   const mine = g?.topic === topic.id ? g : null;
   const next = mine ? guided(index, h, mine) : undefined;
   const lead = $<HTMLButtonElement>("[data-act=guide]")!;
   const checked = mine?.asked.length && !mine.check.length;
-  lead.textContent = !mine ? "Take me through this topic" : next ? (mine.check.length ? "Carry on with the check" : "Carry on") : "Start the path again";
+  lead.textContent = !mine ? "Guide me through this topic" : next ? (mine.check.length ? "Continue the first questions" : "Continue") : "Start the path again";
   lead.onclick = () => {
     const fresh = !mine || !next ? startGuide(index, history.get(), topic, Date.now()) : mine;
     const id = guided(index, history.get(), fresh) ?? topic.puzzles[0];
@@ -59,11 +59,11 @@ function draw() {
     location.href = url(id);
   };
   $(".guide-note")!.textContent = !mine
-    ? "It starts with a few questions, then picks puzzles for the skills you haven’t got yet."
+    ? "It starts with a few questions to see what you already know. Then it chooses puzzles for the skills that still need practice."
     : !next
       ? "You’ve reached the end of your path."
       : checked && h.length && mine.asked.includes(h.at(-1)!.id)
-        ? "That was the starting check. Here’s where you stand, and you can now open those puzzles to see the explanations."
+        ? "Those were the first questions, and here are your results. You can now open each puzzle to read its explanation."
         : `Next on your path: ${index.puzzles[next].title}`;
   const check = $(".check-list")!;
   check.hidden = !checked || !next;
@@ -71,7 +71,7 @@ function draw() {
     ...(checked ? mine.asked : []).map((id) => {
       const li = document.createElement("li");
       const a = Object.assign(document.createElement("a"), { href: url(id), textContent: index.puzzles[id].title });
-      li.append(a, Object.assign(document.createElement("span"), { textContent: { new: "", missed: "missed", guessed: "guessed right", solved: "right and sure" }[status(h, id)] }));
+      li.append(a, Object.assign(document.createElement("span"), { textContent: { new: "", missed: "worth another try", guessed: "guessed right", solved: "right and sure" }[status(h, id)] }));
       return li;
     }),
   );
@@ -106,13 +106,13 @@ if (copy)
       done.textContent = "Copied.";
     } catch {
       getSelection()?.selectAllChildren($(".share-line")!);
-      done.textContent = "Couldn’t copy. The line is selected, so you can copy it yourself.";
+      done.textContent = "Your browser didn’t allow the copy. The line is selected, so you can copy it yourself.";
     }
   };
 const forget = $("[data-act=forget]");
 if (forget)
   forget.onclick = () => {
-    if (!confirm("Clear your answers and progress on this device? This can’t be undone.")) return;
+    if (!confirm("This removes all your answers and your progress from this device, and it can’t be undone. Do you want to continue?")) return;
     forgetAll();
     location.reload();
   };

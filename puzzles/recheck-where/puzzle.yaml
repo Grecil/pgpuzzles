@@ -42,9 +42,9 @@ question: T1 now commits. Who has gold status once both transactions are finishe
 key: D
 options:
   - text: Only Asha, because she matched when the statement started.
-    belief: The match is decided once, when the statement starts.
+    belief: "Asha matched when T2 started, so it seems that her gold status was already decided."
     true_part: T2 does search with its view from the start, and Asha’s 120 does match.
-    fails: After the wait, Postgres checks the WHERE again on Asha’s newest version. She has 80 now, so T2 skips her.
+    fails: "After the wait, Postgres checks the WHERE again on Asha’s newest version. She has 80 there, so T2 skips her."
     breaks_at: Asha’s second check
     next: guarded-withdrawal
     replay:
@@ -66,9 +66,9 @@ options:
         text: T2 gives her gold without looking again.
         rule: After a wait, Postgres checks the WHERE again on the newest version of the row. Asha’s newest balance is 80, so she no longer matches.
   - text: Only Ben, because he matches once transaction 1 has committed.
-    belief: T2 waits first, and only then starts its search.
+    belief: "T2 has to wait for T1, so it’s easy to think that it only starts to search after that."
     true_part: T2 does wait, and it only gets to Ben’s row after the wait.
-    fails: T2 still searches with its view from the start. In that view Ben has 90. His 130 was committed later, so T2 can’t see it.
+    fails: "T2 still searches with its view from the start, and Ben has 90 in that view. His 130 was committed later, so T2 can’t see it."
     breaks_at: Ben’s check
     next: waits-for-which
     replay:
@@ -91,9 +91,9 @@ options:
         text: Ben has 130, so he gets gold.
         rule: A statement sees only what was committed before it started. T2 started when Ben had 90, so it can’t find his 130.
   - text: Both, because each of them matched at some point during the statement.
-    belief: Any match while the statement is running counts.
+    belief: "Each of them had 100 or more at some point, so it seems fair that both get gold."
     true_part: Both rows do hold 100 or more at some point.
-    fails: Matching once isn’t enough. Asha fails her second check at 80, and T2 never sees Ben’s 130.
+    fails: "T2 checks Asha again after the wait, and she no longer matches at 80. For Ben, T2 never sees the 130."
     breaks_at: Asha’s second check, and Ben’s check
     next: waits-for-which
     replay:
@@ -114,11 +114,11 @@ options:
         gold: [Asha, Ben]
         broken: [Asha.2, Ben.2]
         text: Both get gold, because each matched at some point.
-        rule: Matching once isn’t enough. Postgres checks Asha again after the wait, and she has 80. Ben’s 130 was committed after T2 started, so T2 never sees it.
+        rule: "It isn’t enough to match at some point. Asha has 80 when Postgres checks her again. Ben’s 130 was committed after T2 started, so T2 doesn’t see it."
   - text: Neither, because Asha stops matching and Ben’s new balance is never seen.
     correct: true
     rule: After a wait, Read Committed checks the WHERE again, but only on the row it waited for. For every other row, it keeps using its view from the start.
-    here: Asha matched at 120, but her second check finds 80, so T2 skips her. Ben is checked once, at 90. Nothing makes T2 look at his 130.
+    here: "Asha matched at 120, but the second check finds 80, so T2 skips her. T2 checks Ben once, and he has 90 in its view from the start."
 
 real:
   - at: 4
@@ -136,14 +136,14 @@ real:
     text: T2 wakes up, locks Asha’s newest version and checks the WHERE again. 80 is too low, so it skips her.
   - at: 5
     look: Ben.1
-    text: T2 carries on to Ben, still with its view from the start. It sees 90, not 130. No match.
+    text: "T2 goes on to Ben, still with its view from the start. It sees 90 and not 130, so he doesn’t match."
   - at: 5
     woke: T2
     text: T2 finishes and has updated no rows. Nobody gets gold, and there’s no error.
 
 expect: {4: "waits for T1", 5.T2: "UPDATE 0", 5.rows: "Asha 80, Ben 130"}
-takeaway: In Read Committed, a statement searches once, with its view from the start. After a wait, it checks again only the row it waited for.
-bridge: That’s a lot of steps for one UPDATE. Slow it down, and look at the moment when T2 gets stuck.
+takeaway: "In Read Committed, a statement searches once, with its view from the start. After a wait, it checks again only the row that it waited for."
+bridge: "A lot happened during that one UPDATE. The next puzzle goes through it more slowly and looks at the moment when T2 has to wait."
 proof:
   postgres: "19.0"
   script: proof/recheck-where.sql

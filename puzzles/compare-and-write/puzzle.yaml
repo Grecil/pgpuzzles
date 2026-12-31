@@ -15,49 +15,49 @@ facts:
 condition: "balance = 100"
 scene:
   - {at: 2, do: [1, 2], text: "Both apps have read 100."}
-  - {at: 4, do: [3, 4], text: "T1 writes 70, but only if the balance is still 100. It is. T1 hasn’t committed."}
+  - {at: 4, do: [3, 4], text: "T1 writes 70, but only if the balance is still 100, which it is. T1 hasn’t committed."}
   - {at: 5, do: [5], before_wake: true, wait: Asha.1, text: "T2 writes 50, but only if the balance is still 100. It has to wait. Next, T1 commits."}
 question: T1 commits. What does T2’s app get back?
 key: A
 options:
   - correct: true
     text: UPDATE 0. The balance isn’t 100 any more, so nothing is written.
-    rule: After the wait, the WHERE is checked again on the newest version. A condition on the old value fails if the balance is no longer the same.
-    here: Asha has 70 now, and 70 = 100 is false. The app sees that no row was updated, reads again, and retries.
+    rule: "After the wait, Postgres checks the WHERE again on the newest version. If the balance has changed, a condition on the old value no longer matches."
+    here: "Asha has 70 now, and 70 = 100 is false. The app sees that no row was updated, so it can read again and retry."
   - text: UPDATE 1. T2 checked while the balance was still 100.
-    belief: The condition is checked once, before the wait.
-    true_part: On the first check, the balance was 100.
-    fails: The second check is the one that counts, and it’s made on T1’s 70.
+    belief: "The balance was 100 when T2 checked, so it seems that the write may go ahead."
+    true_part: "On the first check, the balance was indeed 100."
+    fails: "T2 checks a second time after the wait. This time it sees T1’s 70."
     breaks_at: the second check
     next: recheck-where
     replay:
       - {at: 6, do: [6], before_wake: true, text: "T1 commits. Asha has 70."}
-      - {at: 6, before_wake: true, set: {Asha.3: {value: 50, xmin: "{T2}", state: committed}, Asha.2: {state: replaced}}, claim: "T2: UPDATE 1", broken: [Asha.3], text: "T2’s check was passed long ago, so it writes 50.", rule: "T2 checks again on the version with 70. The condition fails, and T1’s withdrawal is safe."}
+      - {at: 6, before_wake: true, set: {Asha.3: {value: 50, xmin: "{T2}", state: committed}, Asha.2: {state: replaced}}, claim: "T2: UPDATE 1", broken: [Asha.3], text: "T2 has already checked, so it writes 50.", rule: "T2 checks again on the version with 70, and the condition no longer matches. So T1’s withdrawal isn’t erased."}
   - text: An error that tells the app about the conflict.
-    belief: A conflict is an error.
-    true_part: It is a conflict, and the app does have to deal with it.
-    fails: To Postgres, this is an UPDATE that matched no rows. That’s allowed, so the app has to check the number itself.
+    belief: "Two apps wanted different things, so an error would be a clear way to say so."
+    true_part: "There is a conflict, and the app does have to deal with it."
+    fails: "For Postgres, this is an UPDATE that matched no rows, and that isn’t an error. So the app has to look at the number of updated rows."
     breaks_at: T2’s result
     next: guarded-withdrawal
     replay:
       - {at: 6, do: [6], before_wake: true, text: "T1 commits. Asha has 70."}
-      - {at: 6, claim: "T2: ERROR: conflict", broken: [log], text: "T2’s app gets an error.", rule: "There’s no error. An app that doesn’t look at the UPDATE 0 will think that all is well."}
+      - {at: 6, claim: "T2: ERROR: conflict", broken: [log], text: "T2’s app gets an error.", rule: "Postgres doesn’t report an error here. If the app doesn’t look at the UPDATE 0, it may think that the withdrawal worked."}
   - text: UPDATE 1, with 20. T2 tries again with the new balance.
-    belief: Postgres repeats the withdrawal with up-to-date numbers.
+    belief: "It would be convenient if Postgres repeated the withdrawal with the new balance."
     true_part: Trying again is the right thing to do, and 20 would be the right result.
-    fails: That’s the app’s job. Postgres only knows about SET balance = 50.
+    fails: "Only the app can do that. Postgres received SET balance = 50 and doesn’t know how the 50 was calculated."
     breaks_at: the second try
     next: what-to-retry
     replay:
       - {at: 6, do: [6], before_wake: true, text: "T1 commits. Asha has 70."}
-      - {at: 6, before_wake: true, set: {Asha.3: {value: 20, xmin: "{T2}", state: committed}, Asha.2: {state: replaced}}, claim: "T2: UPDATE 1", broken: [Asha.3], text: "T2 starts over with 70 and writes 20.", rule: "Postgres checks the WHERE again, but it can’t redo the app’s sum. The app has to read and try again."}
+      - {at: 6, before_wake: true, set: {Asha.3: {value: 20, xmin: "{T2}", state: committed}, Asha.2: {state: replaced}}, claim: "T2: UPDATE 1", broken: [Asha.3], text: "T2 starts again with 70 and writes 20.", rule: "Postgres checks the WHERE again, but it can’t repeat the app’s calculation. The app has to read the balance and try again."}
 real:
   - {at: 5, before_wake: true, look: Asha.1, text: "On the first check, the balance was 100. That’s why T2 is waiting for this row."}
-  - {at: 6, do: [6], look: Asha.2, text: "T1 commits. T2 checks again, on the newest version. It’s 70, so the condition fails."}
-  - {at: 6, woke: T2, text: "UPDATE 0. Nothing has been overwritten, and the app can read again and retry."}
+  - {at: 6, do: [6], look: Asha.2, text: "T1 commits. T2 checks again on the newest version. The balance is 70, so the condition doesn’t match."}
+  - {at: 6, woke: T2, text: "T2 gets UPDATE 0. T1’s 70 is still there, and the app can read again and retry."}
 expect: {4: "UPDATE 1", 5: "waits for T1", 6.T2: "UPDATE 0", 6.rows: "Asha 70, Ben 50"}
-takeaway: Put the value you read into the WHERE. If the balance has changed, you get UPDATE 0 instead of a lost update.
-bridge: All of this was Read Committed. Repeatable Read has its own answer, and it’s stricter.
+takeaway: "You can put the balance that you read into the WHERE. If it has changed, you get UPDATE 0, and the other change isn’t lost."
+bridge: "All of these puzzles used Read Committed. The next ones show how Repeatable Read handles the same problem."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED", section: "Postgres 19 docs, section 13.2.1: Read Committed", supports: "The WHERE is evaluated again on the updated version of the row, and the row is only changed if it still matches."}

@@ -160,24 +160,24 @@ function answer(z: Loaded) {
   const { p } = z;
   const n = runs(z);
   const file = (title: string, text: string) => `<details><summary>${title}</summary><pre tabindex="0">${esc(text)}</pre></details>`;
-  return `<h2>Every option, explained</h2>
+  return `<h2>All four answers explained</h2>
 <ol class="why">${p.options
     .map((o: any, i: number) =>
       o.correct
         ? `<li class="is-right" data-option="${i}"><span class="key">${KEYS[i]}</span><div><h3>${esc(o.text)}</h3><dl><dt>The rule</dt><dd>${prose(o.rule)}</dd><dt>In this scene</dt><dd>${prose(o.here)}</dd></dl></div></li>`
-        : `<li data-option="${i}"><span class="key">${KEYS[i]}</span><div><h3>${esc(o.text)}</h3><dl><dt>The idea behind it</dt><dd>${prose(o.belief)}</dd><dt>What’s true in it</dt><dd>${prose(o.true_part)}</dd><dt>Where it breaks: ${esc(o.breaks_at)}</dt><dd>${prose(o.fails)}</dd></dl></div></li>`,
+        : `<li data-option="${i}"><span class="key">${KEYS[i]}</span><div><h3>${esc(o.text)}</h3><dl><dt>Why it seems right</dt><dd>${prose(o.belief)}</dd><dt>What’s correct about it</dt><dd>${prose(o.true_part)}</dd><dt>Where it differs from Postgres: ${esc(o.breaks_at)}</dt><dd>${prose(o.fails)}</dd></dl></div></li>`,
     )
     .join("")}</ol>
 <p class="takeaway">${prose(p.takeaway)}</p>
 <section class="next" aria-labelledby="next"><h2 id="next">What’s next</h2></section>
-<section class="proof" aria-labelledby="proof"><h2 id="proof">Proof</h2>
-<p>Run ${n === 1 ? "once" : `${n} times`} on Postgres ${esc(z.engine.version)} in Docker${n === 1 ? "" : ", with the same result each time"}.${p.proof.note ? ` ${prose(p.proof.note)}` : ""}</p>
+<section class="proof" aria-labelledby="proof"><h2 id="proof">How we know this</h2>
+<p>We ran this ${n === 1 ? "once" : `${n} times`} on Postgres ${esc(z.engine.version)} in Docker${n === 1 ? "" : ", with the same result each time"}.${p.proof.note ? ` ${prose(p.proof.note)}` : ""}</p>
 ${z.checks.length ? `<div class="checks"><h3>Every row T2 checked, in order</h3>
 <p>In a second run, the <code>WHERE</code> reported each row it was asked about.</p>
 <ol>${z.checks.map((c, i) => `${i && z.checks[i - 1].beforeWait && !c.beforeWait ? '<li class="gap">T2 waits, then T1 commits</li>' : ""}<li><span>${esc(c.name)}</span><code>${c.value}${esc(p.condition.replace(/^\w+/, ""))}</code><b>${c.pass ? "true" : "false"}</b></li>`).join("")}</ol></div>` : ""}
 ${file("The script", z.script)}${file("Its real output", z.output)}${z.extra.map((x) => file("The second run: script", x.script) + file("The second run: real output", x.output)).join("")}
 ${p.proof.docs.map((d: any) => `<p class="docs"><a href="${d.url}">${esc(d.section)}</a><br>${prose(d.supports)}</p>`).join("")}
-<p class="files"><a href="proof/script.sql" download>Script</a><a href="proof/output.txt" download>Output</a><a href="proof/recording.json" download>Recording</a>${REPORT ? `<a href="${esc(REPORT)}">This looks wrong</a>` : ""}</p>
+<p class="files"><a href="proof/script.sql" download>Script</a><a href="proof/output.txt" download>Output</a><a href="proof/recording.json" download>Recording</a>${REPORT ? `<a href="${esc(REPORT)}">Report a mistake</a>` : ""}</p>
 </section>
 <p class="again"><button type="button" data-act="again">Start this puzzle again</button></p>`;
 }
@@ -200,7 +200,7 @@ function home() {
   const first = index.puzzles[index.topics[0].puzzles[0]];
   return shell({
     title: "PGPuzzles",
-    about: "Animated puzzles about how Postgres behaves. Step through a real run, predict what happens next, and watch where your idea breaks.",
+    about: "Animated puzzles about how Postgres behaves. You step through a real run, predict what happens next, and see why Postgres does what it does.",
     root: "./",
     card: "cards/home.png",
     bar: `<header class="bar"><span class="brand">${MARK}pgpuzzles</span></header>`,
@@ -208,10 +208,10 @@ function home() {
   <section class="intro">
     <h1>What will Postgres do?</h1>
     <div class="brief">
-      <div><p class="lede">One little bank, a few customers, and people who all want something at the same moment. Step through a real run, predict what comes next, and watch where your idea breaks.</p>
-      <p class="go"><a class="button primary" data-act="start" href="./${first.slug}/">Start with the first puzzle</a><button type="button" data-act="surprise">Surprise me</button></p>
+      <div><p class="lede">These puzzles are about a small bank whose customers often want something at the same moment. You step through a real run and predict what Postgres does next. Then you see what it did and why.</p>
+      <p class="go"><a class="button primary" data-act="start" href="./${first.slug}/">Start with the first puzzle</a><button type="button" data-act="surprise">Open a random puzzle</button></p>
       <p class="up-next">Next up: ${esc(first.title)}</p></div>
-      <ul class="facts"><li>${count} puzzles tell one story, and each leads to the next. You can also open any of them right away.</li><li>If you’re wrong, your own prediction plays out, up to the step where it fails.</li><li>Every run was recorded on a real Postgres ${esc(version)}.</li></ul>
+      <ul class="facts"><li>The ${count} puzzles tell one story, and each one prepares you for the next. You can also open any of them right away.</li><li>It’s fine to be wrong. You can then play your own prediction and see the step where Postgres does something else.</li><li>You don’t need to install anything. Every run was recorded on a real Postgres ${esc(version)}.</li></ul>
     </div>
   </section>
   ${levels}
@@ -237,15 +237,15 @@ function topicPage(t: FullTopic) {
     <h1>${esc(t.title)}</h1>
     <div class="brief">
       <div><p class="lede">${esc(t.about)}</p>
-      <p class="go"><button type="button" class="primary" data-act="guide">Take me through this topic</button></p>
-      <p class="guide-note">It starts with a few questions, then picks puzzles for the skills you haven’t got yet.</p>
+      <p class="go"><button type="button" class="primary" data-act="guide">Guide me through this topic</button></p>
+      <p class="guide-note">It starts with a few questions to see what you already know. Then it chooses puzzles for the skills that still need practice.</p>
       <ul class="check-list" hidden></ul></div>
-      <ul class="skills">${t.skills.filter((s) => s.id !== "case").map((s) => `<li data-skill="${s.id}"><b>${esc(s.name)}</b><span class="state">not tested yet</span></li>`).join("")}</ul>
+      <ul class="skills">${t.skills.filter((s) => s.id !== "case").map((s) => `<li data-skill="${s.id}"><b>${esc(s.name)}</b><span class="state">not tried yet</span></li>`).join("")}</ul>
     </div>
   </section>
   <section class="share" aria-labelledby="share" hidden><h2 id="share">Your result</h2><p class="share-line"></p><p class="go"><button type="button" data-act="copy">Copy it with a link</button><span class="copied" role="status"></span></p></section>
-  <section class="topic" aria-labelledby="all"><div class="topic-head"><h2 id="all">All puzzles in this topic</h2><p>They follow one story, but you can start anywhere.</p><p class="tally" data-count="${t.id}">${t.puzzles.length} puzzles</p></div>${listOf(t, "../")}</section>
-  <p class="again">${next ? `The story goes on in <a href="../${next.slug}/">${esc(next.title)}</a>` : '<a href="../">Back to all topics</a>'}</p>
+  <section class="topic" aria-labelledby="all"><div class="topic-head"><h2 id="all">All puzzles in this topic</h2><p>They follow one story, but you can start with any of them.</p><p class="tally" data-count="${t.id}">${t.puzzles.length} puzzles</p></div>${listOf(t, "../")}</section>
+  <p class="again">${next ? `The story continues in <a href="../${next.slug}/">${esc(next.title)}</a>` : '<a href="../">Back to all topics</a>'}</p>
 </main>`,
     script: '<script type="module" src="../assets/pages.js"></script>',
   });

@@ -97,7 +97,7 @@ The site is dark only. Never add a light theme.
 
 - One ink-blue ramp makes the page: `background` is the lightest layer, `surface` is the stage, and `well` holds the cells and controls. Never use plain black, because it looked flat.
 - `session-one` (blue) is always T1, `session-two` (orange) is always T2 and `session-three` (green) is always T3. A fourth needs a new hue, chosen and added here first.
-- The reticle, checks and waits take the colour of the session that causes them. "It breaks here" is always orange.
+- The reticle, checks and waits take the colour of the session that causes them. "Why this doesn't happen" is always orange.
 - `gold` belongs to this puzzle's gold status. Don't use it as a general accent.
 - White fill marks the one main action, the chosen answer and the takeaway.
 - `border` is for quiet dividers. `border-strong` is for anything the reader can press, and for cells.
@@ -149,14 +149,17 @@ The background carries two patterns, built in [site/build.ts](site/build.ts):
 
 - Use short sentences and everyday words. Explain a Postgres term where it first appears.
 - Use sentence case everywhere. The logo is written `pgpuzzles`.
-- Keep these names: "Step", "Play", "Your prediction", "What Postgres did", "It breaks here".
-- A wrong answer gets "Not this time.", never blame.
+- Keep these names: "Step", "Play", "Your prediction", "What Postgres did", "Why this doesn’t happen".
+- Don't write punchy one-liners, slogans or clipped contrasts such as "It was copied, not linked." Say it in one or two full sentences, and join them with "because", "so" or "but".
+- After a wrong answer, first say why the idea seems right and what is correct about it. Then explain what Postgres does and why. Never blame, tease or sound clever.
+- Many readers aren't native English speakers. Keep a sentence to 25 words or fewer, avoid idioms, and use the same word for the same thing.
+- Talk to the reader as "you", and tell them what they can do next.
 - Never show later steps, the result or a hint of the answer before the reader has answered.
 
 ## Components
 
 - **Stage** (`#stage`): the log, row versions, sentence and controls. Its drawing code is in [site/client.ts](site/client.ts).
-- **Prediction**: a diagonal hatch behind the stage and the line "This didn't happen". The last step crosses out the cell and names the rule that breaks it.
+- **Prediction**: a diagonal hatch behind the stage and a line that says it's the reader's prediction, not a real run. The last step crosses out the cell and explains what Postgres does instead.
 - **Tabs**: only "Your prediction" and "What Postgres did", and only after a wrong answer.
 - **Strips**: small boxes under the rows for what isn't on the page, such as a snapshot, the running list or the commit log. Each entry is a chip with a number and a word.
 - **Cells** get smaller when a row has more than two versions or there are more than three rows. At most four versions show, with a count of the older ones.

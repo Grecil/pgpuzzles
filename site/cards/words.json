@@ -1,7 +1,7 @@
 {
  "home": {
   "title": "What will Postgres do?",
-  "text": "51 puzzles. Step through a real run, predict what comes next, and watch where your idea breaks.",
+  "text": "51 puzzles about a small bank. Step through a real run, predict what Postgres does next, and see why.",
   "foot": "free, no account"
  },
  "a-change-of-balance": {
@@ -146,7 +146,7 @@
  },
  "counting-by-hand": {
   "title": "Counting by hand",
-  "text": "What total does T2 get, and what’s wrong with it?",
+  "text": "What total does T2 get, and is it right?",
   "foot": "Who sees what?  tricky"
  },
  "two-new-accounts": {
@@ -181,7 +181,7 @@
  },
  "what-is-t2-waiting-for": {
   "title": "What is T2 waiting for?",
-  "text": "Which row is T2 stuck on?",
+  "text": "Which row is T2 waiting for?",
   "foot": "Two changes, one row  tricky"
  },
  "ten-for-everyone": {
@@ -236,7 +236,7 @@
  },
  "two-transfers-cross": {
   "title": "Two transfers cross",
-  "text": "T2 now wants Asha’s row, which T1 has. What happens?",
+  "text": "T2 now wants Asha’s row, which T1 has locked. What happens?",
   "foot": "Two changes, one row  warm-up"
  },
  "a-rule-for-transfers": {
@@ -246,17 +246,17 @@
  },
  "three-in-a-row": {
   "title": "Three in a row",
-  "text": "T3 now wants Asha’s row, which T1 has. What happens?",
+  "text": "T3 now wants Asha’s row, which T1 has locked. What happens?",
   "foot": "Two changes, one row  tricky"
  },
  "one-statement-each": {
   "title": "One statement each",
-  "text": "Both statements carry on to their second row. What happens?",
+  "text": "Both statements continue with their second row. What happens?",
   "foot": "Two changes, one row  brutal"
  },
  "case-the-missing-money": {
   "title": "Case: the missing money",
-  "text": "What do you change, so that both complaints go away?",
+  "text": "What would you change to solve both complaints?",
   "foot": "Two changes, one row  brutal"
  }
 }

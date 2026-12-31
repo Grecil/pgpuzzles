@@ -250,8 +250,8 @@ function draw() {
   $(".say .text").textContent = f.text;
   const rule = $(".say .rule");
   rule.hidden = !f.rule;
-  rule.replaceChildren(...(f.rule ? [el("b", "", "It breaks here. "), document.createTextNode(f.rule)] : []));
-  $(".source").textContent = guess ? "This didn’t happen. It plays out an idea so you can see where it fails." : `Real run, recorded on Postgres ${PUZZLE.version}`;
+  rule.replaceChildren(...(f.rule ? [el("b", "", "Why this doesn’t happen: "), document.createTextNode(f.rule)] : []));
+  $(".source").textContent = guess ? "This is your prediction, not a real run. It shows the step where Postgres does something else." : `Real run, recorded on Postgres ${PUZZLE.version}`;
 
   const dots = $(".dots");
   if (dots.childElementCount !== view.frames.length)
@@ -351,31 +351,31 @@ function drawNext(right: boolean) {
   const out: HTMLElement[] = [];
   if (lost) {
     const how = el("div", "how");
-    how.append(el("h3", "", "Let’s take it from the start"), say(PUZZLE.how));
+    how.append(el("h3", "", "Let’s go through this slowly"), say(PUZZLE.how));
     out.push(how);
   }
   if (g?.topic) {
     const id = guided(index, h, g, narrower);
     const name = index.topics.find((t) => t.id === g.topic)!.title;
-    out.push(say(!id ? `That was the last one on your path through “${name}”.` : id === narrower ? "This one looks at just the step that went wrong." : lost && index.puzzles[id].skill === me.skill ? "Now try the same thing in a new setting." : "Next on your path:"));
-    const a = link(id, id ? index.puzzles[id].title : "See how you did", true);
+    out.push(say(!id ? `You’ve reached the end of your path through “${name}”.` : id === narrower ? "This puzzle is smaller. It looks only at the step where your prediction and Postgres differed." : lost && index.puzzles[id].skill === me.skill ? "The next puzzle uses the same idea in a different situation, so you can try it again." : "Next on your path:"));
+    const a = link(id, id ? index.puzzles[id].title : "See your progress", true);
     a.addEventListener("click", () => id && store.set(id, null)); // a puzzle on the path is always asked fresh
     out.push(a);
   } else if (narrower && !lost && !from) {
     // one that's already solved is only worth another look, so the story stays the main way on
     const solved = status(h, narrower) === "solved";
-    out.push(say(solved ? `“${index.puzzles[narrower].title}” looks at just the step that went wrong, if you want to see it again.` : "This one looks at just the step that went wrong. The story carries on after it."));
+    out.push(say(solved ? `You can continue with the story. If you’d like to go over this step again, “${index.puzzles[narrower].title}” explains it.` : "This puzzle is smaller. It looks only at the step where your prediction and Postgres differed. After it, you can continue with the story."));
     const a = link(narrower, solved ? "Look at it again" : index.puzzles[narrower].title, !solved);
     a.addEventListener("click", () => {
       detour.set({ from: me.id, to: narrower });
       if (!solved) store.set(narrower, null); // a missed or guessed one is asked again
     });
-    const on = link(story, !story ? "See how you did" : solved ? index.puzzles[story].title : "Carry on with the story", solved);
+    const on = link(story, !story ? "See your progress" : solved ? index.puzzles[story].title : "Continue the story", solved);
     out.push(...(solved ? [on, a] : [a, on]));
   } else {
-    if (from) out.push(say(`Back to the story, right after “${index.puzzles[from].title}”.`));
+    if (from) out.push(say(`Now you can continue the story from where you left it, after “${index.puzzles[from].title}”.`));
     else out.push(say(PUZZLE.bridge));
-    const a = link(story, story ? index.puzzles[story].title : "See how you did", true);
+    const a = link(story, story ? index.puzzles[story].title : "See your progress", true);
     a.addEventListener("click", () => detour.set(null));
     out.push(a);
   }
@@ -400,8 +400,8 @@ function reveal(now: boolean) {
   answer.innerHTML = PUZZLE.answer;
   const head = el("div", `verdict ${right ? "right" : "wrong"}`);
   head.append(
-    el("h2", "", right ? "Right." : "Not this time."),
-    el("p", "", right ? (sure ? "You were sure, and you were right. The real run is ready to play above." : "You guessed right. Play the real run above to see why.") : `You picked ${KEYS[choice]}. Your prediction is ready to play above. Step through it to see where it breaks.`),
+    el("h2", "", right ? "That’s right." : "Not quite right."),
+    el("p", "", right ? (sure ? "You were sure about your answer, and it’s correct. You can play the real run above to see each step." : "Your guess is correct. You can play the real run above to see why it works this way.") : `You picked ${KEYS[choice]}. A wrong prediction is a normal part of learning this. You can step through yours above, and it will show you where Postgres does something else.`),
   );
   answer.prepend(head);
   $(`[data-option="${choice}"]`, answer).classList.add("yours");
@@ -420,7 +420,7 @@ $("form", question).addEventListener("submit", (e) => {
   const form = e.target as HTMLFormElement;
   const choice = new FormData(form).get("answer");
   if (choice == null) {
-    $(".need").textContent = "Pick an answer first.";
+    $(".need").textContent = "Please choose one of the answers first. A guess is fine.";
     return $<HTMLInputElement>("input", form).focus();
   }
   picked = { choice: Number(choice), sure: ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "sure" };
@@ -492,7 +492,7 @@ if (g) {
   const checking = g.check.includes(PUZZLE.id);
   $(".path-note").hidden = false;
   $(".path-note span").textContent = checking
-    ? `Starting check for “${topic.title}”, ${g.asked.length + 1} of ${g.asked.length + g.check.length}. The explanations come at the end.`
+    ? `First questions for “${topic.title}”, ${g.asked.length + 1} of ${g.asked.length + g.check.length}. You’ll get the explanations at the end.`
     : `Your path through “${topic.title}”.`;
   $("[data-act=leave]").onclick = () => {
     guide.set(null);

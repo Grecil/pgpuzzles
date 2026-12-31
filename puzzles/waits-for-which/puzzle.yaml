@@ -8,7 +8,7 @@ level: tricky
 teaches: The search comes before the wait. T2 waits only for rows that it found
 needs: [recheck-where]
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
-intro: Gold status again, now with three customers. T1 has moved 40 from Asha to Ben and hasn’t committed. T2 gives gold to everyone with 100 or more, and it’s stuck.
+intro: "The bank gives out gold status again, now with three customers. T1 has moved 40 from Asha to Ben and hasn’t committed. T2 gives gold to everyone with 100 or more, and now it’s waiting."
 facts:
   - Both run in Read Committed. T2 searches with a snapshot from when it started.
   - T2 works through the rows from left to right.
@@ -16,49 +16,49 @@ condition: "balance >= 100"
 scene:
   - {at: 0, text: "Asha has 120, Ben has 90 and Chen has 150."}
   - {at: 3, do: [1, 2, 3], text: "T1 moves 40 from Asha to Ben. Both have a new version, and T1 hasn’t committed."}
-  - {at: 4, do: [4], before_wake: true, text: "T2 starts its update, and it doesn’t come back."}
-question: Which row is T2 stuck on?
+  - {at: 4, do: [4], before_wake: true, text: "T2 starts its update, and it has to wait."}
+question: "Which row is T2 waiting for?"
 key: C
 options:
   - correct: true
     text: Asha’s, because she matched and T1 has changed her row.
-    rule: An UPDATE searches first. It only waits when it wants to change a row that a running transaction has already changed.
-    here: In T2’s snapshot, Asha has 120. That matches, so T2 wants her row. But {T1} is in its xmax, and it’s still running.
+    rule: "An UPDATE searches first. It waits only if it wants to change a row that a running transaction has already changed."
+    here: "Asha has 120 in T2’s snapshot, so she matches and T2 wants to change her row. But {T1} is in its xmax and is still running."
   - text: Ben’s, because he’s about to reach 100.
-    belief: T2 can see where things are heading, and waits to be sure.
-    true_part: If T1 commits, Ben will have 130.
-    fails: T2 can’t see T1’s changes. In its snapshot, Ben has 90. That doesn’t match, so there’s nothing to wait for.
+    belief: "Ben will have 130 if T1 commits, so it would make sense to wait and see."
+    true_part: "You’re right about the balance. If T1 commits, Ben will have 130."
+    fails: "T2 can’t see T1’s changes. Ben has 90 in its snapshot and doesn’t match, so T2 has no reason to wait for him."
     breaks_at: Ben’s row
     next: read-vs-writer
     replay:
       - {at: 4, before_wake: true, look: Ben.1, text: "In T2’s snapshot, Ben has 90. That’s not enough."}
-      - {at: 4, before_wake: true, claim: "T2: waits for Ben’s 130", ends: false, broken: [Ben.2], text: "T2 waits to see whether Ben gets there.", rule: "T2 skips rows that don’t match in its snapshot. It never waits to see if they might."}
+      - {at: 4, before_wake: true, claim: "T2: waits for Ben’s 130", ends: false, broken: [Ben.2], text: "T2 waits to see whether Ben gets there.", rule: "T2 skips rows that don’t match in its snapshot. It doesn’t wait to see whether they will match later."}
   - text: None in particular. It waits for T1 to end before it searches.
-    belief: The wait comes first, and the search after it.
-    true_part: T2 is waiting for T1 to end.
-    fails: T2 only knows about T1 because it found {T1} on a row. Without a search, there’s nothing to wait for.
+    belief: "T2 is waiting for T1, so it’s easy to picture that wait as the first thing it does."
+    true_part: "T2 is indeed waiting for T1 to end."
+    fails: "T2 only found out about T1 because it saw {T1} on a row. It had to search first to get there."
     breaks_at: the order
     next: two-withdrawals
     replay:
-      - {at: 4, before_wake: true, claim: "T2: waits, then searches", ends: false, broken: [log], text: "T2 waits first. It hasn’t looked at any row.", rule: "If Asha had started out with 80, T2 wouldn’t wait at all. The search is what leads to the wait."}
+      - {at: 4, before_wake: true, claim: "T2: waits, then searches", ends: false, broken: [log], text: "T2 waits first. It hasn’t looked at any row.", rule: "If Asha had started with 80, T2 wouldn’t have to wait at all. T2 waits because its search found her row."}
   - text: Both Asha’s and Ben’s, because T1 has changed both.
-    belief: T2 waits for every row that’s being changed.
+    belief: "T1 has changed both rows, so it seems that T2 would have to wait for both."
     true_part: T1 does hold a lock on both rows.
-    fails: Someone else’s lock only matters if you want the row. T2 doesn’t want Ben’s.
+    fails: "A lock only makes T2 wait if T2 wants to change that row. Ben doesn’t match, so T2 doesn’t need his row."
     breaks_at: Ben’s row
     next: should-it-wait
     replay:
       - {at: 4, before_wake: true, look: Ben.1, text: "T2 looks at Ben. He has 90 in its snapshot, which isn’t enough."}
-      - {at: 4, before_wake: true, claim: "T2: waits for Asha and Ben", ends: false, broken: [Ben.1], text: "T2 waits for him all the same.", rule: "Ben doesn’t match, so T2 doesn’t need his row. It would only ever wait for Asha’s."}
+      - {at: 4, before_wake: true, claim: "T2: waits for Asha and Ben", ends: false, broken: [Ben.1], text: "T2 waits for his row anyway.", rule: "Ben doesn’t match in T2’s snapshot, so T2 can skip his row without waiting. Asha’s row is the only one it has to wait for."}
 real:
   - {at: 4, before_wake: true, look: Asha.1, text: "T2 starts to search. Asha comes first, and in T2’s snapshot she has 120. She matches."}
-  - {at: 4, before_wake: true, wait: Asha.1, text: "T2 wants to change her row, but {T1} got there first. It waits here, and it hasn’t come to Ben or Chen yet."}
+  - {at: 4, before_wake: true, wait: Asha.1, text: "T2 wants to change her row, but {T1} is already changing it. So T2 waits here, and it hasn’t looked at Ben or Chen yet."}
   - {at: 5, do: [5], look: Asha.2, text: "T1 commits. T2 checks Asha again. She has 80 now, so T2 skips her."}
-  - {at: 5, look: Ben.1, text: "On to Ben. In T2’s snapshot he has 90, so T2 moves on without waiting."}
-  - {at: 5, woke: T2, look: Chen.1, text: "Chen matches, and nobody else is using his row. He’s the only one to get gold."}
+  - {at: 5, look: Ben.1, text: "T2 goes on to Ben. He has 90 in T2’s snapshot, so T2 moves on without waiting."}
+  - {at: 5, woke: T2, look: Chen.1, text: "Chen matches, and nobody else is using his row. He is the only one who gets gold."}
 expect: {4: "waits for T1", 5.T2: "UPDATE 1", 6: "Chen"}
-takeaway: Search first, then wait. T2 only waits for rows that it found with its snapshot and wants to change.
-bridge: So changed rows are checked again, and rows that didn’t match are skipped. What about a row that’s brand new?
+takeaway: "T2 searches first and may have to wait after that. It only waits for rows that it found with its snapshot and wants to change."
+bridge: "T2 checks changed rows again and skips rows that don’t match. In the next puzzle, there is also a row that is completely new."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED", section: "Postgres 19 docs, section 13.2.1: Read Committed", supports: "An UPDATE finds rows as of the start of the command. If a row it found has been changed by a running transaction, it waits for that one."}

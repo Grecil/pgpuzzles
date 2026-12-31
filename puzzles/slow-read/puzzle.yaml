@@ -14,47 +14,47 @@ facts:
   - The function slowly() returns the balance it’s given. It takes a long break after Asha’s row.
 scene:
   - {at: 2, do: [{n: 2, note: "has read Asha: 100"}], before_wake: true, look: Asha.1, test: "100 so far", pass: true, text: "T2 adds up the balances. It has read Asha’s 100 and is taking its break."}
-  - {at: 5, do: [3, 4, 5], text: "T1 moves 40 from Asha to Ben and commits. Next, T2 carries on and reads Ben."}
+  - {at: 5, do: [3, 4, 5], text: "T1 moves 40 from Asha to Ben and commits. Next, T2 continues and reads Ben."}
 question: What total does T2 report?
 key: C
 options:
   - correct: true
     text: 150, because T2 reads Ben as he was when its query started.
-    rule: Every statement works from one snapshot, from start to finish. That holds even in Read Committed.
+    rule: "Every statement uses one snapshot from its start to its end. This is true even in Read Committed."
     here: The transfer was committed after T2’s query started. So T2 reads Ben’s old 50, and 100 + 50 is 150.
   - text: 190, because T2 reads Ben’s new balance.
-    belief: A query reads each row as it is when it gets there.
-    true_part: Ben really has 90 by the time T2 gets to him.
-    fails: The 40 would be counted twice, once with Asha and once with Ben. One snapshot per statement prevents that.
+    belief: "T2 reads the rows one after another, so you might expect it to see each row as it is at that moment."
+    true_part: "Ben really does have 90 by the time T2 gets to his row."
+    fails: "Then the 40 would be counted twice, once with Asha and once with Ben. Using one snapshot for the whole statement prevents that."
     breaks_at: Ben’s row
     next: why-not-live
     replay:
       - {at: 5, look: Ben.2, test: "90 right now", pass: true, text: "T2 gets to Ben and finds 90."}
-      - {at: 5, claim: "T2: 190", broken: [Ben.2], text: "T2 adds 100 and 90 and reports 190.", rule: "The bank has never held 190. T2 has to skip versions that were committed after its query started."}
+      - {at: 5, claim: "T2: 190", broken: [Ben.2], text: "T2 adds 100 and 90 and reports 190.", rule: "The bank never held 190. To avoid a wrong total like this, T2 skips versions that were committed after its query started."}
   - text: 150, because T2 starts again when the table changes.
-    belief: A query is repeated until nothing disturbs it.
-    true_part: The total is 150 both before the transfer and after it.
-    fails: On a busy table, T2 would never finish. It doesn’t need to start again, because the old versions are still there.
+    belief: "If the table changes while you count, starting again seems like the careful thing to do."
+    true_part: "The total is indeed 150, both before the transfer and after it."
+    fails: "On a busy table, T2 might never finish that way. It also doesn’t have to start again, because the old versions are still there."
     breaks_at: starting again
     next: whole-database
     replay:
       - {at: 5, look: Asha.2, test: "changed!", pass: false, text: "T2 notices that Asha’s row has changed."}
-      - {at: 5, claim: "T2: starts again: 60 + 90", broken: [log], text: "T2 throws its 100 away and starts again. 60 and 90 make 150.", rule: "A read never starts again. T2 keeps its 100 and adds Ben’s old 50, from the same moment."}
+      - {at: 5, claim: "T2: starts again: 60 + 90", broken: [log], text: "T2 throws its 100 away and starts again. 60 and 90 make 150.", rule: "A read doesn’t start again when rows change. T2 keeps its 100 and adds Ben’s old 50, which is from the same moment."}
   - text: None. It fails, because rows changed while it was running.
-    belief: A query needs the table to hold still.
-    true_part: The rows did change under T2’s feet.
-    fails: The old versions stay in the table for exactly this case.
+    belief: "It’s fair to think that a query needs the rows to stay the same while it runs."
+    true_part: "The rows did change while T2 was reading them."
+    fails: "Postgres keeps the old versions in the table so that T2 can still read them and finish."
     breaks_at: Ben’s row
     next: read-vs-writer
     replay:
-      - {at: 5, claim: "T2: ERROR: table has changed", broken: [log], text: "T2 gives up.", rule: "Changes by others never make a read fail like this. T2 reads the versions that belong to its snapshot."}
+      - {at: 5, claim: "T2: ERROR: table has changed", broken: [log], text: "T2 stops with an error.", rule: "A read doesn’t fail just because others change rows. T2 reads the versions that belong to its snapshot."}
 real:
   - {at: 6, before_wake: true, look: Ben.2, test: "in the snapshot?", pass: false, text: "T2 gets to Ben and finds 90. That was committed after T2’s query started, so T2 skips it."}
   - {at: 6, woke: T2, look: Ben.1, test: "in the snapshot", pass: true, text: "T2 uses the version with 50. The total is 150."}
   - {at: 7, do: [7], text: "The same query, run again now, starts with a new snapshot. It’s 150 again, this time as 60 + 90."}
 expect: {2: "waits for obs", 6.T2: "150", 7: "150"}
-takeaway: One statement sees one moment. It doesn’t matter how long it runs or what others commit meanwhile.
-bridge: That was a SELECT. Is a slow UPDATE any different?
+takeaway: "A single statement sees the whole database at one moment. This holds even if it runs for a long time while others commit."
+bridge: "That was a slow SELECT. The next puzzle looks at a slow UPDATE to see whether it behaves the same way."
 proof:
   note: "To pause T2 at the right moment, slowly() waits for a lock that a separate session holds. Postgres checks a whole page of rows at once, so the script gives Asha and Ben a page each."
   docs:

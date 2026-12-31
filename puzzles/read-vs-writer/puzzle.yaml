@@ -19,39 +19,39 @@ question: T2 runs its SELECT while T1 is still open. What does it get?
 key: C
 options:
   - correct: true
-    text: 50, at once. It reads the version from before T1’s change.
-    rule: A plain SELECT never waits for a transaction that’s changing rows. The old version is still there to be read.
-    here: The 70 belongs to {T1}, which hasn’t committed. T2 skips it and returns the 50 next to it.
-  - text: Nothing yet. It waits until T1 has finished.
-    belief: A row that’s being changed is locked for everyone.
+    text: "50, right away. It reads the version from before T1’s change."
+    rule: "A plain SELECT doesn’t wait for a transaction that is changing the row. It can still read the old version."
+    here: "The 70 was written by {T1}, which hasn’t committed. So T2 skips it and returns the 50 beside it."
+  - text: "Nothing yet, because it waits until T1 has finished."
+    belief: "Someone is changing the row, so it seems careful to wait until they have finished."
     true_part: T1 does hold a lock on Ben’s row.
-    fails: That lock only stops others from changing the row. A plain SELECT doesn’t ask for it.
+    fails: "That lock only stops others from changing the row. A plain SELECT doesn’t need it, so it doesn’t have to wait."
     breaks_at: T2’s read
     next: number-why
     replay:
-      - {at: 2, claim: "T2: waits for T1", broken: [log], text: "T2 waits until T1 commits or rolls back.", rule: "Readers don’t wait for writers. Keeping the old version is what makes that possible."}
-  - text: 70, at once. That’s the newest balance in the table.
-    belief: A query returns whatever the table holds now.
-    true_part: The version with 70 is in the table already.
-    fails: T1 may still roll back. Then T2 would have read a balance that Ben never had.
+      - {at: 2, claim: "T2: waits for T1", broken: [log], text: "T2 waits until T1 commits or rolls back.", rule: "Postgres keeps the old version so that T2 can read it while T1 is still working. So T2 doesn’t have to wait."}
+  - text: "70, right away. That’s the newest balance in the table."
+    belief: "You might expect a query to return whatever is in the table at that moment."
+    true_part: "The version with 70 is already in the table."
+    fails: "T1 may still roll back. Then T2 would have read a balance that Ben never really had."
     breaks_at: the version with 70
     next: number-why
     replay:
-      - {at: 2, claim: "T2: 70", broken: [Ben.2], text: "T2 returns the newest version, with 70.", rule: "Postgres never shows you other people’s uncommitted changes."}
+      - {at: 2, claim: "T2: 70", broken: [Ben.2], text: "T2 returns the newest version, with 70.", rule: "Postgres doesn’t show you changes that other people haven’t committed yet."}
   - text: An error, because the row is locked.
-    belief: If the row is taken, Postgres says so.
-    true_part: You can ask for that with FOR UPDATE NOWAIT.
-    fails: A plain SELECT doesn’t try to lock the row, so there’s nothing to refuse.
+    belief: "If the row is locked, it’s reasonable to expect that Postgres tells you so."
+    true_part: "Postgres can do this if you ask for it, with FOR UPDATE NOWAIT."
+    fails: "A plain SELECT doesn’t try to lock the row. So T1’s lock doesn’t get in its way."
     breaks_at: T2’s read
     next: one-locks
     replay:
-      - {at: 2, claim: "T2: ERROR: row is locked", broken: [log], text: "T2 is told that the row is locked.", rule: "A row lock doesn’t affect a plain SELECT at all."}
+      - {at: 2, claim: "T2: ERROR: row is locked", broken: [log], text: "T2 is told that the row is locked.", rule: "A plain SELECT can read a row even while someone else has it locked. So T2 doesn’t get an error here."}
 real:
   - {at: 3, look: Ben.2, test: "{T1} committed?", pass: false, text: "T2 meets the version with 70. {T1} hasn’t committed, so it doesn’t count."}
   - {at: 3, do: [3], look: Ben.1, test: "still counts", pass: true, text: "T2 returns 50 without waiting."}
 expect: {3: "50"}
-takeaway: Reading doesn’t wait for writing. By default, a plain SELECT uses the last committed version.
-bridge: Reading was easy. Now T2 wants to change Ben’s row as well.
+takeaway: "You can read a row while someone else is changing it, without waiting. By default, a plain SELECT uses the last committed version."
+bridge: "T2 could read the row without any trouble. In the next puzzle, T2 wants to change Ben’s row as well."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/mvcc-intro.html", section: "Postgres 19 docs, section 13.1: Introduction", supports: "Reading never blocks writing, and writing never blocks reading."}

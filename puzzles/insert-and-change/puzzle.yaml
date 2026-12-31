@@ -20,43 +20,43 @@ key: A
 options:
   - correct: true
     text: Asha 150, Ben 60, Chen 30
-    rule: T2 finds its rows with its snapshot. If one of them has changed, it takes the newest version. It never looks for new rows.
-    here: Asha was in the snapshot, so T2 follows her to 140 and adds 10. Chen wasn’t, so he gets nothing.
+    rule: "T2 finds its rows with its snapshot. If one of them has changed, it uses the newest version. It doesn’t look for new rows."
+    here: "Asha’s row was in the snapshot, so T2 uses her newest version with 140 and adds 10. Chen’s row wasn’t, so he gets nothing."
   - text: Asha 150, Ben 60, Chen 40
-    belief: After the wait, T2 sees everything that T1 committed.
-    true_part: That’s true for Asha’s row. T2 does build on T1’s 140.
-    fails: It only follows rows that it already had. Chen’s row didn’t exist when T2 started.
+    belief: "T1 has committed all of its work, so you might expect T2 to see all of it."
+    true_part: "That is true for Asha’s row. T2 does add its 10 to T1’s 140."
+    fails: "T2 only uses newer versions of rows that it had already found. Chen’s row didn’t exist yet when T2 started."
     breaks_at: Chen’s row
     next: slow-update
     replay:
       - {at: 5, do: [5], before_wake: true, text: "T1 commits. Asha has 140, and Chen is there with 30."}
-      - {at: 5, set: {Chen.2: {value: 40, xmin: "{T2}", state: committed}, Chen.1: {state: replaced}}, claim: "T2: UPDATE 3", broken: [Chen.2], text: "T2 sees all of T1’s work now, so Chen gets 10 too.", rule: "Waiting doesn’t give T2 a new snapshot. Chen came after the one it has."}
+      - {at: 5, set: {Chen.2: {value: 40, xmin: "{T2}", state: committed}, Chen.1: {state: replaced}}, claim: "T2: UPDATE 3", broken: [Chen.2], text: "T2 sees all of T1’s work now, so Chen gets 10 too.", rule: "T2 doesn’t get a new snapshot after the wait. Chen’s row was committed after its snapshot, so T2 doesn’t see it."}
   - text: Asha 110, Ben 60, Chen 30
-    belief: T2 calculates everything from its snapshot.
+    belief: "T2 finds its rows with its snapshot, so it seems consistent to calculate with those values too."
     true_part: T2 does find its rows with its snapshot. That’s why Chen is left out.
-    fails: For Asha, that would wipe out the 40 from T1. T2 has to work on her newest version.
+    fails: "For Asha, that would erase the 40 from T1. So T2 has to calculate with her newest version."
     breaks_at: Asha’s row
     next: two-withdrawals
     replay:
       - {at: 5, do: [5], before_wake: true, text: "T1 commits. Asha has 140."}
-      - {at: 5, set: {Asha.3: {value: 110}}, claim: "T2: UPDATE 2", broken: [Asha.3], text: "T2 adds its 10 to the 100 from its snapshot.", rule: "The 40 from T1 would be lost. After a wait, T2 calculates with the newest version."}
+      - {at: 5, set: {Asha.3: {value: 110}}, claim: "T2: UPDATE 2", broken: [Asha.3], text: "T2 adds its 10 to the 100 from its snapshot.", rule: "Then the 40 from T1 would be lost. After a wait, T2 calculates with the newest version, which has 140."}
   - text: Asha 140, Ben 60, Chen 30
-    belief: A row that was changed during the wait is skipped.
-    true_part: T2 does skip a row if it no longer matches.
-    fails: There’s no WHERE here, so Asha still matches. T2 goes ahead with her newest version.
+    belief: "Asha’s row isn’t the same as before, so you might think that T2 leaves it alone."
+    true_part: "T2 does skip a row if it no longer matches the WHERE."
+    fails: "This UPDATE has no WHERE, so Asha’s row still matches. T2 goes ahead with her newest version."
     breaks_at: Asha’s row
     next: guarded-withdrawal
     replay:
       - {at: 5, do: [5], before_wake: true, text: "T1 commits. Asha’s row has changed."}
-      - {at: 5, drop: [Asha.3], set: {Asha.2: {xmax: "0", state: committed}}, claim: "T2: UPDATE 1", broken: [Asha.2], text: "T2 leaves Asha out, because her row isn’t the one it found.", rule: "T2 follows the row to its newest version. It only skips it if it no longer matches."}
+      - {at: 5, drop: [Asha.3], set: {Asha.2: {xmax: "0", state: committed}}, claim: "T2: UPDATE 1", broken: [Asha.2], text: "T2 leaves Asha out, because her row has changed.", rule: "T2 continues with the newest version of the row. It would only skip the row if it no longer matched."}
 real:
   - {at: 5, do: [5], before_wake: true, text: "T1 commits. Asha’s 140 is final, and Chen’s account exists."}
-  - {at: 5, before_wake: true, look: Asha.2, test: "newest version", pass: true, text: "T2 wakes up and follows Asha’s row to its newest version. It adds 10 to the 140."}
-  - {at: 5, look: Chen.1, test: "in the snapshot?", pass: false, text: "Ben gets his 10 without a wait. Chen came after T2’s snapshot, so T2 skips him."}
+  - {at: 5, before_wake: true, look: Asha.2, test: "newest version", pass: true, text: "T2 wakes up and takes the newest version of Asha’s row. It adds 10 to the 140."}
+  - {at: 5, look: Chen.1, test: "in the snapshot?", pass: false, text: "Ben gets his 10 without a wait. Chen’s row came after T2’s snapshot, so T2 skips it."}
   - {at: 5, woke: T2, text: "T2 has updated two rows."}
 expect: {4: "waits for T1", 5.T2: "UPDATE 2", 5.rows: "Asha 150, Ben 60, Chen 30"}
-takeaway: A row that T2 found is followed to its newest version. A row that came later isn’t found at all.
-bridge: So far the database did the sums. Many apps prefer to do them on their own.
+takeaway: "If T2 has found a row, it uses the newest version of that row after a wait. It doesn’t find rows that were added after it started."
+bridge: "So far, Postgres did the calculations. In many apps, the app itself does them, and the next puzzle shows what can happen then."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED", section: "Postgres 19 docs, section 13.2.1: Read Committed", supports: "An updating command can see an inconsistent snapshot. It sees others’ changes on the rows it’s updating, but not their changes elsewhere."}

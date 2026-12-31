@@ -20,39 +20,39 @@ key: A
 options:
   - correct: true
     text: T2 waits, because T1 might still commit or roll back.
-    rule: Two running transactions can’t change the same row. The second one waits until the first has ended.
+    rule: "Two running transactions can’t change the same row at the same time. The second one waits until the first has ended."
     here: "{T1} is in the xmax of Ben’s version, and it’s still running. Until it ends, T2 can’t know whether to add 5 to 50 or to 70."
   - text: T2 goes ahead, and any clash is settled at COMMIT.
-    belief: Everyone works side by side, and conflicts are sorted out at the end.
-    true_part: Some systems do work like this.
-    fails: Postgres settles it at the UPDATE. T2 can’t replace a version that T1 is already replacing.
+    belief: "It’s a reasonable plan to let everyone work and to look for conflicts at the end."
+    true_part: "Some databases do work like this."
+    fails: "Postgres checks for the conflict when T2 runs its UPDATE. T2 can’t replace a version that T1 is already replacing."
     breaks_at: T2’s update
     next: should-it-wait
     replay:
-      - {at: 2, claim: "T2: UPDATE 1", ends: false, set: {Ben.3: {value: 55, xmin: "{T2}", state: uncommitted, by: T2}}, broken: [Ben.3], text: "T2 adds its own version, 55, next to T1’s 70.", rule: "Ben would have two new balances at once. To prevent that, only one running transaction may change a row."}
+      - {at: 2, claim: "T2: UPDATE 1", ends: false, set: {Ben.3: {value: 55, xmin: "{T2}", state: uncommitted, by: T2}}, broken: [Ben.3], text: "T2 adds its own version, 55, next to T1’s 70.", rule: "Ben would then have two new balances at the same time. To prevent that, Postgres lets only one running transaction change a row."}
   - text: T2 goes ahead and builds on T1’s 70.
-    belief: T2 starts from the newest balance there is.
-    true_part: If T1 commits, T2 will end up adding its 5 to the 70.
-    fails: T1 could still roll back. Then T2 would have added 5 to money that never arrived.
+    belief: "The 70 is the newest balance, so it seems like the right one to add to."
+    true_part: "If T1 commits, T2 will in fact add its 5 to the 70."
+    fails: "T1 could still roll back. Then T2 would have added 5 to money that Ben never got."
     breaks_at: the version with 70
     next: writer-rolls-back
     replay:
-      - {at: 2, claim: "T2: UPDATE 1", ends: false, set: {Ben.3: {value: 75, xmin: "{T2}", state: uncommitted, by: T2}}, broken: [Ben.3], text: "T2 adds 5 to T1’s 70 and gets 75.", rule: "The 70 isn’t final. Nobody may build on it until T1 has committed."}
+      - {at: 2, claim: "T2: UPDATE 1", ends: false, set: {Ben.3: {value: 75, xmin: "{T2}", state: uncommitted, by: T2}}, broken: [Ben.3], text: "T2 adds 5 to T1’s 70 and gets 75.", rule: "T1 can still take the 70 back, so T2 can’t use it yet. T2 has to wait until T1 has committed."}
   - text: T2 gets an error, because the row is taken.
-    belief: A clash means that one of them must fail.
-    true_part: In stricter isolation levels, a clash can end in an error.
-    fails: Even there, T2 waits first. In the default level it just carries on after the wait.
+    belief: "When two people want the same row, you might expect Postgres to turn one of them away."
+    true_part: "In stricter isolation levels, a situation like this can end in an error."
+    fails: "Even in those levels, T2 waits first. In the default level, it simply continues after the wait."
     breaks_at: T2’s update
     next: guarded-withdrawal
     replay:
-      - {at: 2, claim: "T2: ERROR: row is being changed", broken: [log], text: "T2 is turned away.", rule: "A second writer waits for the first. There’s no error for being second."}
+      - {at: 2, claim: "T2: ERROR: row is being changed", broken: [log], text: "T2 gets an error and can’t do its update.", rule: "T2 only has to wait until T1 has finished. Coming second isn’t an error here."}
 real:
-  - {at: 3, do: [3], before_wake: true, wait: Ben.1, text: "T2 finds {T1} in the version’s xmax, still running. It stops and waits."}
-  - {at: 4, do: [4], before_wake: true, text: "T1 commits. Ben has 70, and that’s final now."}
+  - {at: 3, do: [3], before_wake: true, wait: Ben.1, text: "T2 finds {T1} in the version’s xmax and sees that it’s still running. So T2 waits."}
+  - {at: 4, do: [4], before_wake: true, text: "T1 commits. Ben’s 70 is final now."}
   - {at: 4, woke: T2, text: "T2 wakes up and adds its 5 to the 70. Ben has 75. After its wait, T2 also locked this row, so its number is in xmax too."}
 expect: {3: "waits for T1", 4.T2: "UPDATE 1", 4.rows: "Asha 100, Ben 75"}
-takeaway: Writers wait for writers. T2 can’t change a row until T1 has finished with it.
-bridge: This time T1 committed. The other ending is more interesting.
+takeaway: "If two transactions want to change the same row, the second one waits until the first has finished."
+bridge: "This time T1 committed. The next puzzle shows what happens to T2 if T1 rolls back instead."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/explicit-locking.html#LOCKING-ROWS", section: "Postgres 19 docs, section 13.3.2: Row-level locks", supports: "An UPDATE locks the row until the transaction ends. Row locks stop writers of the same row, not readers."}

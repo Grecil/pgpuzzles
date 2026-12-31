@@ -23,38 +23,38 @@ key: D
 options:
   - correct: true
     text: Almost no time, because it changes no rows back.
-    rule: A rollback marks the transaction as rolled back, and that’s all. The rows are left as they are.
-    here: The commit log gets one entry, for {T1}. The million old versions never left, so they count again at once.
+    rule: "A rollback marks the transaction as rolled back in the commit log. It leaves the rows as they are."
+    here: "The commit log gets one entry, for {T1}. The million old versions are still in the table, so they count again right away."
   - text: About as long, because every row has to be changed back.
-    belief: Undoing the work takes as much work.
-    true_part: A million new versions really were written, and they’re still there.
-    fails: The old versions are all still in place, so there’s nothing to change back.
+    belief: "The UPDATE had to go through a million rows, so it’s fair to expect that undoing it takes about as long."
+    true_part: "T1 really did write a million new versions, and they are still there."
+    fails: "The old versions are all still in their places. So Postgres has nothing to change back."
     breaks_at: the undo step
     next: old-version
     replay:
-      - {at: 2, claim: "T1: changing 1,000,000 rows back", ends: false, broken: [log], text: "T1 goes through all the rows and puts the old values back.", rule: "The old versions are still there with their old values. One entry in the commit log is enough to make them count again."}
+      - {at: 2, claim: "T1: changing 1,000,000 rows back", ends: false, broken: [log], text: "T1 goes through all the rows and puts the old values back.", rule: "The old versions still have their old values. One entry in the commit log is enough to make all of them count again."}
   - text: Longer, because the changes have to be found in the log first.
-    belief: The log is what a rollback is made from.
-    true_part: The log does hold a record of all those changes. It’s needed after a crash.
-    fails: A rollback doesn’t read the log. It has no change to look for.
+    belief: "The log knows about every change, so it makes sense that a rollback would start there."
+    true_part: "The log does hold a record of all those changes. Postgres needs it after a crash."
+    fails: "A rollback doesn’t have to look for the changes, because it doesn’t change any rows back."
     breaks_at: reading the log
     next: recovery-replay
     replay:
-      - {at: 2, claim: "T1: reading the log backwards", ends: false, broken: [log], text: "T1 reads the log backwards to find what it changed.", rule: "Postgres never undoes changes from the log. It uses the log to repeat changes after a crash."}
+      - {at: 2, claim: "T1: reading the log backwards", ends: false, broken: [log], text: "T1 reads the log backwards to find what it changed.", rule: "Postgres doesn’t use the log to undo changes. It uses the log to repeat changes after a crash."}
   - text: Almost no time, because the new versions were only in memory.
-    belief: Uncommitted changes aren’t in the table yet, so they can be thrown away.
-    true_part: It is almost instant.
-    fails: The new versions are in the table, committed or not. They stay there after the rollback too.
+    belief: "T1 hasn’t committed, so you might think that its changes aren’t in the table yet."
+    true_part: "You’re right that the rollback takes almost no time."
+    fails: "The new versions are already in the table, even before the commit. They also stay there after the rollback."
     breaks_at: where the versions are
     next: after-rollback
     replay:
-      - {at: 4, do: [4], claim: "T1: memory thrown away", drop: [], broken: [log], text: "T1 throws its private copy of the rows away.", rule: "There is no private copy. In the proof, the table is just as large after the rollback as before it."}
+      - {at: 4, do: [4], claim: "T1: memory thrown away", drop: [], broken: [log], text: "T1 throws its private copy of the rows away.", rule: "T1 has no private copy of the rows. You can see this in the proof, where the table is as large after the rollback as before it."}
 real:
-  - {at: 4, do: [4], text: "T1 rolls back. The commit log gets one new entry, and no row is touched."}
-  - {at: 6, do: [{n: 6, note: "100 times faster, and the table is as big as before: true"}], text: "Checking the clock: the ROLLBACK took less than a hundredth of the time. The table hasn’t become any smaller."}
+  - {at: 4, do: [4], text: "T1 rolls back. The commit log gets one new entry, and Postgres doesn’t touch any row."}
+  - {at: 6, do: [{n: 6, note: "100 times faster, and the table is as big as before: true"}], text: "The clock shows that the ROLLBACK took less than a hundredth of the time. The table is still as large as before."}
 expect: {6: "true true"}
-takeaway: Postgres rolls back by marking the transaction, not by changing rows. That’s why it takes almost no time.
-bridge: So the million new versions are still there. What do they look like after the rollback?
+takeaway: "To roll back, Postgres only marks the transaction and doesn’t change its rows. That’s why it takes almost no time."
+bridge: "So the million new versions are still in the table. The next puzzle looks at one row to see what a rollback leaves behind."
 proof:
   note: "Times differ between computers, so the script compares them instead of printing them. They come from Postgres’ own record of when each statement started and ended."
   docs:

@@ -8,52 +8,52 @@ level: tricky
 teaches: Without one snapshot for the whole count, the same money can be counted twice
 needs: [slow-read]
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
-intro: T2 doesn’t trust slow queries. It adds the bank up by hand, with one query per person, and always reads what’s committed right now. T1 moves 50 from Asha to Ben in between.
+intro: "T2 wants to know how much money the bank has. It adds the balances up by hand, with one query per person, and reads what is committed at that moment. In between, T1 moves 50 from Asha to Ben."
 facts:
   - T2 uses Read Committed, so each query takes a new snapshot.
   - The bank holds 200 in total. T1’s transfer doesn’t change that.
 scene:
   - {at: 2, do: [1, 2], text: "T2 reads Asha’s balance and writes down 100."}
   - {at: 5, do: [3, 4, 5], text: "T1 moves 50 from Asha to Ben and commits. Next, T2 reads Ben’s balance and adds the two up."}
-question: What total does T2 get, and what’s wrong with it?
+question: "What total does T2 get, and is it right?"
 key: A
 options:
   - correct: true
     text: 250. The 50 that moved is counted twice.
-    rule: Numbers that belong together have to come from one moment. With a new snapshot for each read, they come from several.
-    here: Asha’s 100 is from before the transfer, and Ben’s 150 is from after it. The 50 is in both.
+    rule: "Numbers that belong together have to come from the same moment. If each read takes a new snapshot, they come from different moments."
+    here: "Asha’s 100 is from before the transfer, and Ben’s 150 is from after it. So the 50 is included in both."
   - text: 150. The 50 that moved is missed.
-    belief: Money that’s on its way isn’t in anyone’s account.
-    true_part: This does happen when the money moves the other way, towards the row you’ve already read.
-    fails: Here it moves towards Ben, whom T2 reads last. So it’s seen a second time.
+    belief: "While money is being moved, you might expect it to be in neither account."
+    true_part: "Money can be missed like this if it moves the other way, towards a row that T2 has already read."
+    fails: "Here the money moves towards Ben, and T2 reads Ben last. So T2 counts it a second time."
     breaks_at: Ben’s row
     next: slow-read
     replay:
       - {at: 5, look: Ben.1, test: "still 100?", pass: false, text: "T2 expects the 50 to be in neither account yet."}
-      - {at: 5, claim: "T2: 100 + 50 = 150", ends: false, broken: [Ben.2], text: "So it arrives at 150.", rule: "T1 has committed both halves of the transfer. Ben already has 150 when T2 reads him."}
-  - text: 200. Reading what’s committed now is slower, but it’s correct.
-    belief: Snapshots are there for speed.
-    true_part: 200 is what the bank holds, before the transfer and after it.
-    fails: T2 mixes both moments. No snapshot covers the two reads together.
+      - {at: 5, claim: "T2: 100 + 50 = 150", ends: false, broken: [Ben.2], text: "So it gets 150.", rule: "T1 has already committed the whole transfer. Ben has 150 when T2 reads his balance."}
+  - text: "200. Reading only what’s committed gives the right total."
+    belief: "Every number that T2 reads is committed, so it’s reasonable to trust the total."
+    true_part: "The bank does hold 200, both before the transfer and after it."
+    fails: "T2’s two reads are from different moments, and no single snapshot covers them both."
     breaks_at: adding up
     next: whole-database
     replay:
       - {at: 5, look: Ben.2, test: "committed", pass: true, text: "T2 reads Ben’s committed balance."}
-      - {at: 5, claim: "T2: 200", ends: false, broken: [log], text: "Every number was committed, so the total must be right.", rule: "Each number is right by itself. But 100 and 150 were never true at the same time."}
+      - {at: 5, claim: "T2: 200", ends: false, broken: [log], text: "Every number was committed, so the total must be right.", rule: "Each number is correct for its own moment. But there was never a moment when Asha had 100 and Ben had 150."}
   - text: 200. T1 has to wait until T2 has finished adding up.
-    belief: A transaction protects the rows it has read.
-    true_part: If T1 had to wait, the total would be right.
-    fails: T1 has already committed. Reading a row doesn’t stop anyone from changing it.
+    belief: "It would be helpful if a transaction protected the rows that it has read."
+    true_part: "If T1 did have to wait, the total would be right."
+    fails: "T1 has already committed. Reading a row doesn’t stop others from changing it."
     breaks_at: T1’s transfer
     next: read-vs-writer
     replay:
-      - {at: 5, claim: "T1: waits for T2", broken: [log], text: "T1 can’t change Asha, because T2 has read her.", rule: "Readers don’t block writers. T1 is done long before T2 gets to Ben."}
+      - {at: 5, claim: "T1: waits for T2", broken: [log], text: "T1 can’t change Asha’s row, because T2 has read it.", rule: "T2 only read Asha’s row, and a plain read doesn’t block other transactions. So T1 finished before T2 got to Ben."}
 real:
-  - {at: 6, do: [6], look: Ben.2, test: "committed", pass: true, text: "T2 reads Ben and gets 150. Its own sum is 100 + 150 = 250, and the bank never held that much."}
-  - {at: 7, do: [7], text: "One query for both reads them from one moment. The answer is 200."}
+  - {at: 6, do: [6], look: Ben.2, test: "committed", pass: true, text: "T2 reads Ben’s balance and gets 150. Its own sum is 100 + 150 = 250, but the bank never held that much."}
+  - {at: 7, do: [7], text: "If one query reads both balances, they come from the same moment. The answer is 200."}
 expect: {2: "100", 6: "150", 7: "200"}
-takeaway: A snapshot isn’t there for speed. It’s there so that numbers you read together also belong together.
-bridge: So a snapshot hides everything that’s newer than itself. Even your own changes?
+takeaway: "If you want to add numbers up or compare them, read them with the same snapshot. Then they all come from the same moment."
+bridge: "A snapshot hides changes that are newer than itself. The next puzzle asks whether that includes your own changes."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/mvcc-intro.html", section: "Postgres 19 docs, section 13.1: Introduction", supports: "Snapshots keep statements from seeing inconsistent data that’s caused by other transactions changing the same rows."}

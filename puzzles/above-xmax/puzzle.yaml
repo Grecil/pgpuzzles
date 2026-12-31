@@ -20,42 +20,42 @@ question: T2 finds the new version, made by {T1}. How does it decide?
 key: D
 options:
   - correct: true
-    text: It hides it at once. {T1} isn’t below xmax, so nothing else matters.
-    rule: The first check is against xmax. A transaction with that number or a higher one is too new, whatever the commit log says.
+    text: "It hides it right away. {T1} isn’t below xmax, so no other check is needed."
+    rule: "Postgres compares the number with xmax first. If the number is equal or higher, the transaction is too new, whatever the commit log says."
     here: "{T1} equals the snapshot’s xmax. T2 skips the 80 and returns 100."
   - text: It asks the commit log, sees that {T1} has committed, and shows 80.
-    belief: The commit log decides what’s visible.
+    belief: "The commit log knows who has committed, so it makes sense to ask it."
     true_part: The commit log does say that {T1} has committed.
-    fails: It says so now. T2 needs to know how things were at its snapshot, and the commit log has no times in it.
+    fails: "The commit log shows how things are now, and it doesn’t record when a commit happened. T2 needs to know how things were at its snapshot."
     breaks_at: asking the commit log
     next: whole-database
     replay:
       - {at: 5, look: "ledger.{T1}", test: "committed", pass: true, text: "T2 looks {T1} up in the commit log."}
-      - {at: 5, claim: "T2: 80", ends: false, broken: [Asha.2], text: "It’s committed, so T2 returns 80.", rule: "The snapshot comes before the commit log. {T1} isn’t below xmax, so T2 never gets as far as asking."}
+      - {at: 5, claim: "T2: 80", ends: false, broken: [Asha.2], text: "It’s committed, so T2 returns 80.", rule: "T2 checks its snapshot before it asks the commit log. {T1} isn’t below xmax, so T2 already knows that it’s too new."}
   - text: It shows 80, because {T1} isn’t in the snapshot’s list.
-    belief: Only the transactions in the list are hidden.
-    true_part: The list is empty, so {T1} really isn’t in it.
-    fails: The list only covers numbers below xmax. {T1} is too new to be in it.
+    belief: "If the list shows who is hidden, then a number that isn’t in the list should be fine."
+    true_part: "The list is empty, so it’s true that {T1} isn’t in it."
+    fails: "The list only covers numbers below xmax. {T1} is equal to xmax, so the list can’t tell you anything about it."
     breaks_at: the list
     next: next-started
     replay:
       - {at: 5, look: snapshot, test: "{T1} in the list?", pass: false, text: "T2 searches the snapshot’s list for {T1}. It isn’t there."}
-      - {at: 5, claim: "T2: 80", ends: false, broken: [Asha.2], text: "So T2 takes {T1} as finished and returns 80.", rule: "The list can’t mention transactions that got their number later. That’s why xmax is checked first."}
+      - {at: 5, claim: "T2: 80", ends: false, broken: [Asha.2], text: "So T2 takes {T1} as finished and returns 80.", rule: "A transaction that got its number after the snapshot can’t be in the list. That’s why Postgres compares with xmax first."}
   - text: It hides it, because the commit log was copied before {T1} committed.
-    belief: A snapshot brings its own copy of the commit log.
+    belief: "You might imagine that a snapshot keeps its own copy of the commit log."
     true_part: T2 does hide the version, and it does so because of its snapshot.
-    fails: A snapshot is a few numbers. The commit log is shared, and T2 would find {T1} there as committed.
+    fails: "A snapshot only contains a few numbers. All transactions share one commit log, and it already shows {T1} as committed."
     breaks_at: the reason
     next: finished-rolled-back
     replay:
-      - {at: 5, claim: "T2: my commit log is older", ends: false, broken: ["ledger.{T1}"], text: "T2 uses its own old copy of the commit log. {T1} isn’t in it.", rule: "There’s only one commit log. T2 hides {T1} because of xmax and doesn’t ask the log at all."}
+      - {at: 5, claim: "T2: my commit log is older", ends: false, broken: ["ledger.{T1}"], text: "T2 uses its own old copy of the commit log. {T1} isn’t in it.", rule: "There is only one commit log, and everyone shares it. T2 hides {T1} because of xmax and doesn’t look in the commit log at all."}
 real:
   - {at: 5, look: Asha.2, test: "{T1} below {T1}?", pass: false, text: "T2 finds the version with 80. Its xmin is {T1}, and that isn’t below the snapshot’s xmax. It’s too new."}
-  - {at: 6, do: [6], look: Asha.1, test: "still counts", pass: true, text: "The version with 100 was replaced by {T1}, and that’s too new as well. So for T2 the 100 still counts."}
-  - {at: 7, do: [7], text: "Postgres can be asked directly. Is {T1} visible in this snapshot? The answer is false."}
+  - {at: 6, do: [6], look: Asha.1, test: "still counts", pass: true, text: "The version with 100 was replaced by {T1}, which is too new as well. So for T2, the version with 100 still counts."}
+  - {at: 7, do: [7], text: "You can also ask Postgres whether {T1} is visible in this snapshot. The answer is false."}
 expect: {2: "{T1}:{T1}:", 6: "100", 7: "{T1} false"}
-takeaway: If a number isn’t below xmax, it’s too new, committed or not.
-bridge: "{T1} wasn’t below xmax. Now take one that is, but was still running."
+takeaway: "If a transaction’s number isn’t below xmax, it’s too new for the snapshot. This is true even if it has committed."
+bridge: "{T1} wasn’t below xmax here. In the next puzzle it is below xmax, but it was still running when the snapshot was taken."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/functions-info.html#FUNCTIONS-PG-SNAPSHOT-PARTS", section: "Postgres 19 docs, section 9.28.8: Transaction ID and snapshot information", supports: "All transaction numbers from xmax on had not finished when the snapshot was taken, so they’re invisible."}

@@ -8,53 +8,53 @@ level: tricky
 teaches: A filled xmax doesn’t mean the row is gone. The transaction may have rolled back or only locked it
 needs: [after-a-delete]
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
-intro: You open the page and find this. Both rows have a number in xmax, and both of those transactions are over.
+intro: "You open the page and see a number in the xmax of both rows. Both of those transactions have already ended."
 facts:
   - xmax is the transaction that replaced, deleted or locked a version.
   - A transaction can end in two ways. It commits, or it rolls back.
 scene:
   - {at: 0, text: "Earlier, Asha had 100 and Ben had 50. Neither had an xmax."}
-  - {at: 6, text: "Now both have one. Nobody is working on the table any more.", hush: true}
+  - {at: 6, text: "Now both rows have a number in xmax. Nobody is working on the table any more.", hush: true}
 question: Which of these two rows can a new query still find?
 key: D
 options:
   - correct: true
     text: You can’t tell from xmax alone. Both could still be there.
-    rule: xmax only counts as an ending if that transaction replaced or deleted the version, and then committed. A rollback or a lock leaves a number behind too.
-    here: "{T1} deleted Asha but rolled back. {T2} only locked Ben’s row. Both rows are still there."
+    rule: "A number in xmax ends a version only if that transaction replaced or deleted it and then committed. A rollback or a lock leaves a number there too."
+    here: "{T1} deleted Asha’s row but then rolled back. {T2} only locked Ben’s row. So both rows are still there."
   - text: Neither, because a filled xmax means the version has ended.
-    belief: A number in xmax means that the row was deleted or replaced.
-    true_part: A delete and an update both fill in xmax.
-    fails: The transaction in Asha’s xmax rolled back, so its delete never counted. The one in Ben’s only locked the row.
+    belief: "It makes sense to read a number in xmax as “this row was deleted or replaced”."
+    true_part: "Deletes and updates do fill in xmax, so this is often what the number means."
+    fails: "The transaction in Asha’s xmax rolled back, so its delete doesn’t count. The transaction in Ben’s xmax only locked the row."
     breaks_at: looking up the number
     next: after-rollback
     replay:
-      - {at: 6, claim: "T3: no rows", broken: [Asha.1, Ben.1], text: "A query skips both rows, because both have an xmax.", rule: "Postgres also has to ask what became of that transaction. If it rolled back, or only locked the row, the version is still good."}
+      - {at: 6, claim: "T3: no rows", broken: [Asha.1, Ben.1], text: "A query skips both rows, because both have an xmax.", rule: "Postgres also checks how that transaction ended and what it did. If it rolled back, or only locked the row, the version still counts."}
   - text: Both, because a finished transaction no longer matters.
-    belief: xmax is only useful while the transaction is running.
-    true_part: Both rows are still there, as it happens.
-    fails: After a delete that committed, you’d see the very same picture, and the row would be gone for good.
+    belief: "Once a transaction is over, it’s easy to think that its number has no meaning left."
+    true_part: "Both rows are in fact still there, so you got that part right."
+    fails: "The reason is a different one. If the delete had committed, you would see the same kind of number, but the row would be deleted."
     breaks_at: the reason
     next: after-a-delete
     replay:
-      - {at: 6, claim: "T3: always both", broken: [log], text: "The query ignores xmax, since both transactions are over.", rule: "xmax matters most once its transaction is over. If {T1} had committed its delete, Asha would be gone."}
+      - {at: 6, claim: "T3: always both", broken: [log], text: "The query ignores xmax, since both transactions are over.", rule: "The number still matters after the transaction is over. If {T1} had committed its delete, new queries would no longer find Asha."}
   - text: Neither, until someone unlocks them, because xmax is a lock.
-    belief: A number in xmax locks the row until it’s cleared.
-    true_part: A row lock does write its number into xmax. That’s what happened to Ben.
-    fails: The lock ends with its transaction. The number that’s left behind locks nothing.
+    belief: "A lock writes its number into xmax, so it’s understandable to read the number as a lock."
+    true_part: "That is what happened to Ben’s row. T2 locked it, and the lock wrote {T2} into xmax."
+    fails: "A lock ends together with its transaction. The number stays behind, but it no longer locks the row."
     breaks_at: the lock
     next: writer-rolls-back
     replay:
-      - {at: 6, claim: "T3: waits for an unlock", broken: [log], text: "The query waits for both rows to be unlocked.", rule: "A row lock ends when its transaction ends. Reading doesn’t wait for row locks in any case."}
+      - {at: 6, claim: "T3: waits for an unlock", broken: [log], text: "The query waits for both rows to be unlocked.", rule: "Both transactions are over, so their row locks have ended too. A plain read wouldn’t wait for a row lock in any case."}
 real:
   - {at: 2, do: [1, 2], text: "T1 deleted Asha’s row. That put {T1} into her xmax."}
-  - {at: 3, do: [3], look: Asha.1, test: "{T1} committed?", pass: false, by: T1, text: "Then T1 rolled back. The number stayed, but the delete never counted."}
+  - {at: 3, do: [3], look: Asha.1, test: "{T1} committed?", pass: false, by: T1, text: "Then T1 rolled back. The number stayed in xmax, but the delete doesn’t count."}
   - {at: 5, do: [4, 5], text: "T2 locked Ben’s row with FOR UPDATE. That put {T2} into his xmax."}
   - {at: 6, do: [6], look: Ben.1, test: "only a lock", pass: true, text: "T2 committed. It had only locked the row, so there’s nothing to undo."}
   - {at: 7, do: [7], text: "A new query finds both rows."}
 expect: {7: "Asha 100, Ben 50", 6.Asha: "100", 6.Ben: "50"}
-takeaway: A number in xmax is a question, not an answer. You also have to know whether that transaction committed, and what it did.
-bridge: You’ve seen transaction numbers everywhere. When does a transaction get one?
+takeaway: "A number in xmax doesn’t tell you enough by itself. You also need to know what that transaction did and whether it committed."
+bridge: "You’ve now seen transaction numbers in several places. The next puzzle looks at when a transaction gets its number."
 proof:
   docs:
     - {url: "https://www.postgresql.org/docs/19/ddl-system-columns.html", section: "Postgres 19 docs, section 5.6: System columns", supports: "xmax can be filled in on a version that you can still see. It usually means that the deleting transaction hasn’t committed yet, or was rolled back."}
