@@ -11,7 +11,7 @@ const server = Bun.serve({
       const b = Bun.file(f);
       if (await b.exists()) return new Response(b, { headers: { "cache-control": "no-store" } });
     }
-    return new Response("Not found", { status: 404 });
+    return new Response(Bun.file(path.join(DIST, "404.html")), { status: 404, headers: { "cache-control": "no-store" } });
   },
 });
 console.log(`PGPuzzles is at ${server.url}`);

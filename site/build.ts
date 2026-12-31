@@ -257,6 +257,28 @@ function topicPage(t: FullTopic) {
   });
 }
 
+/** Hosts show this for any address that doesn't exist, however deep. So its links start at the site's root, not at the page */
+function notFound() {
+  const root = SITE ? `${new URL(SITE).pathname.replace(/\/$/, "")}/` : "/";
+  return shell({
+    title: "Page not found | PGPuzzles",
+    about: "There is no page at this address.",
+    root,
+    bar: `<header class="bar"><a class="brand" href="${root}">${MARK}pgpuzzles</a></header>`,
+    main: `<main class="home">
+  <section class="intro">
+    <h1>Page not found</h1>
+    <div class="brief">
+      <div><p class="lede">There is no page at this address. The link may be old, or there may be a small typing mistake in it.</p>
+      <p class="go"><a class="button primary" href="${root}">See all puzzles</a></p></div>
+      <ul class="facts">${index.topics.map((t) => `<li><a href="${root}${t.slug}/">${esc(t.title)}</a></li>`).join("")}</ul>
+    </div>
+  </section>
+</main>`,
+    script: "",
+  });
+}
+
 let version = "";
 for (const topic of index.topics)
   await Promise.all(
@@ -298,6 +320,7 @@ async function bundle(file: string, define: Record<string, string>, to: string) 
 await bundle("pages.ts", { __INDEX__: JSON.stringify(small) }, path.join(DIST, "assets/pages.js"));
 for (const t of index.topics) await Bun.write(path.join(DIST, t.slug, "index.html"), topicPage(t));
 await Bun.write(path.join(DIST, "index.html"), home());
+await Bun.write(path.join(DIST, "404.html"), notFound());
 
 /** Background art, used as masks so the colour stays in the stylesheet */
 const svg = (w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`;

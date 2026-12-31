@@ -18,11 +18,11 @@ bun test
 bun run cards     # redraws the share pictures whose words changed (needs Edge or Chrome)
 ```
 
-`dist/` uses relative links only, so it works at the root of a domain and in a sub-folder.
+`dist/` uses relative links, so it works at the root of a domain and in a sub-folder. The one exception is `404.html`, because a host shows it for any address. It expects the root of a domain, unless `SITE_URL` names a sub-folder.
 
 Two settings are optional when you build:
 
-- `SITE_URL`: where the site will live, such as `https://example.org/puzzles`. It turns on the share pictures, which need a full address.
+- `SITE_URL`: where the site will live, such as `https://example.org/puzzles`. It turns on the share pictures, which need a full address, and tells `404.html` where the site starts.
 - `REPORT_URL`: where readers can report a mistake. It adds a "This looks wrong" link to every answer.
 
 ## How a puzzle is made
