@@ -125,8 +125,8 @@ function answer(z: Awaited<ReturnType<typeof loadPuzzle>>) {
 <ol class="why">${p.options
     .map((o: any, i: number) =>
       o.correct
-        ? `<li class="is-right" data-option="${i}"><span class="key">${KEYS[i]}</span><div><h3>${esc(o.text)}</h3><dl><dt>The rule</dt><dd>${prose(o.rule)}</dd><dt>In this scene</dt><dd>${prose(o.here)}</dd></dl><button type="button" data-view="real">Play the real run</button></div></li>`
-        : `<li data-option="${i}"><span class="key">${KEYS[i]}</span><div><h3>${esc(o.text)}</h3><dl><dt>The idea behind it</dt><dd>${prose(o.belief)}</dd><dt>What’s true in it</dt><dd>${prose(o.true_part)}</dd><dt>Where it breaks: ${esc(o.breaks_at)}</dt><dd>${prose(o.fails)}</dd></dl><button type="button" data-view="${i}">Play this idea</button></div></li>`,
+        ? `<li class="is-right" data-option="${i}"><span class="key">${KEYS[i]}</span><div><h3>${esc(o.text)}</h3><dl><dt>The rule</dt><dd>${prose(o.rule)}</dd><dt>In this scene</dt><dd>${prose(o.here)}</dd></dl></div></li>`
+        : `<li data-option="${i}"><span class="key">${KEYS[i]}</span><div><h3>${esc(o.text)}</h3><dl><dt>The idea behind it</dt><dd>${prose(o.belief)}</dd><dt>What’s true in it</dt><dd>${prose(o.true_part)}</dd><dt>Where it breaks: ${esc(o.breaks_at)}</dt><dd>${prose(o.fails)}</dd></dl></div></li>`,
     )
     .join("")}</ol>
 <p class="takeaway">${prose(p.takeaway)}</p>

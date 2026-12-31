@@ -205,17 +205,16 @@ function reveal(now: boolean) {
   const right = choice === PUZZLE.right;
   question.hidden = true;
   const views = $(".views");
-  const order = right ? ["real", ...others(choice)] : [String(choice), "real", ...others(choice)];
   views.replaceChildren(
-    ...order.map((k) => {
-      const b = el("button", k === "real" ? "real" : "guess", k === "real" ? "What Postgres did" : k === String(choice) ? "Your prediction" : `Idea ${KEYS[Number(k)]}`) as HTMLButtonElement;
+    ...[String(choice), "real"].map((k) => {
+      const b = el("button", k === "real" ? "real" : "guess", k === "real" ? "What Postgres did" : "Your prediction") as HTMLButtonElement;
       b.type = "button";
       b.dataset.view = k;
       b.onclick = () => show(k, false);
       return b;
     }),
   );
-  views.hidden = false;
+  views.hidden = right; // a right prediction is the real run, so there is nothing to switch between
   answer.innerHTML = PUZZLE.answer;
   const head = el("div", `verdict ${right ? "right" : "wrong"}`);
   head.append(
@@ -224,7 +223,6 @@ function reveal(now: boolean) {
   );
   answer.prepend(head);
   $(`[data-option="${choice}"]`, answer).classList.add("yours");
-  $$<HTMLButtonElement>("[data-view]", answer).forEach((b) => (b.onclick = () => (show(b.dataset.view!), stage.focus({ preventScroll: true }))));
   $("[data-act=again]", answer).onclick = () => {
     save(null);
     location.reload();
@@ -233,7 +231,6 @@ function reveal(now: boolean) {
   show(right ? "real" : String(choice), now);
   if (now) stage.focus({ preventScroll: true });
 }
-const others = (choice: number) => PUZZLE.replays.flatMap((r, i) => (r && i !== choice ? [String(i)] : []));
 
 function save(v: typeof picked) {
   try {

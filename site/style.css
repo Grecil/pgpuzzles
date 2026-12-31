@@ -204,7 +204,7 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
 .verdict p { font-size: var(--s-lead); max-width: 62ch; }
 .why li { display: grid; grid-template-columns: auto 1fr; gap: 20px; padding: 26px 0; border-top: 1px solid var(--line); }
 .why h3 { font-size: var(--s-body); font-weight: 700; line-height: 1.55; max-width: 66ch; padding-top: 4px; }
-.why dl { display: grid; grid-template-columns: 220px minmax(0, 66ch); gap: 10px 28px; margin: 16px 0 20px; }
+.why dl { display: grid; grid-template-columns: 220px minmax(0, 66ch); gap: 10px 28px; margin: 16px 0 0; }
 .why dt { color: var(--text-dim); font-size: var(--s-ui); line-height: 1.9; }
 .why .is-right .key { background: var(--text); color: var(--on-solid); border-color: var(--text); }
 .why .is-right h3::after { content: "Right answer"; margin-left: 12px; padding: 3px 8px; font-size: var(--s-sm); background: var(--text); color: var(--on-solid); white-space: nowrap; }
