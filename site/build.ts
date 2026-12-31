@@ -7,7 +7,7 @@ import { loadIndex, type FullTopic } from "./topics";
 
 const ROOT = path.resolve(import.meta.dir, "..");
 const DIST = path.join(ROOT, "dist");
-/** Where the site will live. Only needed for the preview images, which must have a full address */
+/** Where the site will live. The share pictures and everything for search engines need a full address, so they're only made when this is set */
 const SITE = process.env.SITE_URL?.replace(/\/$/, "");
 /** The public repository. The link to it only appears once this is set */
 const SOURCE = process.env.SOURCE_URL?.replace(/\/$/, "");
@@ -39,14 +39,24 @@ const footer = (root: string) => {
 </footer>`;
 };
 
+/** What a page is, in the words that search engines read (schema.org) */
+const author = { "@type": "Person", name: "Grecil Unadkat", url: "https://grecil.in", sameAs: Object.values(SOCIAL) };
+const website = () => ({ "@type": "WebSite", "@id": `${SITE}/#site`, name: "PGPuzzles", url: `${SITE}/`, inLanguage: "en", author });
+const crumbs = (...steps: [string, string][]) => ({ "@type": "BreadcrumbList", itemListElement: [["PGPuzzles", ""], ...steps].map(([name, to], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${SITE}/${to}` })) });
+const lesson = (name: string, about: string, to: string, more: object) => ({ "@type": "LearningResource", name, description: about, url: `${SITE}/${to}`, inLanguage: "en", isAccessibleForFree: true, license: "https://opensource.org/license/mit", author, isPartOf: { "@id": `${SITE}/#site` }, about: { "@type": "Thing", name: "PostgreSQL" }, ...more });
+
 /** the parts that every page shares. root leads back to the front page */
-function shell(o: { title: string; about: string; root: string; bar: string; main: string; script: string; attrs?: string; card?: string; path?: string }) {
+function shell(o: { title: string; about: string; root: string; bar: string; main: string; script: string; attrs?: string; card?: string; path?: string; data?: object[] }) {
   const card = SITE && o.card ? `
+<link rel="canonical" href="${SITE}/${o.path ?? ""}">
+<meta property="og:site_name" content="PGPuzzles">
+<meta property="og:type" content="website">
 <meta property="og:title" content="${esc(o.title)}">
 <meta property="og:description" content="${esc(o.about)}">
 <meta property="og:url" content="${SITE}/${o.path ?? ""}">
 <meta property="og:image" content="${SITE}/${o.card}">
-<meta name="twitter:card" content="summary_large_image">` : "";
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": o.data ?? [] }).replaceAll("<", "\\u003c")}</script>` : "";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -80,11 +90,12 @@ function page(z: Loaded, topic: FullTopic) {
   const column = esc(p.column ?? "balance");
   const who = sessions.length > 1 ? `transactions ${sessions.slice(0, -1).join(", ")} and ${sessions.at(-1)}` : `transaction ${sessions[0]}`;
   return shell({
-    title: `${p.title} | PGPuzzles`,
+    title: `${p.title} | Postgres puzzle | PGPuzzles`,
     about: `${p.intro} What will Postgres do?`,
     root: "../../",
     card: `cards/${z.id}.png`,
     path: `${index.puzzles[z.id].slug}/`,
+    data: [website(), lesson(p.title, `${p.intro} What will Postgres do?`, `${index.puzzles[z.id].slug}/`, { learningResourceType: "puzzle", teaches: `${topic.title} in PostgreSQL` }), crumbs([topic.title, `${topic.slug}/`], [p.title, `${index.puzzles[z.id].slug}/`])],
     bar: `<a class="skip" href="#stage">Skip to the puzzle</a>
 <header class="bar">
   <a class="brand" href="../../">${MARK}pgpuzzles</a>
@@ -220,10 +231,11 @@ const levels = `<fieldset class="levels"><legend class="sr">Show level</legend>$
 function home() {
   const first = index.puzzles[index.topics[0].puzzles[0]];
   return shell({
-    title: "PGPuzzles",
+    title: "PGPuzzles: interactive Postgres puzzles on MVCC, snapshots and locking",
     about: "Animated puzzles about how Postgres behaves. You step through a real run, predict what happens next, and see why Postgres does what it does.",
     root: "./",
     card: "cards/home.png",
+    data: [website()],
     bar: `<header class="bar"><span class="brand">${MARK}pgpuzzles</span></header>`,
     main: `<main class="home">
   <section class="intro">
@@ -246,11 +258,12 @@ function home() {
 function topicPage(t: FullTopic) {
   const next = index.topics[index.topics.indexOf(t) + 1];
   return shell({
-    title: `${t.title} | PGPuzzles`,
+    title: `${t.title} in Postgres | PGPuzzles`,
     about: t.about,
     root: "../",
     card: "cards/home.png",
     path: `${t.slug}/`,
+    data: [website(), lesson(`${t.title} in Postgres`, t.about, `${t.slug}/`, { hasPart: t.puzzles.map((id) => ({ "@type": "LearningResource", name: index.puzzles[id].title, url: `${SITE}/${index.puzzles[id].slug}/` })) }), crumbs([t.title, `${t.slug}/`])],
     attrs: ` data-topic="${t.id}"`,
     bar: `<header class="bar"><a class="brand" href="../">${MARK}pgpuzzles</a><nav class="crumb" aria-label="Topics">${index.topics.map((x) => (x === t ? `<span aria-current="page">${esc(x.title)}</span>` : `<a href="../${x.slug}/">${esc(x.title)}</a>`)).join(" ")}</nav></header>`,
     main: `<main class="home">
@@ -291,6 +304,43 @@ function notFound() {
   });
 }
 
+/** One puzzle as plain text, with its answer, for programs that don't run the page */
+function plain(z: Loaded) {
+  const { p } = z;
+  const e = index.puzzles[z.id];
+  const steps = (frames: { text: string }[]) => frames.map((x, i) => `${i + 1}. ${x.text}`).join("\n");
+  const right = p.options.findIndex((o: any) => o.correct);
+  return `### ${p.title}
+
+Address: ${SITE}/${e.slug}/
+Level: ${p.level}
+Recorded on: Postgres ${z.engine.version}
+
+${p.intro}
+
+${p.facts.map((x: string) => `- ${x}`).join("\n")}
+
+What happens:
+
+${steps(z.scene)}
+
+Question: ${p.question}
+
+${p.options.map((o: any, i: number) => `${KEYS[i]}. ${o.text}`).join("\n")}
+
+Answer: ${KEYS[right]}. ${p.options[right].rule} ${p.options[right].here}
+
+What Postgres did:
+
+${steps(z.real)}
+
+${p.options.map((o: any, i: number) => (o.correct ? "" : `${KEYS[i]} is wrong.\n- Why it seems right: ${o.belief}\n- What’s correct about it: ${o.true_part}\n- Where it differs from Postgres: ${o.fails}\n\n`)).join("")}Remember: ${p.takeaway}
+
+${p.proof.docs.map((d: any) => `Source: ${d.section}, ${d.url}`).join("\n")}
+`;
+}
+const texts: Record<string, string> = {};
+
 let version = "";
 for (const topic of index.topics)
   await Promise.all(
@@ -304,6 +354,7 @@ for (const topic of index.topics)
       const out = path.join(DIST, index.puzzles[id].slug);
       await mkdir(path.join(out, "proof"), { recursive: true });
       await Bun.write(path.join(out, "index.html"), page(z, topic));
+      if (SITE) texts[id] = plain(z);
       const data = {
         id,
         version: z.engine.version,
@@ -333,6 +384,38 @@ await bundle("pages.ts", { __INDEX__: JSON.stringify(small) }, path.join(DIST, "
 for (const t of index.topics) await Bun.write(path.join(DIST, t.slug, "index.html"), topicPage(t));
 await Bun.write(path.join(DIST, "index.html"), home());
 await Bun.write(path.join(DIST, "404.html"), notFound());
+
+if (SITE) {
+  const pages = ["", ...index.topics.flatMap((t) => [`${t.slug}/`, ...t.puzzles.map((id) => `${index.puzzles[id].slug}/`)])];
+  await Bun.write(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((x) => `<url><loc>${esc(`${SITE}/${x}`)}</loc></url>`).join("\n")}\n</urlset>\n`);
+  // crawlers only read this at the root of a domain
+  await Bun.write(path.join(DIST, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  const head = `# PGPuzzles
+
+> Free, interactive puzzles about how Postgres works inside, made by Grecil Unadkat (https://grecil.in). Each puzzle plays a run recorded on a real Postgres, asks what happens next, and then explains every answer. This is an unofficial project, and it isn't affiliated with the PostgreSQL project.
+`;
+  await Bun.write(path.join(DIST, "llms.txt"), `${head}
+- [All puzzles with their answers](${SITE}/llms-full.txt): the text of every puzzle in one file
+${SOURCE ? `- [Source code](${SOURCE}): under the MIT licence\n` : ""}${index.topics.map((t) => `
+## ${t.title}
+
+${t.about}
+
+${t.puzzles.map((id) => `- [${index.puzzles[id].title}](${SITE}/${index.puzzles[id].slug}/): ${index.puzzles[id].level}`).join("\n")}
+`).join("")}`);
+  await Bun.write(path.join(DIST, "llms-full.txt"), `${head}
+This file holds the text of every puzzle, including the answers. If someone wants to solve a puzzle, send them to its address first.
+${index.topics.map((t) => `
+## ${t.title}
+
+${t.about}
+
+Address: ${SITE}/${t.slug}/
+
+${t.skills.filter((s) => s.id !== "case").map((s) => `${s.name}: ${s.how}`).join("\n\n")}
+
+${t.puzzles.map((id) => texts[id]).join("\n")}`).join("")}`);
+}
 
 /** Background art, used as masks so the colour stays in the stylesheet */
 const svg = (w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`;

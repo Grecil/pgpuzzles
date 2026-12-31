@@ -22,7 +22,7 @@ bun run cards     # redraws the share pictures whose words changed (needs Edge o
 
 Three settings are optional when you build:
 
-- `SITE_URL`: where the site will live, such as `https://example.org/puzzles`. It turns on the share pictures, which need a full address, and tells `404.html` where the site starts.
+- `SITE_URL`: where the site will live, such as `https://example.org/puzzles`. It turns on the share pictures, which need a full address, and tells `404.html` where the site starts. It also adds what search engines and AI agents read: canonical links, structured data, `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt`. The last one holds every puzzle with its answer.
 - `SOURCE_URL`: the public repository. It adds a link to the source code in the footer, and links for reporting a mistake that lead to its issues.
 - `REPORT_URL`: another place where readers can report a mistake.
 
