@@ -7,7 +7,7 @@ kind: predict
 level: warm-up
 teaches: A rollback takes almost no time, because no rows are changed back
 needs: [old-version, crash-before-commit]
-checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again. the timing was measured another way and recorded again after this check
 intro: The bank has grown to a million accounts. T1 adds 1 to every one of them, which takes a while. Then someone notices that it was the wrong table.
 facts:
   - An update writes a new version of each row and leaves the old one in place.

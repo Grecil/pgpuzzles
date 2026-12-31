@@ -7,7 +7,7 @@ kind: predict
 level: tricky
 teaches: One statement sees one moment, however long it takes
 needs: [whole-database]
-checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again. the script was corrected and recorded again after this check
 intro: T2 adds up all the money in the bank with one slow query. It has read Asha and hasn’t got to Ben yet. Right then, T1 moves 40 from Asha to Ben.
 facts:
   - Both transactions use Read Committed, the default.
