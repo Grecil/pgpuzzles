@@ -63,7 +63,7 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
     rounded: "{rounded.none}"
-  cell:
+  table:
     backgroundColor: "{colors.well}"
     textColor: "{colors.text}"
     rounded: "{rounded.none}"
@@ -95,19 +95,19 @@ The code tokens live in [site/style.css](site/style.css). Change them and this f
 
 The site is dark only. Never add a light theme.
 
-- One ink-blue ramp makes the page: `background` is the lightest layer, `surface` is the stage, and `well` holds the cells and controls. Never use plain black, because it looked flat.
+- One ink-blue ramp makes the page: `background` is the lightest layer, `surface` is the stage, and `well` holds the accounts table and controls. Never use plain black, because it looked flat.
 - `session-one` (blue) is always T1, `session-two` (orange) is always T2 and `session-three` (green) is always T3. A fourth needs a new hue, chosen and added here first.
 - The reticle, checks and waits take the colour of the session that causes them. "Why this doesn't happen" is always orange.
 - `gold` belongs to this puzzle's gold status. Don't use it as a general accent.
 - White fill marks the one main action, the chosen answer and the takeaway.
-- `border` is for quiet dividers. `border-strong` is for anything the reader can press, and for cells.
+- `border` is for quiet dividers. `border-strong` is for anything the reader can press, and for the edge of the accounts table.
 - Text must reach a contrast of 4.5:1 on the layer it sits on. The lowest measured is 5.1:1.
 - Never let color carry meaning alone. Pair it with a shape, a line style or a word.
 
 ## Typography
 
-- **Tektur** sets the logo, page title, section headings, row names and the A–D keys. Its cut corners echo the reticle. Never set sentences in it.
-- **Martian Mono** sets everything else, including buttons and the big numbers. Use its narrower widths (80 to 90%) for SQL and small text so lines fit.
+- **Tektur** sets the logo, page title, section headings and the A–D keys. Its cut corners echo the reticle. Never set sentences in it.
+- **Martian Mono** sets everything else, including buttons and the tables. Use its narrower widths (80 to 90%) for SQL and small text so lines fit.
 - Explanations never go below 15px and details never below 12px.
 - Balances and counters use tabular figures.
 - Keep running text under about 70 characters a line.
@@ -115,8 +115,8 @@ The site is dark only. Never add a light theme.
 ## Layout
 
 - Content is at most 1320px wide, with 24px side margins, or 16px at 860px and below.
-- On a wide screen, the log is on the left and the row versions are on the right. The stage and its controls fit in one 1440 by 900 screen.
-- At 860px and below, everything stacks and the row versions come first. The sentence and controls stick to the bottom of the screen, except on screens shorter than 560px.
+- On a wide screen, the SQL statements and committed values are on the left. The accounts table and anything outside it are on the right. Aim to fit the stage and its controls in one 1440 by 900 screen. If the statements run longer, the table stays in view beside them.
+- At 860px and below, everything stacks and the accounts table comes first. The sentence and controls stick to the bottom of the screen, except on screens shorter than 560px.
 - The page must work at 320px wide with no sideways scrolling.
 
 ## Elevation & Depth
@@ -139,7 +139,7 @@ The background carries two patterns, built in [site/build.ts](site/build.ts):
 ## Motion
 
 - Motion only shows what changed in this step. One thing leads: the reticle.
-- The reticle moves in 280ms, new log rows arrive in 240ms, and a break is crossed out in 260ms. All use `cubic-bezier(0.2, 0.8, 0.2, 1)`.
+- The reticle moves in 280ms, new log rows arrive in 240ms, and table rows slide down in 280ms to make room for a new version. All use `cubic-bezier(0.2, 0.8, 0.2, 1)`.
 - Animate only position, scale, opacity and color.
 - Playing takes 3 seconds a step, with 0.5× and 2× speeds.
 - With reduced motion on, nothing animates and each step appears at once.
@@ -160,11 +160,11 @@ The background carries two patterns, built in [site/build.ts](site/build.ts):
 
 ## Components
 
-- **Stage** (`#stage`): the log, row versions, sentence and controls. Its drawing code is in [site/client.ts](site/client.ts).
-- **Prediction**: a diagonal hatch behind the stage and a line that says it's the reader's prediction, not a real run. The last step crosses out the cell and explains what Postgres does instead.
+- **Stage** (`#stage`): the SQL statements, accounts table, committed values, sentence and controls. Every section has a heading and one plain sentence that says what it shows. Its drawing code is in [site/client.ts](site/client.ts).
+- **Prediction**: a diagonal hatch behind the stage and a line that says it's the reader's prediction, not a real run. The last step outlines the row, crosses out its value and explains what Postgres does instead.
 - **Tabs**: only "Your prediction" and "What Postgres did", and only after a wrong answer.
-- **Strips**: small boxes under the rows for what isn't on the page, such as a snapshot, the running list or the commit log. Each entry is a chip with a number and a word.
-- **Cells** get smaller when a row has more than two versions or there are more than three rows. At most four versions show, with a count of the older ones.
+- **Outside the table**: small boxes for what isn't stored in the table, such as a snapshot, the running list or the commit log. Each entry is a chip with a number and a word.
+- **Accounts table**: a real table with one line for each stored version, and the columns name, balance, xmin, xmax and status. Never draw versions as separate boxes. It was tried, and they didn't look like rows. Lines get shorter when there are more than six. At most four versions of a row show, with a count of the older ones.
 - **What's next**: one white button that leads on. At most one quieter button beside it offers another way.
 - **Home and topic pages**: the puzzles are a numbered list, like tuples on a page. Each shows its level and, once answered, "solved", "guessed right" or "missed".
 - **Options**: four boxes with lettered keys, then "I can explain it" or "I'm guessing".
@@ -177,4 +177,5 @@ The background carries two patterns, built in [site/build.ts](site/build.ts):
 - Don't let readers play ideas they didn't pick. It was tried and was confusing.
 - Don't run a pattern behind text at full strength. It was tried and was noisy.
 - Don't use rounded cards, soft shadows or gradient washes. They make the page look generic.
+- Don't repeat how the site is made on every page, such as credits, the Postgres version or a note about tracking. The licences page and the README hold the credits.
 - Don't use all-caps labels, small labels above headings, or arrows after button text.

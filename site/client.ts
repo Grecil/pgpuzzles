@@ -34,7 +34,7 @@ const stage = $("#stage");
 const question = $("#question");
 const answer = $("#answer");
 const table = $(".table");
-const cells = $(".cells");
+const heap = $(".heap"); // missing when the puzzle has no table
 const reticle = $(".reticle");
 const step = $<HTMLButtonElement>("[data-act=step]");
 const back = $<HTMLButtonElement>("[data-act=back]");
@@ -126,60 +126,78 @@ function drawLog(f: Frame, asking: boolean) {
 
 const WORDS: Record<Version["state"], string> = { committed: "committed", uncommitted: "not committed", replaced: "replaced", deleted: "deleted", "rolled back": "rolled back" };
 
-/** one column per row, with room for as many versions as this view ever shows. The scene never gives away what comes later */
+/** the rows in the order they first appear. A row that comes later is never announced */
+let names: string[] = [];
+/** the lines that a frame needs: one for each version, and one that counts the versions too old to draw */
+const lines = (f: Frame) => names.reduce((n, name) => n + Math.min(MOST + 1, f.versions[name]?.length ?? 0), 0);
 function layOut() {
-  const names = [...new Set(view.frames.flatMap((f) => Object.keys(f.versions)))];
-  const room = (n: string) => Math.min(MOST, Math.max(...view.frames.map((f) => f.versions[n]?.length ?? 0)));
-  const most = Math.max(...names.map(room));
-  cells.style.setProperty("--n", String(names.length));
-  cells.classList.toggle("dense", most > 2 || names.length > 2);
-  cells.replaceChildren(
-    ...names.map((name) => {
-      const col = el("div", "col");
-      const head = el("h2", "", name);
-      head.append(el("span", "older"));
-      col.append(head);
-      for (let i = 0; i < room(name); i++) {
-        const c = ($("#cell") as unknown as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLElement;
-        c.dataset.slot = `${name}.${i}`;
-        col.append(c);
-      }
-      return col;
-    }),
-  );
+  names = [...new Set(view.frames.flatMap((f) => Object.keys(f.versions)))];
+  if (!heap) return;
+  // room for the longest moment of this view, so the page doesn't jump while it plays
+  const most = Math.max(...view.frames.map(lines));
+  heap.style.setProperty("--lines", String(most));
+  heap.classList.toggle("dense", most > 6);
+  $("tbody", heap).replaceChildren();
 }
 
-function drawCells(f: Frame) {
-  const secret = view.key === "scene";
-  for (const c of $$(".cell", cells)) {
-    const [name, slot] = c.dataset.slot!.split(".");
+const LOCK = '<svg class="lock" viewBox="0 0 16 16" role="img" aria-label="locked"><path d="M5 7V5a3 3 0 0 1 6 0v2M3 7h10v7H3z"/></svg>';
+
+function drawTable(f: Frame) {
+  if (!heap) return;
+  const neutral = view.key === "scene" && stage.dataset.hideState != null;
+  const body = $("tbody", heap);
+  const before = new Map($$("tr[data-cell]", body).map((tr) => [tr.dataset.cell!, tr.offsetTop]));
+  const rows = names.flatMap((name) => {
     const all = f.versions[name] ?? [];
     const skip = Math.max(0, all.length - MOST);
-    const n = skip + Number(slot) + 1;
-    const v = all[n - 1];
-    const key = `${name}.${n}`;
-    c.dataset.cell = v ? key : "";
-    const neutral = secret && stage.dataset.hideState != null;
-    c.className = `cell ${!v ? "empty" : neutral ? "committed" : v.state.replace(" ", "-")} ${v?.by && !neutral ? `by-${v.by.toLowerCase()}` : ""}`;
-    c.classList.toggle("looked", f.look?.at === key);
-    c.classList.toggle("locked", !!v && (f.wait?.at === key || !!v.lock));
-    c.classList.toggle("has-gold", !!v?.gold);
-    c.classList.toggle("broken", !!f.broken?.includes(key));
-    $(".lock", c).setAttribute("class", `lock ${v?.lock?.toLowerCase() ?? ""}`);
-    $(".state", c).textContent = v && !neutral ? WORDS[v.state] : "";
-    $(".num", c).textContent = v?.value ?? "";
-    $(".xmin", c).textContent = v ? String(v.xmin) : "";
-    $(".xmax", c).textContent = v ? (v.xmax ? String(v.xmax) : "none") : "";
-    if (Number(slot) === 0) $(".older", c.parentElement!).textContent = skip ? `${skip} older` : "";
-  }
-  drawStrips(f.strips, f.broken ?? []);
+    const out = all.slice(skip).map((v, i) => {
+      const key = `${name}.${skip + i + 1}`;
+      const tr = el("tr", neutral ? "committed" : `${v.state.replace(" ", "-")} ${v.by ? `by-${v.by.toLowerCase()}` : ""}`);
+      tr.dataset.cell = key;
+      tr.classList.toggle("first", i === 0 && !skip);
+      tr.classList.toggle("looked", f.look?.at === key);
+      tr.classList.toggle("broken", !!f.broken?.includes(key));
+      const status = el("td", "state");
+      status.append(el("span", "", neutral ? "" : WORDS[v.state]));
+      if (f.wait?.at === key || v.lock) {
+        status.insertAdjacentHTML("beforeend", LOCK);
+        if (v.lock) status.lastElementChild!.classList.add(v.lock.toLowerCase());
+      }
+      tr.append(el("td", "", name), el("td", "num", v.value));
+      if (stage.dataset.gold != null) tr.append(el("td", v.gold ? "gold" : "", v.gold ? "yes" : "no"));
+      tr.append(el("td", "xmin", String(v.xmin)), el("td", "xmax", v.xmax ? String(v.xmax) : "none"), status);
+      return tr;
+    });
+    if (skip) {
+      const td = Object.assign(document.createElement("td"), { colSpan: 6, textContent: `${skip} older ${skip === 1 ? "version" : "versions"} of ${name}’s row` });
+      const tr = el("tr", "older first");
+      tr.append(td);
+      out.unshift(tr);
+    }
+    return out;
+  });
+  body.replaceChildren(...rows);
+  return () => {
+    // rows below a new version slide down to make room for it
+    if (!before.size || calm()) return;
+    for (const tr of rows) {
+      if (!tr.dataset.cell) continue;
+      const was = before.get(tr.dataset.cell);
+      const by = (was ?? 0) - tr.offsetTop;
+      if (was == null) tr.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: "ease-out" });
+      else if (by) tr.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: 280, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+    }
+  };
+}
+
+function drawCommitted(f: Frame) {
   const now = $(".now");
   if (!now) return;
   $("tbody", now).replaceChildren(
     ...f.committed.map((r) => {
       const tr = el("tr");
-      tr.append(el("td", "", r.name), el("td", "", r.balance));
-      if (now.dataset.gold != null) tr.append(el("td", r.gold ? "yes" : "", r.gold ? "gold" : "no gold"));
+      tr.append(el("td", "", r.name), el("td", "num", r.balance));
+      if (stage.dataset.gold != null) tr.append(el("td", r.gold ? "gold" : "", r.gold ? "yes" : "no"));
       return tr;
     }),
   );
@@ -187,7 +205,7 @@ function drawCells(f: Frame) {
 
 function drawStrips(strips: Strip[], broken: string[]) {
   const box = $(".strips");
-  box.hidden = !strips.length;
+  $(".outside").hidden = !strips.length;
   box.replaceChildren(
     ...strips.map((s) => {
       const div = el("div", "strip");
@@ -219,7 +237,7 @@ function drawReticle(f: Frame) {
   if (!target) return;
   reticle.classList.add("on");
   if (f.look) reticle.classList.add(f.look.pass ? "pass" : "fail");
-  reticle.classList.toggle("small", !target.matches(".cell"));
+  reticle.classList.toggle("small", !target.matches("tr"));
   const a = target.getBoundingClientRect();
   const b = table.getBoundingClientRect();
   reticle.style.width = `${a.width}px`;
@@ -228,9 +246,9 @@ function drawReticle(f: Frame) {
   const comparison = f.look && /^\S+ (>=|>|=) \d+$/.test(f.look.test);
   const label = $(".test");
   label.textContent = f.look ? (comparison ? `${f.look.test} ${f.look.pass}` : `${f.look.test}: ${f.look.pass ? "yes" : "no"}`.replace("?:", "?")) : "waiting";
-  // near the lower right corner of a cell, or under the left end of a chip, but never past the edge of the table
+  // near the lower right corner of a row, or under the left end of a chip, but never past the edge of the table
   const wide = label.offsetWidth;
-  const x = target.matches(".cell") ? a.right - 14 - wide : a.left + 4;
+  const x = target.matches("tr") ? a.right - 14 - wide : a.left + 4;
   label.style.left = `${Math.max(b.left + 6, Math.min(x, b.right - 6 - wide)) - a.left}px`;
 }
 
@@ -245,13 +263,16 @@ function draw() {
   stage.classList.toggle("is-down", !!f.down);
   drawLog(f, inScene && last && !picked);
   stage.classList.toggle("log-broken", !!f.broken?.includes("log"));
-  drawCells(f);
+  const slide = drawTable(f);
+  drawStrips(f.strips, f.broken ?? []);
+  drawCommitted(f);
   drawReticle(f);
+  slide?.();
   $(".say .text").textContent = f.text;
   const rule = $(".say .rule");
   rule.hidden = !f.rule;
   rule.replaceChildren(...(f.rule ? [el("b", "", "Why this doesn’t happen: "), document.createTextNode(f.rule)] : []));
-  $(".source").textContent = guess ? "This is your prediction, not a real run. It shows the step where Postgres does something else." : `Real run, recorded on Postgres ${PUZZLE.version}`;
+  $(".source").hidden = !guess;
 
   const dots = $(".dots");
   if (dots.childElementCount !== view.frames.length)
@@ -309,8 +330,8 @@ function open(next: View) {
   $(".rows").replaceChildren();
   const said = view.key === "scene" ? PUZZLE.legend.scene : PUZZLE.legend.after;
   const legend = $(".legend");
-  legend.hidden = !said;
-  legend.replaceChildren(...said.split(/\b(xmin|xmax)\b/).map((w) => (w === "xmin" || w === "xmax" ? el("b", "", w) : document.createTextNode(w))));
+  if (legend) legend.hidden = !said;
+  legend?.replaceChildren(...said.split(/\b(xmin|xmax)\b/).map((w) => (w === "xmin" || w === "xmax" ? el("b", "", w) : document.createTextNode(w))));
   layOut();
   draw();
 }

@@ -22,13 +22,6 @@ await mkdir(path.join(DIST, "assets"), { recursive: true });
 
 const MARK = `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6"/><path class="fill" d="M12 7.5 16.5 12 12 16.5 7.5 12Z"/></svg>`;
 
-const CELL = `<template id="cell"><div class="cell">
-  <div class="cell-top"><span class="state"></span><svg class="lock" viewBox="0 0 16 16" aria-label="locked"><path d="M5 7V5a3 3 0 0 1 6 0v2M3 7h10v7H3z"/></svg><span class="gold"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1 2 4.8 5.2.4-4 3.4 1.3 5L8 11.9l-4.5 2.7 1.3-5-4-3.4L6 5.8z"/></svg>gold</span></div>
-  <span class="num"></span>
-  <div class="xids"><span class="made">xmin <b class="xmin"></b></span><span class="ended">xmax <b class="xmax"></b></span></div>
-  <svg class="cross" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true"><path d="M0 0 100 100M100 0 0 100"/></svg>
-</div></template>`;
-
 const bars = (level: string) => `<span class="level" data-level="${LEVELS.indexOf(level) + 1}"><i></i><i></i><i></i>${esc(level)}</span>`;
 
 /** the parts that every page shares. root leads back to the front page */
@@ -58,9 +51,7 @@ ${o.bar}
 ${o.main}
 <footer>
   <p>PGPuzzles is a free, unofficial project. It isn’t affiliated with the PostgreSQL project.</p>
-  <p>Puzzles are drafted with AI. Every answer is run on a real Postgres and checked against the docs.</p>
-  <p>Your answers stay in this browser. There are no accounts and no tracking.</p>
-  <p>Recorded with an adapted <a href="https://github.com/harshpreet931/select-from-everything/tree/main/tools/pgtrace">pgtrace</a> by Harshpreet Singh and contributors (<a href="${o.root}assets/licenses.txt">licences</a>).</p>
+  <p><a href="${o.root}assets/licenses.txt">Licences</a></p>
 </footer>
 ${o.script}
 </body>
@@ -72,8 +63,10 @@ function page(z: Loaded, topic: FullTopic) {
   const { p } = z;
   const sessions = [...new Set([...z.scene, ...z.real, ...z.replays.flatMap((r) => r ?? [])].flatMap((f) => f.log.map((l) => l.session)))].filter((s) => s !== "system").sort();
   const gold = [...z.real, ...z.replays.flat()].some((f) => f && Object.values(f.versions).flat().some((v) => v.gold));
-  const flags = [p.hide?.includes("xmin") && "data-hide-xmin", p.hide?.includes("xmax") && "data-hide-xmax", p.hide_state && "data-hide-state", p.cells === false && "data-no-cells"].filter(Boolean).join(" ");
+  const flags = [p.hide?.includes("xmin") && "data-hide-xmin", p.hide?.includes("xmax") && "data-hide-xmax", p.hide_state && "data-hide-state", gold && "data-gold"].filter(Boolean).join(" ");
   const nth = topic.puzzles.indexOf(z.id) + 1;
+  const column = esc(p.column ?? "balance");
+  const who = sessions.length > 1 ? `transactions ${sessions.slice(0, -1).join(", ")} and ${sessions.at(-1)}` : `transaction ${sessions[0]}`;
   return shell({
     title: `${p.title} | PGPuzzles`,
     about: `${p.intro} What will Postgres do?`,
@@ -99,17 +92,34 @@ function page(z: Loaded, topic: FullTopic) {
   <section id="stage" class="stage" aria-label="The scene" tabindex="-1" ${flags}>
     <div class="views" role="group" aria-label="What to play" hidden></div>
     <div class="board">
-      <div class="log">
+      <section class="log" aria-labelledby="ran">
+        <h2 id="ran">SQL statements</h2>
+        <p class="hint">What ${who} ran, with the newest statement at the bottom.</p>
         <div class="log-head">${sessions.map((k) => `<span class="who ${k.toLowerCase()}" data-who="${k}"><i class="node"></i><b>${k}</b>${p.sessions?.[k] ? ` ${esc(p.sessions[k])}` : ""}</span>`).join("")}</div>
         <ol class="rows" aria-label="Statements so far"></ol>
-        ${p.committed === false ? "" : `<div class="now"${gold ? " data-gold" : ""}><span class="cap">Committed</span><table><thead class="sr"><tr><th>name</th><th>${p.column ?? "balance"}</th>${gold ? "<th>gold</th>" : ""}</tr></thead><tbody></tbody></table></div>`}
-      </div>
+        ${p.committed === false ? "" : `<section class="now" aria-labelledby="now">
+          <h2 id="now">Committed values</h2>
+          <p class="hint">What a new query would return.</p>
+          <table><thead><tr><th>name</th><th class="num">${column}</th>${gold ? "<th>gold</th>" : ""}</tr></thead><tbody></tbody></table>
+        </section>`}
+      </section>
       <div class="table">
-        <div class="cells"></div>
-        <div class="strips" hidden></div>
+        ${p.cells === false ? "" : `<section class="stored" aria-labelledby="stored">
+          <h2 id="stored">The accounts table</h2>
+          <p class="hint">The rows that Postgres has stored right now, including changes that aren’t committed yet.</p>
+          <div class="heap"><table>
+            <thead><tr><th>name</th><th class="num">${column}</th>${gold ? "<th>gold</th>" : ""}<th class="xmin">xmin</th><th class="xmax">xmax</th><th class="state">status</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <p class="legend"></p>
+        </section>`}
+        <section class="outside" aria-labelledby="outside" hidden>
+          <h2 id="outside">Outside the table</h2>
+          <p class="hint">What else Postgres keeps track of.</p>
+          <div class="strips"></div>
+        </section>
         <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="test"></span></div>
       </div>
-      <p class="legend"></p>
     </div>
     <div class="dock">
       <div class="say" aria-live="polite" aria-atomic="true"><p class="text"></p><p class="rule" hidden></p></div>
@@ -123,7 +133,7 @@ function page(z: Loaded, topic: FullTopic) {
         <label class="speed"><span>Speed</span> <select aria-label="Speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
       </div>
     </div>
-    <p class="source"></p>
+    <p class="source" hidden>This is your prediction, not a real run. It shows the step where Postgres does something else.</p>
   </section>
 
   <section id="question" class="question" aria-labelledby="q" tabindex="-1" hidden>
@@ -143,7 +153,7 @@ function page(z: Loaded, topic: FullTopic) {
   <section id="answer" class="answer" tabindex="-1" hidden></section>
   <noscript><p class="noscript">This puzzle needs JavaScript to play. The <a href="proof/script.sql">script</a> and its <a href="proof/output.txt">real output</a> work without it, but they give away the answer.</p></noscript>
 </main>`,
-    script: `${CELL}\n<script type="module" src="./puzzle.js"></script>`,
+    script: '<script type="module" src="./puzzle.js"></script>',
   });
 }
 
@@ -211,7 +221,7 @@ function home() {
       <div><p class="lede">These puzzles help you understand how Postgres works inside. You step through a real run and predict what Postgres does next. Then you see what it did and why.</p>
       <p class="go"><a class="button primary" data-act="start" href="./${first.slug}/">Start with the first puzzle</a><button type="button" data-act="surprise">Open a random puzzle</button></p>
       <p class="up-next">Next up: ${esc(first.title)}</p></div>
-      <ul class="facts"><li>The puzzles are grouped by topic, and you can open any of them right away. If a topic is new to you, it helps to go through it in order.</li><li>It’s fine to be wrong. You can then play your own prediction and see the step where Postgres does something else.</li><li>You don’t need to install anything. Every run was recorded on a real Postgres ${esc(version)}.</li></ul>
+      <ul class="facts"><li>The puzzles are grouped by topic, and you can open any of them right away. If a topic is new to you, it helps to go through it in order.</li><li>It’s fine to be wrong. You can then play your own prediction and see the step where Postgres does something else.</li><li>You don’t need to install anything. Every run was recorded on a real Postgres ${esc(version)}.</li><li>You don’t need an account either. Your answers are saved only in this browser.</li></ul>
     </div>
   </section>
   ${levels}
