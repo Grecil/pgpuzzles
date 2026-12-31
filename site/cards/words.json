@@ -4,6 +4,11 @@
   "text": "Step through a real run, predict what Postgres does next, and see why.",
   "foot": "free, no account"
  },
+ "topic-row-versions": {
+  "title": "Row versions",
+  "text": "When you change a row, Postgres keeps the old version for a while.",
+  "foot": "Postgres puzzles"
+ },
  "one-update": {
   "title": "Storage after an UPDATE",
   "text": "T1 takes 20 from Asha and commits. How many versions of her row are stored in the table right after that?",
@@ -89,6 +94,11 @@
   "text": "The server starts again. Whose changes are still there?",
   "foot": "Row versions  brutal"
  },
+ "topic-snapshots": {
+  "title": "Snapshots",
+  "text": "Two people can read the same table and get different answers, and both can be right.",
+  "foot": "Postgres puzzles"
+ },
  "first-query": {
   "title": "Snapshot timing in Repeatable Read",
   "text": "T2 now reads Asha’s balance for the first time. What does it get?",
@@ -163,6 +173,11 @@
   "title": "Case: identify the isolation level",
   "text": "Which isolation level does the script’s transaction use?",
   "foot": "Snapshots  tricky"
+ },
+ "topic-same-row": {
+  "title": "Concurrent updates",
+  "text": "Sometimes two transactions want to change the same row at the same time.",
+  "foot": "Postgres puzzles"
  },
  "two-withdrawals": {
   "title": "UPDATE with a relative value",

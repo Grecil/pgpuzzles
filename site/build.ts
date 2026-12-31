@@ -2,6 +2,7 @@
 // (Railway) and in a sub-folder (GitHub Pages).
 import { cp, mkdir, rm } from "node:fs/promises";
 import path from "node:path";
+import type { Card } from "./cards";
 import { loadPuzzle, type Loaded } from "./puzzle";
 import { loadIndex, type FullTopic } from "./topics";
 
@@ -39,6 +40,10 @@ const footer = (root: string) => {
 </footer>`;
 };
 
+/** the words on a share picture, for people who can't see it */
+const cards: Record<string, Card> = await Bun.file(path.join(import.meta.dir, "cards/words.json")).json();
+const alt = (name: string) => `${cards[name].title}${cards[name].title.endsWith("?") ? "" : "."} ${cards[name].text}`;
+
 /** What a page is, in the words that search engines read (schema.org) */
 const author = { "@type": "Person", name: "Grecil Unadkat", url: "https://grecil.in", sameAs: Object.values(SOCIAL) };
 const website = () => ({ "@type": "WebSite", "@id": `${SITE}/#site`, name: "PGPuzzles", url: `${SITE}/`, inLanguage: "en", author });
@@ -54,8 +59,19 @@ function shell(o: { title: string; about: string; root: string; bar: string; mai
 <meta property="og:title" content="${esc(o.title)}">
 <meta property="og:description" content="${esc(o.about)}">
 <meta property="og:url" content="${SITE}/${o.path ?? ""}">
-<meta property="og:image" content="${SITE}/${o.card}">
+<meta property="og:locale" content="en">
+<meta property="og:image" content="${SITE}/cards/${o.card}.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(alt(o.card))}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@grecil_">
+<meta name="twitter:creator" content="@grecil_">
+<meta name="twitter:title" content="${esc(o.title)}">
+<meta name="twitter:description" content="${esc(o.about)}">
+<meta name="twitter:image" content="${SITE}/cards/${o.card}.png">
+<meta name="twitter:image:alt" content="${esc(alt(o.card))}">
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": o.data ?? [] }).replaceAll("<", "\\u003c")}</script>` : "";
   return `<!doctype html>
 <html lang="en">
@@ -93,7 +109,7 @@ function page(z: Loaded, topic: FullTopic) {
     title: `${p.title} | Postgres puzzle | PGPuzzles`,
     about: `${p.intro} What will Postgres do?`,
     root: "../../",
-    card: `cards/${z.id}.png`,
+    card: z.id,
     path: `${index.puzzles[z.id].slug}/`,
     data: [website(), lesson(p.title, `${p.intro} What will Postgres do?`, `${index.puzzles[z.id].slug}/`, { learningResourceType: "puzzle", teaches: `${topic.title} in PostgreSQL` }), crumbs([topic.title, `${topic.slug}/`], [p.title, `${index.puzzles[z.id].slug}/`])],
     bar: `<a class="skip" href="#stage">Skip to the puzzle</a>
@@ -234,7 +250,7 @@ function home() {
     title: "PGPuzzles: interactive Postgres puzzles on MVCC, snapshots and locking",
     about: "Animated puzzles about how Postgres behaves. You step through a real run, predict what happens next, and see why Postgres does what it does.",
     root: "./",
-    card: "cards/home.png",
+    card: "home",
     data: [website()],
     bar: `<header class="bar"><span class="brand">${MARK}pgpuzzles</span></header>`,
     main: `<main class="home">
@@ -261,7 +277,7 @@ function topicPage(t: FullTopic) {
     title: `${t.title} in Postgres | PGPuzzles`,
     about: t.about,
     root: "../",
-    card: "cards/home.png",
+    card: `topic-${t.id}`,
     path: `${t.slug}/`,
     data: [website(), lesson(`${t.title} in Postgres`, t.about, `${t.slug}/`, { hasPart: t.puzzles.map((id) => ({ "@type": "LearningResource", name: index.puzzles[id].title, url: `${SITE}/${index.puzzles[id].slug}/` })) }), crumbs([t.title, `${t.slug}/`])],
     attrs: ` data-topic="${t.id}"`,
