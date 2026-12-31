@@ -23,7 +23,13 @@ bun run cards     # redraws the share pictures whose words changed (needs Edge o
 Two settings are optional when you build:
 
 - `SITE_URL`: where the site will live, such as `https://example.org/puzzles`. It turns on the share pictures, which need a full address, and tells `404.html` where the site starts.
-- `REPORT_URL`: where readers can report a mistake. It adds a "This looks wrong" link to every answer.
+- `REPORT_URL`: where readers can report a mistake. It adds a "Report a mistake" link to every answer.
+
+## Publish it
+
+[.github/workflows/pages.yml](.github/workflows/pages.yml) tests, builds and publishes the site on GitHub Pages after every push to `main`. It needs one setting: under Settings → Pages, choose "GitHub Actions" as the source.
+
+To use your own domain, enter it on the same settings page and point its DNS record at GitHub. The workflow reads the address from there and sets `SITE_URL` itself. Run the workflow again after you change the domain or turn on HTTPS.
 
 ## How a puzzle is made
 
