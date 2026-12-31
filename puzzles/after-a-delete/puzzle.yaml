@@ -1,0 +1,59 @@
+id: after-a-delete
+slug: ben-closes-his-account
+title: Ben closes his account
+topic: row-versions
+skill: versions
+kind: predict
+level: warm-up
+teaches: A delete only fills in xmax. The version stays on the page
+needs: [old-version]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: Ben closes his account. T1 deletes his row and commits.
+facts:
+  - xmin is the transaction that created a version.
+  - xmax is the transaction that replaced, deleted or locked it.
+  - T1’s number is {T1}.
+scene:
+  - {at: 0, text: "Asha and Ben have one version each. Neither has an xmax."}
+  - {at: 1, do: [1], text: "T1 begins. Next, it deletes Ben’s row and commits."}
+question: T1 deletes Ben’s row and commits. What is left of it on the page?
+key: A
+options:
+  - correct: true
+    text: The same version, still with 50, and with T1’s number in xmax.
+    rule: A delete writes the transaction’s number into xmax. It removes nothing from the page.
+    here: Ben’s version still says 50. The only change is that its xmax is now {T1}. T1 has committed, so new queries skip it.
+  - text: Nothing, because the delete frees the space.
+    belief: Deleting a row removes it from the page.
+    true_part: Queries no longer find Ben, and the space can be used again at some point.
+    fails: A transaction that started earlier may still need Ben’s row, so Postgres can’t remove it yet.
+    breaks_at: the delete
+    next: old-version
+    replay:
+      - {at: 3, do: [2, 3], drop: [Ben.1], broken: [log], claim: "T1: Ben’s space is free", text: "Ben’s version is gone from the page.", rule: "A delete never removes a version from the page. It only marks it. Cleaning up comes later."}
+  - text: The old version, plus a new empty one that says “deleted”.
+    belief: A delete works like an update, so it adds a version.
+    true_part: An update does add a version, and both fill in xmax on the old one.
+    fails: A delete has no new values to store. Filling in xmax says all that’s needed.
+    breaks_at: the extra version
+    next: old-version
+    replay:
+      - {at: 3, do: [2, 3], set: {Ben.2: {value: "–", xmin: "{T1}", state: deleted}}, broken: [Ben.2], text: "A second, empty version marks Ben as deleted.", rule: "Only an update or an insert adds a version. A delete just fills in xmax on the one that’s there."}
+  - text: The same version, unchanged. Only the index forgets about Ben.
+    belief: Deleting means that the row can’t be found any more.
+    true_part: Ben’s version does stay on the page with his 50.
+    fails: A query can read the table without an index, so the mark has to be on the version itself.
+    breaks_at: the version’s xmax
+    next: xmax-filled
+    replay:
+      - {at: 3, do: [2, 3], set: {Ben.1: {xmax: "0", state: committed}}, broken: [Ben.1], text: "Ben’s version looks just as it did before.", rule: "Without an xmax, every query that reads the table would still find Ben."}
+real:
+  - {at: 2, do: [2], text: "T1 deletes Ben. His version keeps its 50, and its xmax becomes {T1}."}
+  - {at: 3, do: [3], text: "T1 commits. The version is still on the page, but it now counts as deleted."}
+  - {at: 4, do: [4], text: "A new query returns only Asha."}
+expect: {3.Ben: "50", 4: "Asha 100"}
+takeaway: A delete only fills in xmax. The version stays on the page until it’s cleaned up.
+bridge: So a deleted row has its xmax filled in. Does that work the other way round?
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/routine-vacuuming.html#VACUUM-FOR-SPACE-RECOVERY", section: "Postgres 19 docs, section 24.1.2: Recovering disk space", supports: "A DELETE doesn’t remove the row version straight away, because other transactions may still be able to see it."}

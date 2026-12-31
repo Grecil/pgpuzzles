@@ -1,0 +1,65 @@
+id: case-crash
+slug: case-the-morning-after
+title: "Case: the morning after"
+topic: row-versions
+skill: case
+kind: combine
+level: brutal
+teaches: What survives a crash depends on recorded commits, not on what reached the table’s file
+needs: [crash-before-commit, recovery-replay, writer-rolls-back]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: The server lost power last night. Three transactions had been at work, and each had got to a different point. You open the bank in the morning.
+facts:
+  - A checkpoint writes every changed page to disk, whether or not its transactions have committed.
+  - COMMIT returns once the write-ahead log is on disk. The table’s page can follow later.
+show: [running, ledger]
+cut_off: ["{T2}"]
+scene:
+  - {at: 3, do: [1, 2, 3], text: "T3 gives 10 to Chen and commits."}
+  - {at: 5, do: [4, 5], text: "T2 takes 30 from Ben. It hasn’t committed."}
+  - {at: 6, do: [6], text: "A checkpoint writes the page to disk. It now holds Chen’s change and Ben’s."}
+  - {at: 9, do: [7, 8, 9], text: "T1 takes 20 from Asha and commits. The table’s page isn’t written again."}
+  - {at: 10, do: [10], text: "The server loses power."}
+question: The server starts again. Whose changes are still there?
+key: B
+options:
+  - correct: true
+    text: Asha’s and Chen’s, because those two were committed.
+    rule: A change survives if its commit was recorded before the crash. Where the table’s page was at that moment doesn’t matter.
+    here: T3 and T1 committed, so Chen has 40 and Asha has 80. T2 didn’t, so Ben still has 50, although his change was on the disk.
+  - text: Ben’s and Chen’s, because those two were on the disk.
+    belief: What’s in the table’s file is what survives.
+    true_part: After the checkpoint, the file did hold exactly these two changes.
+    fails: Recovery adds Asha’s change from the log. And Ben’s version is on the page, but {T2} never committed.
+    breaks_at: Ben’s row, and Asha’s
+    next: recovery-replay
+    replay:
+      - {at: 11, do: [11], drop: [Asha.2], set: {Asha.1: {xmax: "0", state: committed}, Ben.1: {state: replaced}, Ben.2: {state: committed}}, broken: [Asha.1, Ben.2], text: "The file has the changes to Ben and Chen, so those are kept.", rule: "The file is only the starting point. The log brings back what’s missing, and the commit log says what counts."}
+  - text: Only Chen’s. It was both committed and on the disk.
+    belief: A change needs its commit and its page on disk to be safe.
+    true_part: Chen’s change really is safe, for both reasons.
+    fails: A commit is enough by itself. T1’s change was in the log, and the log was on disk before COMMIT returned.
+    breaks_at: Asha’s row
+    next: recovery-replay
+    replay:
+      - {at: 11, do: [11], drop: [Asha.2], set: {Asha.1: {xmax: "0", state: committed}}, broken: [Asha.1], text: "Asha’s change was only in memory, so it’s lost.", rule: "T1’s COMMIT returned, so its change is safe. Recovery puts it back on the page from the log."}
+  - text: All three, because the log has a record of every change.
+    belief: Recovery brings back everything in the log.
+    true_part: Every change does go into the log, and after recovery all three new versions are on the page.
+    fails: Being on the page isn’t enough. There’s no commit for {T2}, so Ben’s new version doesn’t count.
+    breaks_at: Ben’s row
+    next: crash-before-commit
+    replay:
+      - {at: 11, do: [11], set: {Ben.1: {state: replaced}, Ben.2: {state: committed}}, broken: [Ben.2], text: "The log has all three changes, so all three are back.", rule: "The log also shows which transactions committed. {T2} isn’t one of them."}
+real:
+  - {at: 11, do: [11], text: "Recovery starts from the page on disk and adds what’s in the log. All the new versions are there again."}
+  - {at: 11, look: Asha.2, test: "{T1} committed?", pass: true, text: "Asha’s 80 was made by {T1}. It committed, so it counts."}
+  - {at: 11, look: Ben.2, test: "{T2} committed?", pass: false, text: "Ben’s 20 was made by {T2}. It isn’t running and never committed, so it doesn’t count."}
+  - {at: 12, do: [12], text: "The bank opens with Asha on 80, Ben on 50 and Chen on 40."}
+expect: {12: "Asha 80, Ben 50, Chen 40"}
+takeaway: After a crash, ask only one question about each change. Was its commit recorded?
+bridge: You can now tell whether a transaction has finished. Next question. Finished before when? That’s what snapshots are for.
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/wal-intro.html", section: "Postgres 19 docs, section 28.3: Write-ahead logging", supports: "Data pages don’t have to be written at every commit, because the log can bring them up to date after a crash."}
+    - {url: "https://www.postgresql.org/docs/19/wal-configuration.html", section: "Section 28.5: WAL configuration", supports: "At a checkpoint, all changed data pages are written to disk. Recovery starts from the last checkpoint."}

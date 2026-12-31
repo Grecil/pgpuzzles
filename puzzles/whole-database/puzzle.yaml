@@ -1,0 +1,59 @@
+id: whole-database
+slug: first-asha-then-ben
+title: First Asha, then Ben
+topic: snapshots
+skill: when-taken
+kind: predict
+level: tricky
+teaches: One snapshot covers every row, including rows you haven’t read yet
+needs: [first-query]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T2’s report has started. It has read Asha’s balance. Before it gets to Ben, T1 gives him 20.
+facts:
+  - T2 uses Repeatable Read, so it takes one snapshot and keeps it.
+  - The snapshot was taken at T2’s first query.
+scene:
+  - {at: 2, do: [1, 2], text: "T2 reads Asha’s balance and gets 100. That was its first query."}
+  - {at: 5, do: [3, 4, 5], text: "T1 gives 20 to Ben and commits. Ben has 70 now. Next, T2 reads Ben’s balance for the first time."}
+question: T2 now reads Ben’s balance. What does it get?
+key: A
+options:
+  - correct: true
+    text: 50, because its snapshot covers Ben too, and it was taken before the change.
+    rule: A snapshot isn’t about certain rows. It’s one moment, and it holds for everything you read later.
+    here: The snapshot is from T2’s first query. T1 committed after that, so the 70 is hidden and T2 gets 50.
+  - text: 70, because T2 hadn’t read Ben’s row before the change.
+    belief: A row is only fixed once you’ve read it.
+    true_part: T2 really hasn’t looked at Ben until now.
+    fails: The snapshot was taken for the whole database. Which rows T2 has read doesn’t matter.
+    breaks_at: Ben’s row
+    next: first-query
+    replay:
+      - {at: 5, look: Ben.2, test: "first read", pass: true, text: "T2 hasn’t read Ben yet, so it takes his balance as it is now."}
+      - {at: 5, claim: "T2: 70", ends: false, broken: [Ben.2], text: "T2 gets 70.", rule: "Asha would be from one moment and Ben from another. A snapshot shows the whole database at one moment."}
+  - text: 70, because T1 has committed.
+    belief: Committed data is visible to everyone.
+    true_part: That holds for any query that starts a new snapshot now.
+    fails: T2 keeps its old snapshot. T1 committed after it was taken.
+    breaks_at: Ben’s new version
+    next: in-list
+    replay:
+      - {at: 5, look: Ben.2, test: "{Ben.2@5} committed", pass: true, text: "T2 finds the version with 70. Its transaction has committed."}
+      - {at: 5, claim: "T2: 70", ends: false, broken: [Ben.2], text: "So T2 gets 70.", rule: "Being committed isn’t enough. It has to have been committed before T2’s snapshot."}
+  - text: An error, because the data changed during T2’s transaction.
+    belief: Repeatable Read stops you when the data changes.
+    true_part: It does stop you if you try to change or lock a row that someone else has changed.
+    fails: T2 is only reading. It can go on reading from its snapshot for as long as it likes.
+    breaks_at: T2’s read
+    next: rr-already-committed
+    replay:
+      - {at: 5, claim: "T2: ERROR: data has changed", ends: false, broken: [log], text: "T2 is told that the data has changed.", rule: "The old version is still in the table, so T2 can simply read it. There’s nothing to complain about."}
+real:
+  - {at: 5, look: Ben.2, test: "in the snapshot?", pass: false, text: "T2 finds the version with 70. It was committed after T2’s snapshot, so T2 skips it."}
+  - {at: 6, do: [6], look: Ben.1, test: "in the snapshot", pass: true, text: "The version with 50 is the one that belongs to T2’s moment."}
+expect: {2: "100", 6: "50"}
+takeaway: A snapshot is one moment for the whole database, not a lock on the rows you’ve read.
+bridge: T2 needed two queries for that. What if a single query is slow enough for a transfer to slip in?
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-REPEATABLE-READ", section: "Postgres 19 docs, section 13.2.2: Repeatable Read", supports: "All queries in the transaction see the same snapshot, so they don’t see changes that others committed after it."}

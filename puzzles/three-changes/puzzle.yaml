@@ -1,0 +1,63 @@
+id: three-changes
+slug: one-gone-one-new-one-changed
+title: One gone, one new, one changed
+topic: snapshots
+skill: limits
+kind: combine
+level: brutal
+teaches: Deletes and inserts by others follow the same snapshot rule, and your own changes come on top
+needs: [own-changes, four-versions]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T2 has added up the bank and got 180. Then T1 closes Chen’s account and opens one for Dev. T2 gives Asha 10. Then it adds up again.
+facts:
+  - T2 uses Repeatable Read. Its snapshot was taken at the first sum.
+  - T1 has committed. T2 hasn’t.
+scene:
+  - {at: 2, do: [1, 2], text: "T2 adds up the balances. 100 + 50 + 30 is 180."}
+  - {at: 6, do: [3, 4, 5, 6], text: "T1 deletes Chen, adds Dev with 40, and commits."}
+  - {at: 7, do: [7], text: "T2 gives 10 to Asha. Next, it adds up again."}
+question: What’s the second sum?
+key: C
+options:
+  - correct: true
+    text: 190. Chen still counts, Dev doesn’t, and Asha has 110.
+    rule: Others’ changes after the snapshot are hidden, whether they add, change or delete. Your own changes always count.
+    here: T1’s delete and insert are both too new. T2’s own 10 counts. That makes 110 + 50 + 30.
+  - text: 160. Chen is gone, Dev is hidden, and Asha has 110.
+    belief: A deleted row is gone for everyone.
+    true_part: Dev is hidden, and Asha’s 10 does count.
+    fails: Chen’s version is still on the page. T1 deleted it, and T1 is too new for T2.
+    breaks_at: Chen’s row
+    next: after-a-delete
+    replay:
+      - {at: 7, look: Chen.1, test: "deleted", pass: false, text: "T2 comes to Chen. T1 has deleted him."}
+      - {at: 7, claim: "T2: 160", ends: false, broken: [Chen.1], text: "So he’s left out. 110 + 50 is 160.", rule: "A delete is a change like any other. It’s newer than T2’s snapshot, so for T2 Chen is still there."}
+  - text: 200. Chen is gone, Dev is in, and Asha has 110.
+    belief: T2 sees whatever is committed, plus its own changes.
+    true_part: That’s what Read Committed would give.
+    fails: T2 keeps its snapshot from the first sum. All of T1’s work came after that.
+    breaks_at: Dev’s row
+    next: count-twice
+    replay:
+      - {at: 7, look: Dev.1, test: "committed", pass: true, text: "T2 comes to Dev. He’s committed."}
+      - {at: 7, claim: "T2: 200", ends: false, broken: [Chen.1, Dev.1], text: "110 + 50 + 40 is 200.", rule: "T1 committed after T2’s snapshot. T2 sees neither its delete nor its insert."}
+  - text: 180. The snapshot hides all three changes.
+    belief: The snapshot freezes everything.
+    true_part: It does hide both of T1’s changes.
+    fails: Asha’s 10 comes from T2 itself, and you always see your own changes.
+    breaks_at: Asha’s row
+    next: own-changes
+    replay:
+      - {at: 7, look: Asha.2, test: "before the snapshot?", pass: false, text: "T2 comes to its own new version of Asha’s row."}
+      - {at: 7, claim: "T2: 180", ends: false, broken: [Asha.2], text: "It’s newer than the snapshot, so T2 uses the 100.", rule: "The snapshot is only about others. T2’s own change counts at once."}
+real:
+  - {at: 7, look: Asha.2, test: "my own", pass: true, text: "Asha has 110, and that change is T2’s own. It counts."}
+  - {at: 7, look: Chen.1, test: "xmax is too new", pass: true, text: "Chen was deleted by {T1}, which is too new. For T2, he still has his 30."}
+  - {at: 7, look: Dev.1, test: "xmin is too new", pass: false, text: "Dev was added by {T1} as well. T2 skips him."}
+  - {at: 8, do: [8], text: "110 + 50 + 30 is 190."}
+expect: {2: "180", 8: "190"}
+takeaway: Deleted, added or changed, the rule is the same. Newer than your snapshot is hidden, unless it’s yours.
+bridge: You can now work from a snapshot to a result. Last step. Work backwards from two snapshots.
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-REPEATABLE-READ", section: "Postgres 19 docs, section 13.2.2: Repeatable Read", supports: "Only data committed before the transaction’s snapshot is visible, together with the transaction’s own changes."}

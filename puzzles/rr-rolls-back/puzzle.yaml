@@ -1,0 +1,61 @@
+id: rr-rolls-back
+slug: a-change-of-heart
+title: A change of heart
+topic: same-row
+skill: repeatable-read
+kind: limits
+level: tricky
+teaches: If the other transaction rolls back, the waiting update succeeds, even in Repeatable Read
+needs: [rr-still-running, writer-rolls-back]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T2 is in Repeatable Read again, waiting for T1 to finish with Asha’s row. This time, T1 rolls back.
+facts:
+  - T2 fails if Asha’s row has changed since its snapshot.
+  - T2’s snapshot was taken before T1’s change.
+scene:
+  - {at: 2, do: [1, 2], text: "T2 takes its snapshot and reads 100."}
+  - {at: 5, do: [3, 4, 5], wait: Asha.1, text: "T1 takes 30 from Asha. T2 wants to take 50, and has to wait. Next, T1 rolls back."}
+question: T1 rolls back. What happens to T2’s UPDATE?
+key: D
+options:
+  - correct: true
+    text: It succeeds, and Asha has 50.
+    rule: A change that was rolled back never happened. So for T2, the row is still as its snapshot shows it.
+    here: T2 wakes up and finds that {T1} rolled back. The version with 100 is still good, and T2 takes its 50 from that.
+  - text: It fails, because another transaction touched the row.
+    belief: One attempt to change the row is enough for a conflict.
+    true_part: If T1 had committed, T2 would fail.
+    fails: T1’s change never counted. Nothing has changed since T2’s snapshot.
+    breaks_at: T2 waking up
+    next: rr-still-running
+    replay:
+      - {at: 6, do: [6], before_wake: true, text: "T1 rolls back."}
+      - {at: 6, before_wake: true, claim: "T2: ERROR: row has changed", ends: false, broken: [log], text: "T2 fails, because someone was at the row.", rule: "T2 looks up how {T1} ended. It rolled back, so there’s no conflict."}
+  - text: It succeeds, and Asha has 20.
+    belief: T2 builds on whatever T1 left in the table.
+    true_part: The version with 70 is still on the page.
+    fails: It never counted. With 70 - 50, Asha would also pay the 30 that T1 never took.
+    breaks_at: the version with 70
+    next: after-rollback
+    replay:
+      - {at: 6, do: [6], before_wake: true, text: "T1 rolls back. Its version with 70 is still on the page."}
+      - {at: 6, before_wake: true, set: {Asha.3: {value: 20, xmin: "{T2}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.2, Asha.3], text: "T2 takes 50 from the 70.", rule: "{T1} rolled back, so its 70 doesn’t exist for anyone. T2 works on the 100."}
+  - text: It updates no rows. T2 has to run it again.
+    belief: The wait used up T2’s chance.
+    true_part: After some waits, the app does have to try again.
+    fails: Here nothing went wrong. T2’s row is still there, and it still matches.
+    breaks_at: T2 waking up
+    next: writer-rolls-back
+    replay:
+      - {at: 6, do: [6], before_wake: true, claim: "T2: UPDATE 0", ends: false, broken: [log], text: "T2 stops waiting and has nothing to show for it.", rule: "T2 carries on with the same statement as soon as the row is free."}
+real:
+  - {at: 6, do: [6], before_wake: true, text: "T1 rolls back. The 70 will never count."}
+  - {at: 6, before_wake: true, look: Asha.1, test: "unchanged since?", pass: true, text: "T2 wakes up. {T1} rolled back, so the row is still as T2’s snapshot shows it."}
+  - {at: 6, woke: T2, text: "T2 takes its 50 from the 100."}
+  - {at: 7, do: [7], text: "T2 commits. Asha has 50."}
+expect: {5: "waits for T1", 6.T2: "UPDATE 1", 7.rows: "Asha 50, Ben 50"}
+takeaway: Repeatable Read only fails for changes that were committed. That’s why it waits before it decides.
+bridge: Now you know when the error comes. What should an app do when it does?
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-REPEATABLE-READ", section: "Postgres 19 docs, section 13.2.2: Repeatable Read", supports: "If the first updater rolls back, its effects don’t count, and the second can go on with the row it originally found."}

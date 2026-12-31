@@ -1,0 +1,64 @@
+id: finished-rolled-back
+slug: finished-but-how
+title: Finished, but how?
+topic: snapshots
+skill: using
+kind: look inside
+level: tricky
+teaches: The snapshot says that a transaction had finished. Only the commit log says how
+needs: [in-list, after-rollback]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T1 took 20 from Asha and rolled back. After that, T2 took its snapshot. Now T2 finds T1’s version, which is still on the page.
+facts:
+  - A snapshot is xmin:xmax:list. Numbers below xmax that aren’t in the list had finished.
+  - A transaction can finish by committing or by rolling back.
+show: [{snapshot: {of: T2}}]
+show_after: [ledger]
+scene:
+  - {at: 3, do: [1, 2, 3], text: "T1 takes 20 from Asha and rolls back. Its version with 80 stays on the page."}
+  - {at: 6, do: [4, 5, 6], text: "T3 gives 1 to Ben and is done. Then T2 takes its snapshot. For the snapshot, {T1} is one that had finished."}
+question: The version with 80 doesn’t count. Where is it recorded that {T1} rolled back?
+key: C
+options:
+  - correct: true
+    text: In the commit log, which has {T1} down as rolled back.
+    rule: If the snapshot says that a transaction had finished, Postgres looks up how it ended. That’s the commit log’s job.
+    here: "{T1} is below xmax and not in the list, so it had finished. The commit log says that it rolled back, so its version doesn’t count."
+  - text: In the snapshot, which has {T1} down as rolled back.
+    belief: The snapshot knows how each transaction ended.
+    true_part: The snapshot is asked first, and it does know about {T1}.
+    fails: It only knows that {T1} wasn’t running. A commit and a rollback look the same to it.
+    breaks_at: reading the snapshot
+    next: build-snapshot
+    replay:
+      - {at: 6, show: [{snapshot: {of: T2}}], look: "snapshot.{T1}", test: "rolled back?", pass: false, text: "T2 looks {T1} up in its snapshot. All it says is “finished”."}
+      - {at: 6, show: [{snapshot: {of: T2}}], claim: "T2: the snapshot says rolled back", ends: false, broken: ["snapshot.{T1}"], text: "T2 reads “rolled back” from the snapshot.", rule: "A snapshot has no room for that. It’s xmin, xmax and a list of running transactions."}
+  - text: In the version itself. The rollback marked it as deleted.
+    belief: A rollback goes back and marks what it wrote.
+    true_part: Something on the version could have said so. Its xmin leads to {T1}.
+    fails: A rollback doesn’t touch the versions. The 80 has no xmax and looks like any other version.
+    breaks_at: the version with 80
+    next: after-rollback
+    replay:
+      - {at: 6, look: Asha.2, test: "marked as deleted?", pass: false, text: "T2 looks for a mark on the version. Its xmax is empty."}
+      - {at: 6, claim: "T2: the version says deleted", ends: false, broken: [Asha.2], text: "T2 skips it because it’s marked.", rule: "The rollback itself marks nothing on the page. How {T1} ended is kept in the commit log."}
+  - text: Nowhere. {T1} had finished, so T2 gets 80.
+    belief: Finished means done, and done counts.
+    true_part: "{T1} passes both checks against the snapshot."
+    fails: Finished isn’t the same as committed. There’s one more check to come.
+    breaks_at: the last check
+    next: xmax-filled
+    replay:
+      - {at: 6, look: "snapshot.{T1}", test: "finished", pass: true, text: "T2 looks {T1} up in its snapshot. It had finished."}
+      - {at: 6, claim: "T2: 80", ends: false, broken: [Asha.2], text: "So T2 returns 80.", rule: "{T1} finished by rolling back. The commit log has to be asked before a version counts."}
+real:
+  - {at: 6, look: "snapshot.{T1}", test: "finished", pass: true, text: "T2 finds the version with 80, made by {T1}. That’s below xmax and not in the list. So it had finished."}
+  - {at: 6, look: "ledger.{T1}", test: "committed?", pass: false, text: "How did it end? That’s in the commit log. {T1} rolled back."}
+  - {at: 7, do: [7], look: Asha.1, test: "still counts", pass: true, text: "So the 80 never counted, and neither did the number in the old version’s xmax. T2 gets 100."}
+expect: {6: "{T1+2}:{T1+2}:", 7: "100"}
+takeaway: There are three checks, in this order. Below xmax? Not in the list? Committed?
+bridge: Three checks, one version. Next comes a row with four of them.
+proof:
+  note: "The first reader to look this up leaves a note on the version, so that later readers don’t have to ask again."
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/functions-info.html#FUNCTIONS-PG-SNAPSHOT-PARTS", section: "Postgres 19 docs, section 9.28.8: Transaction ID and snapshot information", supports: "A number below xmax and not in the list had completed. Whether it’s visible or dead depends on its commit status."}

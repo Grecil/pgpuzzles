@@ -1,0 +1,61 @@
+id: one-locks
+slug: half-a-lock
+title: Half a lock
+topic: same-row
+skill: lost-updates
+kind: limits
+level: tricky
+teaches: A plain SELECT doesn’t wait for a locked row, so a lock only helps if everyone uses it
+needs: [app-writes-back, read-vs-writer]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T1’s app now locks Asha’s row before it reads. T2’s app hasn’t been updated. Both still do the sums themselves. T1 takes 30, and T2 takes 50.
+facts:
+  - SELECT ... FOR UPDATE locks the row until the transaction ends.
+  - Both run in Read Committed.
+scene:
+  - {at: 2, do: [1, 2], text: "T1 locks Asha’s row and reads 100. The padlock shows who has it."}
+  - {at: 3, do: [3], text: "T2’s app starts. Next, it reads Asha’s balance with a plain SELECT, and both apps finish their work."}
+question: Does T1’s lock keep Asha’s balance right?
+key: B
+options:
+  - correct: true
+    text: No. T2 reads 100 without waiting, and later writes 50 over T1’s 70.
+    rule: A row lock stops others from changing or locking the row. A plain SELECT does neither, so it isn’t stopped.
+    here: T2 reads 100 during T1’s lock. Its write waits until T1 is done, and then it stores 50.
+  - text: Yes. T2’s read waits until T1 has finished, so it gets 70.
+    belief: A locked row can’t be read.
+    true_part: If T2 used FOR UPDATE too, this is just what would happen.
+    fails: T2 uses a plain SELECT. That never waits for a row lock.
+    breaks_at: T2’s read
+    next: both-lock
+    replay:
+      - {at: 3, claim: "T2: waits for T1’s lock", ends: false, broken: [log], text: "T2 tries to read, but the row is locked. It waits.", rule: "Plain reads don’t ask for the lock, so they don’t wait for it. T2 gets 100 at once."}
+  - text: Yes. T2’s write is refused, because T1 locked the row first.
+    belief: A lock gives you the row for good.
+    true_part: T2’s write does run into T1’s lock.
+    fails: The lock only lasts until T1 commits. Then T2’s write goes through.
+    breaks_at: T2’s write
+    next: write-vs-writer
+    replay:
+      - {at: 5, do: [4, 5], before_wake: true, text: "T2 reads 100, and T1 writes 70."}
+      - {at: 5, claim: "T2: ERROR: row is locked", ends: false, broken: [log], text: "T2 tries to write 50 and is refused.", rule: "T2 isn’t refused. It waits until T1 commits, and then writes its 50."}
+  - text: Yes. T2’s write waits, and then works out its 50 again from 70.
+    belief: After a wait, an UPDATE always works from the newest balance.
+    true_part: T2’s write does wait, and it is worked out again on the newest version.
+    fails: There’s nothing to work out. SET balance = 50 is 50, whatever the row says.
+    breaks_at: T2’s write
+    next: app-writes-back
+    replay:
+      - {at: 7, do: [4, 5, 6, 7], before_wake: true, text: "T2’s write waits for T1. Then T1 commits its 70."}
+      - {at: 7, set: {Asha.3: {value: 20}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "T2 takes its 50 from the 70.", rule: "That only works with balance = balance - 50. T2’s app sends a finished number."}
+real:
+  - {at: 4, do: [4], look: Asha.1, test: "readable", pass: true, text: "T2 reads 100 straight away. The padlock doesn’t stop a plain SELECT."}
+  - {at: 6, do: [5, 6], before_wake: true, wait: Asha.1, text: "T1 writes 70. T2 tries to write its 50, and now it has to wait."}
+  - {at: 7, do: [7], woke: T2, text: "T1 commits, and T2’s write goes through. The 70 has been written over."}
+  - {at: 8, do: [8], text: "Asha has 50. T1’s withdrawal is lost, in spite of the lock."}
+expect: {4: "100", 6: "waits for T1", 7.T2: "UPDATE 1", 8.rows: "Asha 50, Ben 50"}
+takeaway: A row lock doesn’t stop plain reads. It only protects you if everyone who writes back a result locks first.
+bridge: Now T2’s app gets the memo as well.
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/explicit-locking.html#LOCKING-ROWS", section: "Postgres 19 docs, section 13.3.2: Row-level locks", supports: "Row locks don’t affect querying. They only block writers and lockers of the same row."}

@@ -1,0 +1,61 @@
+id: one-update
+slug: a-change-of-balance
+title: A change of balance
+topic: row-versions
+skill: versions
+kind: predict
+level: warm-up
+teaches: An update adds a new version of the row and leaves the old one in place
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: Asha and Ben keep their money in a small bank. It’s one table with one row each. T1 is about to take 20 from Asha.
+facts:
+  - A row version is one stored copy of a row. Right now each person has one.
+  - T1 is a transaction. Its changes become final when it commits.
+hide: [xmin, xmax]
+scene:
+  - {at: 0, text: "Asha has 100 and Ben has 50. There’s one version of each row."}
+  - {at: 1, do: [1], text: "T1 begins. Next, it takes 20 from Asha and commits."}
+question: T1 takes 20 from Asha and commits. How many versions of her row are stored in the table right after that?
+key: B
+options:
+  - correct: true
+    text: Two, because the old version stays and a new one is added.
+    rule: An update never changes the stored values. It writes a new version of the row and leaves the old one where it was.
+    here: The version with 100 is still in the table. Next to it is a new one with 80, and that’s the one new queries return.
+  - text: One, because the new balance is written over the old one.
+    belief: An update changes the row where it sits.
+    true_part: That’s how it looks from outside. A query after the commit finds one row for Asha, with 80.
+    fails: Postgres writes 80 into a new version. The 100 is still stored next to it.
+    breaks_at: the update
+    next: old-version
+    replay:
+      - {at: 3, do: [2, 3], set: {Asha.1: {value: 80, xmax: "0", state: committed}}, drop: [Asha.2], broken: [Asha.1], text: "T1 writes 80 over the 100. There’s still one version.", rule: "An update doesn’t write over a row. Someone may still need the old balance, so Postgres keeps it and adds a new version."}
+  - text: One, because the old version is removed when T1 commits.
+    belief: Committing cleans up what the transaction replaced.
+    true_part: There are two versions while T1 is working, and old versions do get removed at some point.
+    fails: A commit only records that T1 is finished. Cleaning up is separate work, and it happens later.
+    breaks_at: the commit
+    next: after-rollback
+    replay:
+      - {at: 2, do: [2], text: "T1 adds a version with 80."}
+      - {at: 3, do: [3], drop: [Asha.1], broken: [Asha.1], text: "T1 commits, and the version with 100 is removed.", rule: "A commit doesn’t remove old versions. Other transactions may still be reading them, so cleaning up is left for later."}
+  - text: Two, so a query on the table now returns Asha twice.
+    belief: Every stored version is a row that queries return.
+    true_part: Two versions really are stored in the table.
+    fails: Each query picks the one version it should see. After the commit, that’s the one with 80.
+    breaks_at: the next query
+    next: old-version
+    replay:
+      - {at: 3, do: [2, 3], text: "T1 adds a version with 80 and commits. Both are stored."}
+      - {at: 4, claim: "T2: 100 Asha, 80 Asha", broken: [Asha.1], text: "A query returns both of them.", rule: "A query sees at most one version of each row. T1 has replaced the 100, so new queries skip it."}
+real:
+  - {at: 2, do: [2], text: "T1 adds a new version with 80. The one with 100 stays where it was."}
+  - {at: 3, do: [3], text: "T1 commits. Both versions are still stored. The old one now counts as replaced."}
+  - {at: 4, do: [4], text: "A new query returns Asha once, with 80."}
+expect: {3.Asha: "100, 80", 4: "Asha 80, Ben 50"}
+takeaway: An update adds a new version of the row. The old one stays in the table until it’s cleaned up.
+bridge: The old version stays, but Postgres does change one thing on it.
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/mvcc-intro.html", section: "Postgres 19 docs, section 13.1: Introduction", supports: "Each statement sees a snapshot of the data, whatever the table holds now. That’s why older versions have to be kept."}
+    - {url: "https://www.postgresql.org/docs/19/routine-vacuuming.html#VACUUM-FOR-SPACE-RECOVERY", section: "Section 24.1.2: Recovering disk space", supports: "An UPDATE or DELETE doesn’t remove the old version of the row straight away."}

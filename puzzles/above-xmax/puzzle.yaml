@@ -1,0 +1,61 @@
+id: above-xmax
+slug: too-new-to-count
+title: Too new to count
+topic: snapshots
+skill: using
+kind: look inside
+level: tricky
+teaches: A number at or above xmax is hidden without asking the commit log
+needs: [next-started]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T2 has its snapshot. After that, T1 takes 20 from Asha and commits. T2 reads Asha’s balance.
+facts:
+  - A snapshot is xmin:xmax:list. T2 uses Repeatable Read, so it keeps this one.
+  - The commit log records which transactions committed.
+show: [{snapshot: {of: T2}}, ledger]
+scene:
+  - {at: 2, do: [1, 2], text: "T2 takes its snapshot. Its xmax is {T1}, and nobody has that number yet."}
+  - {at: 5, do: [3, 4, 5], text: "T1 gets the number {T1}, takes 20 from Asha and commits. Next, T2 reads her balance."}
+question: T2 finds the new version, made by {T1}. How does it decide?
+key: D
+options:
+  - correct: true
+    text: It hides it at once. {T1} isn’t below xmax, so nothing else matters.
+    rule: The first check is against xmax. A transaction with that number or a higher one is too new, whatever the commit log says.
+    here: "{T1} equals the snapshot’s xmax. T2 skips the 80 and returns 100."
+  - text: It asks the commit log, sees that {T1} has committed, and shows 80.
+    belief: The commit log decides what’s visible.
+    true_part: The commit log does say that {T1} has committed.
+    fails: It says so now. T2 needs to know how things were at its snapshot, and the commit log has no times in it.
+    breaks_at: asking the commit log
+    next: whole-database
+    replay:
+      - {at: 5, look: "ledger.{T1}", test: "committed", pass: true, text: "T2 looks {T1} up in the commit log."}
+      - {at: 5, claim: "T2: 80", ends: false, broken: [Asha.2], text: "It’s committed, so T2 returns 80.", rule: "The snapshot comes before the commit log. {T1} isn’t below xmax, so T2 never gets as far as asking."}
+  - text: It shows 80, because {T1} isn’t in the snapshot’s list.
+    belief: Only the transactions in the list are hidden.
+    true_part: The list is empty, so {T1} really isn’t in it.
+    fails: The list only covers numbers below xmax. {T1} is too new to be in it.
+    breaks_at: the list
+    next: next-started
+    replay:
+      - {at: 5, look: snapshot, test: "{T1} in the list?", pass: false, text: "T2 searches the snapshot’s list for {T1}. It isn’t there."}
+      - {at: 5, claim: "T2: 80", ends: false, broken: [Asha.2], text: "So T2 takes {T1} as finished and returns 80.", rule: "The list can’t mention transactions that got their number later. That’s why xmax is checked first."}
+  - text: It hides it, because the commit log was copied before {T1} committed.
+    belief: A snapshot brings its own copy of the commit log.
+    true_part: T2 does hide the version, and it does so because of its snapshot.
+    fails: A snapshot is a few numbers. The commit log is shared, and T2 would find {T1} there as committed.
+    breaks_at: the reason
+    next: finished-rolled-back
+    replay:
+      - {at: 5, claim: "T2: my commit log is older", ends: false, broken: ["ledger.{T1}"], text: "T2 uses its own old copy of the commit log. {T1} isn’t in it.", rule: "There’s only one commit log. T2 hides {T1} because of xmax and doesn’t ask the log at all."}
+real:
+  - {at: 5, look: Asha.2, test: "{T1} below {T1}?", pass: false, text: "T2 finds the version with 80. Its xmin is {T1}, and that isn’t below the snapshot’s xmax. It’s too new."}
+  - {at: 6, do: [6], look: Asha.1, test: "still counts", pass: true, text: "The version with 100 was replaced by {T1}, and that’s too new as well. So for T2 the 100 still counts."}
+  - {at: 7, do: [7], text: "Postgres can be asked directly. Is {T1} visible in this snapshot? The answer is false."}
+expect: {2: "{T1}:{T1}:", 6: "100", 7: "{T1} false"}
+takeaway: If a number isn’t below xmax, it’s too new, committed or not.
+bridge: "{T1} wasn’t below xmax. Now take one that is, but was still running."
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/functions-info.html#FUNCTIONS-PG-SNAPSHOT-PARTS", section: "Postgres 19 docs, section 9.28.8: Transaction ID and snapshot information", supports: "All transaction numbers from xmax on had not finished when the snapshot was taken, so they’re invisible."}

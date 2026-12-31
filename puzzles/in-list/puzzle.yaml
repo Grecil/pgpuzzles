@@ -1,0 +1,64 @@
+id: in-list
+slug: still-on-the-list
+title: Still on the list
+topic: snapshots
+skill: using
+kind: predict
+level: tricky
+teaches: A transaction in the snapshot’s list stays hidden, even after it commits
+needs: [above-xmax, running-list]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T1 was still working when T2 took its snapshot. T1 has committed since then. T2 reads Asha’s balance.
+facts:
+  - A snapshot is xmin:xmax:list. The list holds those that were still running.
+  - T2 uses Repeatable Read, so it keeps this snapshot.
+show: [{snapshot: {of: T2}}, ledger]
+scene:
+  - {at: 2, do: [1, 2], text: "T1 takes 20 from Asha. It hasn’t committed."}
+  - {at: 3, do: [3], text: "T3 gives 1 to Ben and is done."}
+  - {at: 5, do: [4, 5], text: "T2 takes its snapshot. {T1} is below xmax, and it’s in the list."}
+  - {at: 6, do: [6], text: "T1 commits. The commit log has it down as committed. Next, T2 reads Asha’s balance."}
+question: What balance does T2 get for Asha?
+key: B
+options:
+  - correct: true
+    text: 100. {T1} is in the list, so it stays hidden for this whole snapshot.
+    rule: A transaction in the list was running when the snapshot was taken. Its changes stay hidden for as long as that snapshot is used.
+    here: "{T1} has committed since, but T2’s list still has it. T2 skips the 80."
+  - text: 80. {T1} is in the list, so T2 checks again and sees that it has committed.
+    belief: The list marks transactions that need a second look.
+    true_part: The commit log does say by now that {T1} has committed.
+    fails: Being in the list is the end of the matter. If T2 checked again, its view would change halfway through.
+    breaks_at: the second look
+    next: running-list
+    replay:
+      - {at: 6, look: "snapshot.{T1}", test: "in the list", pass: true, text: "T2 finds {T1} in its list."}
+      - {at: 6, look: "ledger.{T1}", test: "committed since?", pass: true, text: "So it checks whether {T1} has committed since. It has."}
+      - {at: 6, claim: "T2: 80", ends: false, broken: [Asha.2], text: "T2 returns 80.", rule: "For T2, {T1} was still running, and that’s final. “Committed” has to mean committed before the snapshot."}
+  - text: 80. {T1} leaves the list as soon as it commits.
+    belief: The snapshot’s list is kept up to date.
+    true_part: The shared running list works like that.
+    fails: The snapshot is a copy from one moment. Nothing that happens later changes it.
+    breaks_at: the list
+    next: running-list
+    replay:
+      - {at: 6, look: "snapshot.{T1}", test: "gone from the list", pass: false, text: "T1 commits, so it disappears from T2’s list."}
+      - {at: 6, claim: "T2: 80", ends: false, broken: ["snapshot.{T1}"], text: "T2 now takes {T1} as finished and returns 80.", rule: "T2’s snapshot never changes. {T1} is still in the list, as the panel shows."}
+  - text: 100. {T1} is above the snapshot’s xmax, so it’s too new.
+    belief: Whatever is hidden is hidden because of xmax.
+    true_part: T2 does get 100, and xmax does hide some transactions.
+    fails: "{T1} got its number before T3 did, and T3 had finished. So {T1} is below xmax. Only the list hides it."
+    breaks_at: the reason
+    next: next-started
+    replay:
+      - {at: 6, look: "snapshot.{T1}", test: "above xmax?", pass: false, text: "T2 compares {T1} with the snapshot’s xmax."}
+      - {at: 6, claim: "T2: 100, hidden by xmax", ends: false, broken: ["snapshot.{T1}"], text: "T2 hides {T1} because it’s too new.", rule: "The number is right, but {T1} is below xmax. Without the list, T2 would have shown the 80."}
+real:
+  - {at: 6, look: "snapshot.{T1}", test: "in the list", pass: true, text: "T2 finds the version with 80, made by {T1}. That’s below xmax, but it’s in the list."}
+  - {at: 7, do: [7], look: Asha.1, test: "still counts", pass: true, text: "So for T2, {T1} hasn’t finished. T2 uses the version with 100 and never asks the commit log."}
+expect: {5: "{T1}:{T1+2}:{T1}", 7: "100"}
+takeaway: If a transaction is in the snapshot’s list, it stays hidden. What it did afterwards doesn’t matter.
+bridge: "{T1} was hidden without asking the commit log. So when does Postgres ask it?"
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/functions-info.html#FUNCTIONS-PG-SNAPSHOT-PARTS", section: "Postgres 19 docs, section 9.28.8: Transaction ID and snapshot information", supports: "The list holds transactions that were in progress at the time of the snapshot. A number below xmax that isn’t in the list had already finished."}

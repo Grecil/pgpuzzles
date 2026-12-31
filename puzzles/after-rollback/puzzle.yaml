@@ -1,0 +1,59 @@
+id: after-rollback
+slug: never-mind
+title: Never mind
+topic: row-versions
+skill: rollback
+kind: look inside
+level: tricky
+teaches: After a rollback both versions stay as they are, including the xmax on the old one
+needs: [undo-time, xmax-filled]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T1 takes 20 from Asha, thinks again, and rolls back.
+facts:
+  - xmin is the transaction that created a version. xmax is the one that replaced, deleted or locked it.
+  - T1’s number is {T1}.
+scene:
+  - {at: 0, text: "Asha has one version, with 100 and no xmax."}
+  - {at: 2, do: [1, 2], text: "T1 takes 20 from her. The old version has {T1} in xmax, and the new one has it in xmin."}
+question: T1 now rolls back. What is on the page right after that?
+key: B
+options:
+  - correct: true
+    text: Both versions, just as they are now.
+    rule: A rollback only marks the transaction. It doesn’t touch the versions that the transaction wrote or marked.
+    here: "The 100 still has {T1} in xmax, and the 80 is still there. Since {T1} rolled back, the first counts and the second doesn’t."
+  - text: Both versions, but the old one’s xmax is empty again.
+    belief: The rollback clears the mark, so that the old version counts again.
+    true_part: The old version does count again.
+    fails: That’s because {T1} is known to have rolled back. Nobody goes back to clear the number.
+    breaks_at: the old version’s xmax
+    next: xmax-filled
+    replay:
+      - {at: 3, do: [3], set: {Asha.1: {xmax: "0"}}, broken: [Asha.1], text: "T1 rolls back and empties the xmax it had filled in.", rule: "Clearing marks would mean going back to every row. Postgres leaves the number there and looks up what became of {T1}."}
+  - text: Only the old version. The new one is removed.
+    belief: A rollback removes what the transaction added.
+    true_part: The new version is useless now. Nobody will ever see it.
+    fails: Removing it is clean-up work, and a rollback doesn’t clean up.
+    breaks_at: the new version
+    next: undo-time
+    replay:
+      - {at: 3, do: [3], drop: [Asha.2], broken: [Asha.1], text: "T1 rolls back and takes its new version with it.", rule: "The version with 80 stays on the page until it’s cleaned up. It just doesn’t count."}
+  - text: Three versions. The 100 is written again as the newest one.
+    belief: Undoing is one more change, so it adds one more version.
+    true_part: Every update adds a version, so three would make sense if a rollback were an update.
+    fails: A rollback writes no rows. The first 100 is still there, and it’s good again.
+    breaks_at: the third version
+    next: undo-time
+    replay:
+      - {at: 3, do: [3], set: {Asha.3: {value: 100, xmin: "{T1}", state: committed}, Asha.1: {state: replaced}}, broken: [Asha.3], text: "T1 rolls back by adding the 100 again.", rule: "There’s no need to write the 100 again. It never went away."}
+real:
+  - {at: 3, do: [3], text: "T1 rolls back. Nothing on the page changes. The numbers now lead to a transaction that didn’t commit."}
+  - {at: 4, do: [4], text: "A new query looks {T1} up, skips the 80 and returns 100."}
+  - {at: 5, do: [5], text: "Later, a VACUUM cleans up. Only now does the version with 80 leave the page."}
+expect: {3.Asha: "100, 80", 4: "100", 5.Asha: "100"}
+takeaway: A rollback leaves both versions on the page. What changes is whether they count.
+bridge: That’s the storage side. Now for the people. Asha’s row is being changed, and someone wants to read it.
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/ddl-system-columns.html", section: "Postgres 19 docs, section 5.6: System columns", supports: "A version that you can still see may have a number in xmax. One reason is that the deleting transaction was rolled back."}
+    - {url: "https://www.postgresql.org/docs/19/sql-vacuum.html", section: "VACUUM", supports: "VACUUM removes dead versions and makes their space available again."}

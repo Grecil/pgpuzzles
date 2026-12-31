@@ -1,0 +1,62 @@
+id: undo-time
+slug: a-million-rows-too-many
+title: A million rows too many
+topic: row-versions
+skill: rollback
+kind: predict
+level: warm-up
+teaches: A rollback takes almost no time, because no rows are changed back
+needs: [old-version, crash-before-commit]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: The bank has grown to a million accounts. T1 adds 1 to every one of them, which takes a while. Then someone notices that it was the wrong table.
+facts:
+  - An update writes a new version of each row and leaves the old one in place.
+  - ROLLBACK cancels everything that the transaction did.
+only: [Asha]
+show: [ledger]
+committed: false
+scene:
+  - {at: 1, do: [{n: 1, note: "1,000,000 rows"}], text: "T1 begins. Asha’s row is one of a million."}
+  - {at: 2, do: [2], text: "T1 updates every row. That means writing a million new versions."}
+question: T1 now runs ROLLBACK. How long does it take, compared with the UPDATE?
+key: D
+options:
+  - correct: true
+    text: Almost no time, because it changes no rows back.
+    rule: A rollback marks the transaction as rolled back, and that’s all. The rows are left as they are.
+    here: The commit log gets one entry, for {T1}. The million old versions never left, so they count again at once.
+  - text: About as long, because every row has to be changed back.
+    belief: Undoing the work takes as much work.
+    true_part: A million new versions really were written, and they’re still there.
+    fails: The old versions are all still in place, so there’s nothing to change back.
+    breaks_at: the undo step
+    next: old-version
+    replay:
+      - {at: 2, claim: "T1: changing 1,000,000 rows back", ends: false, broken: [log], text: "T1 goes through all the rows and puts the old values back.", rule: "The old versions are still there with their old values. One entry in the commit log is enough to make them count again."}
+  - text: Longer, because the changes have to be found in the log first.
+    belief: The log is what a rollback is made from.
+    true_part: The log does hold a record of all those changes. It’s needed after a crash.
+    fails: A rollback doesn’t read the log. It has no change to look for.
+    breaks_at: reading the log
+    next: recovery-replay
+    replay:
+      - {at: 2, claim: "T1: reading the log backwards", ends: false, broken: [log], text: "T1 reads the log backwards to find what it changed.", rule: "Postgres never undoes changes from the log. It uses the log to repeat changes after a crash."}
+  - text: Almost no time, because the new versions were only in memory.
+    belief: Uncommitted changes aren’t in the table yet, so they can be thrown away.
+    true_part: It is almost instant.
+    fails: The new versions are in the table, committed or not. They stay there after the rollback too.
+    breaks_at: where the versions are
+    next: after-rollback
+    replay:
+      - {at: 4, do: [4], claim: "T1: memory thrown away", drop: [], broken: [log], text: "T1 throws its private copy of the rows away.", rule: "There is no private copy. In the proof, the table is just as large after the rollback as before it."}
+real:
+  - {at: 4, do: [4], text: "T1 rolls back. The commit log gets one new entry, and no row is touched."}
+  - {at: 6, do: [{n: 6, note: "100 times faster, and the table is as big as before: true"}], text: "Checking the clock: the ROLLBACK took less than a hundredth of the time. The table hasn’t become any smaller."}
+expect: {6: "true true"}
+takeaway: Postgres rolls back by marking the transaction, not by changing rows. That’s why it takes almost no time.
+bridge: So the million new versions are still there. What do they look like after the rollback?
+proof:
+  note: "Times differ between computers, so the script compares them instead of printing them. They come from Postgres’ own record of when each statement started and ended."
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/routine-vacuuming.html#VACUUM-FOR-SPACE-RECOVERY", section: "Postgres 19 docs, section 24.1.2: Recovering disk space", supports: "An update leaves the old version in place. Versions that nobody needs any more are cleaned up later by VACUUM."}
+    - {url: "https://www.postgresql.org/docs/19/ddl-system-columns.html", section: "Section 5.6: System columns", supports: "An attempted deletion that was rolled back can leave its number in xmax. So a rollback doesn’t go back to clean up the rows."}

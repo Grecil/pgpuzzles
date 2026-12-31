@@ -1,0 +1,5530 @@
+{
+ "v": 1,
+ "scenario": "puzzles/case-missing-money/case-missing-money.scenario.sql",
+ "title": "Case: the missing money",
+ "engine": {
+  "version": "19.0",
+  "major": 19,
+  "blockSize": 8192,
+  "walBlockSize": 8192,
+  "segSize": 16777216,
+  "checksums": false,
+  "ioMethod": "worker",
+  "build": "PostgreSQL 19.0 (Debian 19.0-2.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "image": "postgres@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8"
+ },
+ "server": {
+  "TimeZone": "UTC",
+  "DateStyle": "ISO, MDY",
+  "extra_float_digits": "1",
+  "lc_messages": "C",
+  "jit": "off",
+  "max_parallel_workers_per_gather": "0",
+  "autovacuum": "off",
+  "synchronize_seqscans": "off",
+  "checkpoint_timeout": "1d",
+  "max_wal_size": "4GB",
+  "bgwriter_lru_maxpages": "0",
+  "wal_writer_delay": "10s",
+  "deadlock_timeout": "100ms",
+  "wal_level": "replica",
+  "full_page_writes": "on"
+ },
+ "sessions": ["T1","T2"],
+ "rels": {
+  "accounts": {"kind":"table","am":"heap","columns":[{"name":"name","type":"text"},{"name":"balance","type":"int4"}]},
+  "accounts_pkey": {"kind":"index","am":"btree","columns":[{"name":"name","type":"text"}],"on":"accounts"}
+ },
+ "base": {"xid":670,"lsn":22798648},
+ "setup": "CREATE TABLE accounts (name text PRIMARY KEY, balance int);\nINSERT INTO accounts VALUES ('Asha', 100), ('Ben', 50);",
+ "steps": [
+  {
+   "i": 0,
+   "session": "obs",
+   "sql": "",
+   "note": "The starting data.",
+   "status": "ok",
+   "xids": {
+    "T1": {"xid":null,"snap":null,"iso":"read committed","inTxn":false},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 32,
+      "upper": 8120,
+      "special": 8192,
+      "lsn": 22674704,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,1],
+        "infomask": 2050,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,2],
+        "infomask": 2050,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID"],
+        "data": {"name":"Ben","balance":"50"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,1)","Asha","100"],["(0,2)","Ben","50"]]
+    }
+   },
+   "xact": {"669":"committed"}
+  },
+  {
+   "i": 1,
+   "session": "T1",
+   "sql": "BEGIN",
+   "status": "ok",
+   "result": {"command":"BEGIN","rows":null,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":{"xmin":670,"xmax":670,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [{"session":"T1","type":"virtualxid","target":"5/4","mode":"ExclusiveLock","granted":true}],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 32,
+      "upper": 8120,
+      "special": 8192,
+      "lsn": 22674704,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,1],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,2],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Ben","balance":"50"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,1)","Asha","100"],["(0,2)","Ben","50"]]
+    }
+   },
+   "xact": {"669":"committed"}
+  },
+  {
+   "i": 2,
+   "session": "T1",
+   "sql": "SELECT balance FROM accounts WHERE name = 'Asha'",
+   "status": "ok",
+   "result": {"command":"SELECT","rows":1,"columns":[{"name":"balance","type":"int4"}],"data":[["100"]]},
+   "xids": {
+    "T1": {"xid":null,"snap":{"xmin":670,"xmax":670,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"AccessShareLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"AccessShareLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/4","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 32,
+      "upper": 8120,
+      "special": 8192,
+      "lsn": 22674704,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,1],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,2],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Ben","balance":"50"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,1)","Asha","100"],["(0,2)","Ben","50"]]
+    }
+   },
+   "xact": {"669":"committed"}
+  },
+  {
+   "i": 3,
+   "session": "T2",
+   "sql": "BEGIN",
+   "status": "ok",
+   "result": {"command":"BEGIN","rows":null,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":{"xmin":670,"xmax":670,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":{"xmin":670,"xmax":670,"xip":[]},"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"AccessShareLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"AccessShareLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/4","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/4","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 32,
+      "upper": 8120,
+      "special": 8192,
+      "lsn": 22674704,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,1],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,2],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Ben","balance":"50"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,1)","Asha","100"],["(0,2)","Ben","50"]]
+    }
+   },
+   "xact": {"669":"committed"}
+  },
+  {
+   "i": 4,
+   "session": "T2",
+   "sql": "SELECT balance FROM accounts WHERE name = 'Asha'",
+   "status": "ok",
+   "result": {"command":"SELECT","rows":1,"columns":[{"name":"balance","type":"int4"}],"data":[["100"]]},
+   "xids": {
+    "T1": {"xid":null,"snap":{"xmin":670,"xmax":670,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":{"xmin":670,"xmax":670,"xip":[]},"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"AccessShareLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"AccessShareLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/4","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts","mode":"AccessShareLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"AccessShareLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/4","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 32,
+      "upper": 8120,
+      "special": 8192,
+      "lsn": 22674704,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,1],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,2],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Ben","balance":"50"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,1)","Asha","100"],["(0,2)","Ben","50"]]
+    }
+   },
+   "xact": {"669":"committed"}
+  },
+  {
+   "i": 5,
+   "session": "T1",
+   "sql": "UPDATE accounts SET balance = 70 WHERE name = 'Asha'",
+   "status": "ok",
+   "result": {"command":"UPDATE","rows":1,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":670,"snap":{"xmin":670,"xmax":670,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":{"xmin":670,"xmax":670,"xip":[]},"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"AccessShareLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"AccessShareLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"670","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/4","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts","mode":"AccessShareLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"AccessShareLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/4","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 36,
+      "upper": 8080,
+      "special": 8192,
+      "lsn": 22798720,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 258,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,2],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 0,
+        "ctid": [0,3],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"70"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,1)","Asha","100"],["(0,2)","Ben","50"]]
+    }
+   },
+   "xact": {"669":"committed","670":"in progress"}
+  },
+  {
+   "i": 6,
+   "session": "T1",
+   "sql": "COMMIT",
+   "status": "ok",
+   "result": {"command":"COMMIT","rows":null,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":null,"iso":"read committed","inTxn":false},
+    "T2": {"xid":null,"snap":{"xmin":671,"xmax":671,"xip":[]},"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T2","type":"relation","target":"accounts","mode":"AccessShareLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"AccessShareLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/4","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 36,
+      "upper": 8080,
+      "special": 8192,
+      "lsn": 22798720,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 258,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,2],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 0,
+        "ctid": [0,3],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"70"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,2)","Ben","50"],["(0,3)","Asha","70"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed"}
+  },
+  {
+   "i": 7,
+   "session": "T2",
+   "sql": "UPDATE accounts SET balance = 50 WHERE name = 'Asha'",
+   "status": "ok",
+   "result": {"command":"UPDATE","rows":1,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":null,"iso":"read committed","inTxn":false},
+    "T2": {"xid":671,"snap":{"xmin":671,"xmax":671,"xip":[]},"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T2","type":"relation","target":"accounts","mode":"AccessShareLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"AccessShareLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T2","type":"transactionid","target":"671","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/4","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 40,
+      "upper": 8040,
+      "special": 8192,
+      "lsn": 22798832,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,2],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 8450,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_UPDATED","HEAP_HOT_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 0,
+        "ctid": [0,4],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"50"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,2)","Ben","50"],["(0,3)","Asha","70"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed","671":"in progress"}
+  },
+  {
+   "i": 8,
+   "session": "T2",
+   "sql": "COMMIT",
+   "status": "ok",
+   "result": {"command":"COMMIT","rows":null,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":null,"iso":"read committed","inTxn":false},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 40,
+      "upper": 8040,
+      "special": 8192,
+      "lsn": 22798832,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,2],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 8450,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_UPDATED","HEAP_HOT_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 0,
+        "ctid": [0,4],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"50"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,2)","Ben","50"],["(0,4)","Asha","50"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed","671":"committed"}
+  },
+  {
+   "i": 9,
+   "session": "T1",
+   "sql": "BEGIN",
+   "status": "ok",
+   "result": {"command":"BEGIN","rows":null,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":{"xmin":672,"xmax":672,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [{"session":"T1","type":"virtualxid","target":"5/5","mode":"ExclusiveLock","granted":true}],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 40,
+      "upper": 8040,
+      "special": 8192,
+      "lsn": 22798832,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,2],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 0,
+        "ctid": [0,4],
+        "infomask": 10498,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"50"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,2)","Ben","50"],["(0,4)","Asha","50"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed","671":"committed"}
+  },
+  {
+   "i": 10,
+   "session": "T1",
+   "sql": "UPDATE accounts SET balance = balance - 10 WHERE name = 'Asha'",
+   "status": "ok",
+   "result": {"command":"UPDATE","rows":1,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":672,"snap":{"xmin":672,"xmax":672,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"672","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/5","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 44,
+      "upper": 8000,
+      "special": 8192,
+      "lsn": 22798944,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,2],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 672,
+        "ctid": [0,5],
+        "infomask": 8450,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_UPDATED","HEAP_HOT_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,2)","Ben","50"],["(0,4)","Asha","50"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed","671":"committed","672":"in progress"}
+  },
+  {
+   "i": 11,
+   "session": "T2",
+   "sql": "BEGIN",
+   "status": "ok",
+   "result": {"command":"BEGIN","rows":null,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":672,"snap":{"xmin":672,"xmax":672,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":{"xmin":672,"xmax":672,"xip":[]},"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"672","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/5","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/5","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 44,
+      "upper": 8000,
+      "special": 8192,
+      "lsn": 22798944,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 0,
+        "ctid": [0,2],
+        "infomask": 2306,
+        "infomask2": 2,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 672,
+        "ctid": [0,5],
+        "infomask": 8450,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_UPDATED","HEAP_HOT_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,2)","Ben","50"],["(0,4)","Asha","50"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed","671":"committed","672":"in progress"}
+  },
+  {
+   "i": 12,
+   "session": "T2",
+   "sql": "UPDATE accounts SET balance = balance - 10 WHERE name = 'Ben'",
+   "status": "ok",
+   "result": {"command":"UPDATE","rows":1,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":672,"snap":{"xmin":672,"xmax":672,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":673,"snap":{"xmin":672,"xmax":672,"xip":[]},"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"672","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/5","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T2","type":"transactionid","target":"673","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/5","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 48,
+      "upper": 7968,
+      "special": 8192,
+      "lsn": 22799016,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 673,
+        "ctid": [0,6],
+        "infomask": 258,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 672,
+        "ctid": [0,5],
+        "infomask": 8450,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_UPDATED","HEAP_HOT_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,2)","Ben","50"],["(0,4)","Asha","50"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed","671":"committed","672":"in progress","673":"in progress"}
+  },
+  {
+   "i": 13,
+   "session": "T1",
+   "sql": "UPDATE accounts SET balance = balance + 10 WHERE name = 'Ben'",
+   "status": "blocked",
+   "blocked": {
+    "by": ["T2"],
+    "lock": {"session":"T1","type":"transactionid","target":"673","mode":"ShareLock","granted":false}
+   },
+   "xids": {
+    "T1": {"xid":672,"snap":null,"iso":"read committed","inTxn":true},
+    "T2": {"xid":673,"snap":{"xmin":672,"xmax":672,"xip":[]},"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"672","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"tuple","target":"accounts (0,2)","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/5","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"673","mode":"ShareLock","granted":false},
+    {"session":"T2","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T2","type":"transactionid","target":"673","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/5","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 48,
+      "upper": 7968,
+      "special": 8192,
+      "lsn": 22799016,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 673,
+        "ctid": [0,6],
+        "infomask": 258,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 672,
+        "ctid": [0,5],
+        "infomask": 8450,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_UPDATED","HEAP_HOT_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,2)","Ben","50"],["(0,4)","Asha","50"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed","671":"committed","672":"in progress","673":"in progress"}
+  },
+  {
+   "i": 14,
+   "session": "T2",
+   "sql": "UPDATE accounts SET balance = balance + 10 WHERE name = 'Asha'",
+   "status": "error",
+   "error": {
+    "sqlstate": "40P01",
+    "message": "deadlock detected",
+    "detail": "Process T2 waits for ShareLock on transaction 672; blocked by process T1.\nProcess T1 waits for ShareLock on transaction 673; blocked by process T2."
+   },
+   "woke": [{"session":"T1","step":13,"result":{"command":"UPDATE","rows":1,"columns":[],"data":[]}}],
+   "xids": {
+    "T1": {"xid":672,"snap":{"xmin":672,"xmax":674,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"672","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/5","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 52,
+      "upper": 7936,
+      "special": 8192,
+      "lsn": 22799128,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 672,
+        "ctid": [0,7],
+        "infomask": 258,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 672,
+        "ctid": [0,5],
+        "infomask": 8450,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_UPDATED","HEAP_HOT_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,2)","Ben","50"],["(0,4)","Asha","50"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed","671":"committed","672":"in progress","673":"aborted"}
+  },
+  {
+   "i": 15,
+   "session": "T1",
+   "sql": "ROLLBACK",
+   "status": "ok",
+   "result": {"command":"ROLLBACK","rows":null,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":null,"iso":"read committed","inTxn":false},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 52,
+      "upper": 7936,
+      "special": 8192,
+      "lsn": 22799128,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 672,
+        "ctid": [0,7],
+        "infomask": 258,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 672,
+        "ctid": [0,5],
+        "infomask": 8450,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_UPDATED","HEAP_HOT_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,2)","Ben","50"],["(0,4)","Asha","50"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed","671":"committed","672":"aborted","673":"aborted"}
+  },
+  {
+   "i": 16,
+   "session": "T2",
+   "sql": "ROLLBACK",
+   "status": "ok",
+   "result": {"command":"ROLLBACK","rows":null,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":null,"iso":"read committed","inTxn":false},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 52,
+      "upper": 7936,
+      "special": 8192,
+      "lsn": 22799128,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 672,
+        "ctid": [0,7],
+        "infomask": 2306,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 672,
+        "ctid": [0,5],
+        "infomask": 10498,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_INVALID",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,2)","Ben","50"],["(0,4)","Asha","50"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed","671":"committed","672":"aborted","673":"aborted"}
+  },
+  {
+   "i": 17,
+   "session": "T1",
+   "sql": "UPDATE accounts SET balance = CASE name WHEN 'Asha' THEN 100 ELSE 50 END",
+   "status": "ok",
+   "result": {"command":"UPDATE","rows":2,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":null,"iso":"read committed","inTxn":false},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 60,
+      "upper": 7864,
+      "special": 8192,
+      "lsn": 22799312,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 258,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 8450,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_UPDATED","HEAP_HOT_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 0,
+        "ctid": [0,8],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 0,
+        "ctid": [0,9],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"100"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,8)","Ben","50"],["(0,9)","Asha","100"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed","671":"committed","672":"aborted","673":"aborted","674":"committed"}
+  },
+  {
+   "i": 18,
+   "session": "T1",
+   "sql": "BEGIN",
+   "status": "ok",
+   "result": {"command":"BEGIN","rows":null,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":{"xmin":675,"xmax":675,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [{"session":"T1","type":"virtualxid","target":"5/7","mode":"ExclusiveLock","granted":true}],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 60,
+      "upper": 7864,
+      "special": 8192,
+      "lsn": 22799312,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 0,
+        "ctid": [0,8],
+        "infomask": 10498,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 0,
+        "ctid": [0,9],
+        "infomask": 10498,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"100"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,8)","Ben","50"],["(0,9)","Asha","100"]]
+    }
+   },
+   "xact": {"669":"committed","670":"committed","671":"committed","672":"aborted","673":"aborted","674":"committed"}
+  },
+  {
+   "i": 19,
+   "session": "T1",
+   "sql": "UPDATE accounts SET balance = balance - 30 WHERE name = 'Asha'",
+   "status": "ok",
+   "result": {"command":"UPDATE","rows":1,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":675,"snap":{"xmin":675,"xmax":675,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"675","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/7","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 64,
+      "upper": 7824,
+      "special": 8192,
+      "lsn": 22799424,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 0,
+        "ctid": [0,8],
+        "infomask": 10498,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 8450,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_UPDATED","HEAP_HOT_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 0,
+        "ctid": [0,10],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"70"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,8)","Ben","50"],["(0,9)","Asha","100"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "in progress"
+   }
+  },
+  {
+   "i": 20,
+   "session": "T2",
+   "sql": "UPDATE accounts SET balance = balance - 50 WHERE name = 'Asha'",
+   "status": "blocked",
+   "blocked": {
+    "by": ["T1"],
+    "lock": {"session":"T2","type":"transactionid","target":"675","mode":"ShareLock","granted":false}
+   },
+   "xids": {
+    "T1": {"xid":675,"snap":{"xmin":675,"xmax":675,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":676,"snap":null,"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"675","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/7","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T2","type":"transactionid","target":"676","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"tuple","target":"accounts (0,9)","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/6","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"transactionid","target":"675","mode":"ShareLock","granted":false}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 64,
+      "upper": 7824,
+      "special": 8192,
+      "lsn": 22799424,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 0,
+        "ctid": [0,8],
+        "infomask": 10498,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 8450,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_UPDATED","HEAP_HOT_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 0,
+        "ctid": [0,10],
+        "infomask": 10242,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"70"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,8)","Ben","50"],["(0,9)","Asha","100"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "in progress",
+    "676": "in progress"
+   }
+  },
+  {
+   "i": 21,
+   "session": "T1",
+   "sql": "COMMIT",
+   "status": "ok",
+   "result": {"command":"COMMIT","rows":null,"columns":[],"data":[]},
+   "woke": [{"session":"T2","step":20,"result":{"command":"UPDATE","rows":1,"columns":[],"data":[]}}],
+   "xids": {
+    "T1": {"xid":null,"snap":null,"iso":"read committed","inTxn":false},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 68,
+      "upper": 7784,
+      "special": 8192,
+      "lsn": 22799592,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 0,
+        "ctid": [0,8],
+        "infomask": 10498,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 8450,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_UPDATED","HEAP_HOT_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 11,
+        "lpFlags": "normal",
+        "off": 7784,
+        "len": 36,
+        "xmin": 676,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 8338,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_KEYSHR_LOCK","HEAP_XMAX_LOCK_ONLY","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"20"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,8)","Ben","50"],["(0,11)","Asha","20"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "committed",
+    "676": "committed"
+   }
+  },
+  {
+   "i": 22,
+   "session": "T1",
+   "sql": "BEGIN",
+   "status": "ok",
+   "result": {"command":"BEGIN","rows":null,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":{"xmin":677,"xmax":677,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [{"session":"T1","type":"virtualxid","target":"5/8","mode":"ExclusiveLock","granted":true}],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 68,
+      "upper": 7784,
+      "special": 8192,
+      "lsn": 22799592,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 0,
+        "ctid": [0,8],
+        "infomask": 10498,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 11,
+        "lpFlags": "normal",
+        "off": 7784,
+        "len": 36,
+        "xmin": 676,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 8594,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMAX_KEYSHR_LOCK",
+         "HEAP_XMAX_LOCK_ONLY",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"20"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,8)","Ben","50"],["(0,11)","Asha","20"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "committed",
+    "676": "committed"
+   }
+  },
+  {
+   "i": 23,
+   "session": "T1",
+   "sql": "SELECT name FROM accounts WHERE name IN ('Asha', 'Ben') ORDER BY name FOR UPDATE",
+   "status": "ok",
+   "result": {"command":"SELECT","rows":2,"columns":[{"name":"name","type":"text"}],"data":[["Asha"],["Ben"]]},
+   "xids": {
+    "T1": {"xid":677,"snap":{"xmin":677,"xmax":677,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowShareLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowShareLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"677","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/8","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 68,
+      "upper": 7784,
+      "special": 8192,
+      "lsn": 22799744,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 677,
+        "ctid": [0,8],
+        "infomask": 8642,
+        "infomask2": 40962,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMAX_EXCL_LOCK",
+         "HEAP_XMAX_LOCK_ONLY",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 11,
+        "lpFlags": "normal",
+        "off": 7784,
+        "len": 36,
+        "xmin": 676,
+        "xmax": 677,
+        "ctid": [0,11],
+        "infomask": 8642,
+        "infomask2": 40962,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMAX_EXCL_LOCK",
+         "HEAP_XMAX_LOCK_ONLY",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"20"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,8)","Ben","50"],["(0,11)","Asha","20"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "committed",
+    "676": "committed",
+    "677": "in progress"
+   }
+  },
+  {
+   "i": 24,
+   "session": "T2",
+   "sql": "BEGIN",
+   "status": "ok",
+   "result": {"command":"BEGIN","rows":null,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":677,"snap":{"xmin":677,"xmax":677,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":{"xmin":677,"xmax":677,"xip":[]},"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowShareLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowShareLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"677","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/8","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/7","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 68,
+      "upper": 7784,
+      "special": 8192,
+      "lsn": 22799744,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 677,
+        "ctid": [0,8],
+        "infomask": 8642,
+        "infomask2": 40962,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMAX_EXCL_LOCK",
+         "HEAP_XMAX_LOCK_ONLY",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 11,
+        "lpFlags": "normal",
+        "off": 7784,
+        "len": 36,
+        "xmin": 676,
+        "xmax": 677,
+        "ctid": [0,11],
+        "infomask": 8642,
+        "infomask2": 40962,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMAX_EXCL_LOCK",
+         "HEAP_XMAX_LOCK_ONLY",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"20"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,8)","Ben","50"],["(0,11)","Asha","20"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "committed",
+    "676": "committed",
+    "677": "in progress"
+   }
+  },
+  {
+   "i": 25,
+   "session": "T2",
+   "sql": "SELECT name FROM accounts WHERE name IN ('Asha', 'Ben') ORDER BY name FOR UPDATE",
+   "status": "blocked",
+   "blocked": {
+    "by": ["T1"],
+    "lock": {"session":"T2","type":"transactionid","target":"677","mode":"ShareLock","granted":false}
+   },
+   "xids": {
+    "T1": {"xid":677,"snap":{"xmin":677,"xmax":677,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowShareLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowShareLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"677","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/8","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts","mode":"RowShareLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"RowShareLock","granted":true},
+    {"session":"T2","type":"tuple","target":"accounts (0,11)","mode":"AccessExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/7","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"transactionid","target":"677","mode":"ShareLock","granted":false}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 68,
+      "upper": 7784,
+      "special": 8192,
+      "lsn": 22799744,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 677,
+        "ctid": [0,8],
+        "infomask": 8642,
+        "infomask2": 40962,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMAX_EXCL_LOCK",
+         "HEAP_XMAX_LOCK_ONLY",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 11,
+        "lpFlags": "normal",
+        "off": 7784,
+        "len": 36,
+        "xmin": 676,
+        "xmax": 677,
+        "ctid": [0,11],
+        "infomask": 8642,
+        "infomask2": 40962,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMAX_EXCL_LOCK",
+         "HEAP_XMAX_LOCK_ONLY",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"20"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,8)","Ben","50"],["(0,11)","Asha","20"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "committed",
+    "676": "committed",
+    "677": "in progress"
+   }
+  },
+  {
+   "i": 26,
+   "session": "T1",
+   "sql": "UPDATE accounts SET balance = balance - 10 WHERE name = 'Asha'",
+   "status": "ok",
+   "result": {"command":"UPDATE","rows":1,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":677,"snap":{"xmin":677,"xmax":677,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowShareLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowShareLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"677","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/8","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts","mode":"RowShareLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"RowShareLock","granted":true},
+    {"session":"T2","type":"tuple","target":"accounts (0,11)","mode":"AccessExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/7","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"transactionid","target":"677","mode":"ShareLock","granted":false}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 72,
+      "upper": 7744,
+      "special": 8192,
+      "lsn": 22799816,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 677,
+        "ctid": [0,8],
+        "infomask": 8642,
+        "infomask2": 40962,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMAX_EXCL_LOCK",
+         "HEAP_XMAX_LOCK_ONLY",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 11,
+        "lpFlags": "normal",
+        "off": 7784,
+        "len": 36,
+        "xmin": 676,
+        "xmax": 677,
+        "ctid": [0,12],
+        "infomask": 8450,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"20"}
+       },
+       {
+        "lp": 12,
+        "lpFlags": "normal",
+        "off": 7744,
+        "len": 36,
+        "xmin": 677,
+        "xmax": 677,
+        "ctid": [0,12],
+        "infomask": 8338,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_KEYSHR_LOCK","HEAP_XMAX_LOCK_ONLY","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"10"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,8)","Ben","50"],["(0,11)","Asha","20"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "committed",
+    "676": "committed",
+    "677": "in progress"
+   }
+  },
+  {
+   "i": 27,
+   "session": "T1",
+   "sql": "UPDATE accounts SET balance = balance + 10 WHERE name = 'Ben'",
+   "status": "ok",
+   "result": {"command":"UPDATE","rows":1,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":677,"snap":{"xmin":677,"xmax":677,"xip":[]},"iso":"read committed","inTxn":true},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts","mode":"RowShareLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T1","type":"relation","target":"accounts_pkey","mode":"RowShareLock","granted":true},
+    {"session":"T1","type":"transactionid","target":"677","mode":"ExclusiveLock","granted":true},
+    {"session":"T1","type":"virtualxid","target":"5/8","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts","mode":"RowShareLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"RowShareLock","granted":true},
+    {"session":"T2","type":"tuple","target":"accounts (0,11)","mode":"AccessExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/7","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"transactionid","target":"677","mode":"ShareLock","granted":false}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 76,
+      "upper": 7712,
+      "special": 8192,
+      "lsn": 22799888,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 677,
+        "ctid": [0,13],
+        "infomask": 8450,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 11,
+        "lpFlags": "normal",
+        "off": 7784,
+        "len": 36,
+        "xmin": 676,
+        "xmax": 677,
+        "ctid": [0,12],
+        "infomask": 8450,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"20"}
+       },
+       {
+        "lp": 12,
+        "lpFlags": "normal",
+        "off": 7744,
+        "len": 36,
+        "xmin": 677,
+        "xmax": 677,
+        "ctid": [0,12],
+        "infomask": 8338,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_KEYSHR_LOCK","HEAP_XMAX_LOCK_ONLY","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"10"}
+       },
+       {
+        "lp": 13,
+        "lpFlags": "normal",
+        "off": 7712,
+        "len": 32,
+        "xmin": 677,
+        "xmax": 677,
+        "ctid": [0,13],
+        "infomask": 8338,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_KEYSHR_LOCK","HEAP_XMAX_LOCK_ONLY","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,8)","Ben","50"],["(0,11)","Asha","20"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "committed",
+    "676": "committed",
+    "677": "in progress"
+   }
+  },
+  {
+   "i": 28,
+   "session": "T1",
+   "sql": "COMMIT",
+   "status": "ok",
+   "result": {"command":"COMMIT","rows":null,"columns":[],"data":[]},
+   "woke": [
+    {
+     "session": "T2",
+     "step": 25,
+     "result": {"command":"SELECT","rows":2,"columns":[{"name":"name","type":"text"}],"data":[["Asha"],["Ben"]]}
+    }
+   ],
+   "xids": {
+    "T1": {"xid":null,"snap":null,"iso":"read committed","inTxn":false},
+    "T2": {"xid":678,"snap":{"xmin":678,"xmax":678,"xip":[]},"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T2","type":"relation","target":"accounts","mode":"RowShareLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"RowShareLock","granted":true},
+    {"session":"T2","type":"transactionid","target":"678","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/7","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 76,
+      "upper": 7712,
+      "special": 8192,
+      "lsn": 22800040,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 677,
+        "ctid": [0,13],
+        "infomask": 9474,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 11,
+        "lpFlags": "normal",
+        "off": 7784,
+        "len": 36,
+        "xmin": 676,
+        "xmax": 677,
+        "ctid": [0,12],
+        "infomask": 9474,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"20"}
+       },
+       {
+        "lp": 12,
+        "lpFlags": "normal",
+        "off": 7744,
+        "len": 36,
+        "xmin": 677,
+        "xmax": 678,
+        "ctid": [0,12],
+        "infomask": 8642,
+        "infomask2": 40962,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMAX_EXCL_LOCK",
+         "HEAP_XMAX_LOCK_ONLY",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"10"}
+       },
+       {
+        "lp": 13,
+        "lpFlags": "normal",
+        "off": 7712,
+        "len": 32,
+        "xmin": 677,
+        "xmax": 678,
+        "ctid": [0,13],
+        "infomask": 8642,
+        "infomask2": 40962,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMAX_EXCL_LOCK",
+         "HEAP_XMAX_LOCK_ONLY",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"60"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,12)","Asha","10"],["(0,13)","Ben","60"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "committed",
+    "676": "committed",
+    "677": "committed",
+    "678": "in progress"
+   }
+  },
+  {
+   "i": 29,
+   "session": "T2",
+   "sql": "UPDATE accounts SET balance = balance - 10 WHERE name = 'Ben'",
+   "status": "ok",
+   "result": {"command":"UPDATE","rows":1,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":null,"iso":"read committed","inTxn":false},
+    "T2": {"xid":678,"snap":{"xmin":678,"xmax":678,"xip":[]},"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T2","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts","mode":"RowShareLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"RowShareLock","granted":true},
+    {"session":"T2","type":"transactionid","target":"678","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/7","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 80,
+      "upper": 7680,
+      "special": 8192,
+      "lsn": 22800112,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 677,
+        "ctid": [0,13],
+        "infomask": 9474,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 11,
+        "lpFlags": "normal",
+        "off": 7784,
+        "len": 36,
+        "xmin": 676,
+        "xmax": 677,
+        "ctid": [0,12],
+        "infomask": 9474,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"20"}
+       },
+       {
+        "lp": 12,
+        "lpFlags": "normal",
+        "off": 7744,
+        "len": 36,
+        "xmin": 677,
+        "xmax": 678,
+        "ctid": [0,12],
+        "infomask": 8642,
+        "infomask2": 40962,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMAX_EXCL_LOCK",
+         "HEAP_XMAX_LOCK_ONLY",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"10"}
+       },
+       {
+        "lp": 13,
+        "lpFlags": "normal",
+        "off": 7712,
+        "len": 32,
+        "xmin": 677,
+        "xmax": 678,
+        "ctid": [0,14],
+        "infomask": 8450,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 14,
+        "lpFlags": "normal",
+        "off": 7680,
+        "len": 32,
+        "xmin": 678,
+        "xmax": 678,
+        "ctid": [0,14],
+        "infomask": 8338,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_KEYSHR_LOCK","HEAP_XMAX_LOCK_ONLY","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"50"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,12)","Asha","10"],["(0,13)","Ben","60"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "committed",
+    "676": "committed",
+    "677": "committed",
+    "678": "in progress"
+   }
+  },
+  {
+   "i": 30,
+   "session": "T2",
+   "sql": "UPDATE accounts SET balance = balance + 10 WHERE name = 'Asha'",
+   "status": "ok",
+   "result": {"command":"UPDATE","rows":1,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":null,"iso":"read committed","inTxn":false},
+    "T2": {"xid":678,"snap":{"xmin":678,"xmax":678,"xip":[]},"iso":"read committed","inTxn":true}
+   },
+   "locks": [
+    {"session":"T2","type":"relation","target":"accounts","mode":"RowExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts","mode":"RowShareLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"RowExclusiveLock","granted":true},
+    {"session":"T2","type":"relation","target":"accounts_pkey","mode":"RowShareLock","granted":true},
+    {"session":"T2","type":"transactionid","target":"678","mode":"ExclusiveLock","granted":true},
+    {"session":"T2","type":"virtualxid","target":"6/7","mode":"ExclusiveLock","granted":true}
+   ],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 84,
+      "upper": 7640,
+      "special": 8192,
+      "lsn": 22800184,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 677,
+        "ctid": [0,13],
+        "infomask": 9474,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 11,
+        "lpFlags": "normal",
+        "off": 7784,
+        "len": 36,
+        "xmin": 676,
+        "xmax": 677,
+        "ctid": [0,12],
+        "infomask": 9474,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"20"}
+       },
+       {
+        "lp": 12,
+        "lpFlags": "normal",
+        "off": 7744,
+        "len": 36,
+        "xmin": 677,
+        "xmax": 678,
+        "ctid": [0,15],
+        "infomask": 8450,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"10"}
+       },
+       {
+        "lp": 13,
+        "lpFlags": "normal",
+        "off": 7712,
+        "len": 32,
+        "xmin": 677,
+        "xmax": 678,
+        "ctid": [0,14],
+        "infomask": 8450,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 14,
+        "lpFlags": "normal",
+        "off": 7680,
+        "len": 32,
+        "xmin": 678,
+        "xmax": 678,
+        "ctid": [0,14],
+        "infomask": 8338,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_KEYSHR_LOCK","HEAP_XMAX_LOCK_ONLY","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 15,
+        "lpFlags": "normal",
+        "off": 7640,
+        "len": 36,
+        "xmin": 678,
+        "xmax": 678,
+        "ctid": [0,15],
+        "infomask": 8338,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_KEYSHR_LOCK","HEAP_XMAX_LOCK_ONLY","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"20"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,12)","Asha","10"],["(0,13)","Ben","60"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "committed",
+    "676": "committed",
+    "677": "committed",
+    "678": "in progress"
+   }
+  },
+  {
+   "i": 31,
+   "session": "T2",
+   "sql": "COMMIT",
+   "status": "ok",
+   "result": {"command":"COMMIT","rows":null,"columns":[],"data":[]},
+   "xids": {
+    "T1": {"xid":null,"snap":null,"iso":"read committed","inTxn":false},
+    "T2": {"xid":null,"snap":null,"iso":"read committed","inTxn":false}
+   },
+   "locks": [],
+   "heap": {
+    "accounts": [
+     {
+      "rel": "accounts",
+      "block": 0,
+      "size": 8192,
+      "lower": 84,
+      "upper": 7640,
+      "special": 8192,
+      "lsn": 22800184,
+      "pruneXid": 669,
+      "tuples": [
+       {
+        "lp": 1,
+        "lpFlags": "normal",
+        "off": 8152,
+        "len": 36,
+        "xmin": 669,
+        "xmax": 670,
+        "ctid": [0,3],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 2,
+        "lpFlags": "normal",
+        "off": 8120,
+        "len": 32,
+        "xmin": 669,
+        "xmax": 674,
+        "ctid": [0,8],
+        "infomask": 1282,
+        "infomask2": 16386,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_COMMITTED","HEAP_XMAX_COMMITTED","HEAP_HOT_UPDATED"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 3,
+        "lpFlags": "normal",
+        "off": 8080,
+        "len": 36,
+        "xmin": 670,
+        "xmax": 671,
+        "ctid": [0,4],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 4,
+        "lpFlags": "normal",
+        "off": 8040,
+        "len": 36,
+        "xmin": 671,
+        "xmax": 674,
+        "ctid": [0,9],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"50"}
+       },
+       {
+        "lp": 5,
+        "lpFlags": "normal",
+        "off": 8000,
+        "len": 36,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,5],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"40"}
+       },
+       {
+        "lp": 6,
+        "lpFlags": "normal",
+        "off": 7968,
+        "len": 32,
+        "xmin": 673,
+        "xmax": 0,
+        "ctid": [0,6],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"40"}
+       },
+       {
+        "lp": 7,
+        "lpFlags": "normal",
+        "off": 7936,
+        "len": 32,
+        "xmin": 672,
+        "xmax": 0,
+        "ctid": [0,7],
+        "infomask": 10754,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMIN_INVALID","HEAP_XMAX_INVALID","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 8,
+        "lpFlags": "normal",
+        "off": 7904,
+        "len": 32,
+        "xmin": 674,
+        "xmax": 677,
+        "ctid": [0,13],
+        "infomask": 9474,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 9,
+        "lpFlags": "normal",
+        "off": 7864,
+        "len": 36,
+        "xmin": 674,
+        "xmax": 675,
+        "ctid": [0,10],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"100"}
+       },
+       {
+        "lp": 10,
+        "lpFlags": "normal",
+        "off": 7824,
+        "len": 36,
+        "xmin": 675,
+        "xmax": 676,
+        "ctid": [0,11],
+        "infomask": 9474,
+        "infomask2": 49154,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"70"}
+       },
+       {
+        "lp": 11,
+        "lpFlags": "normal",
+        "off": 7784,
+        "len": 36,
+        "xmin": 676,
+        "xmax": 677,
+        "ctid": [0,12],
+        "infomask": 9474,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_XMAX_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"20"}
+       },
+       {
+        "lp": 12,
+        "lpFlags": "normal",
+        "off": 7744,
+        "len": 36,
+        "xmin": 677,
+        "xmax": 678,
+        "ctid": [0,15],
+        "infomask": 8450,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Asha","balance":"10"}
+       },
+       {
+        "lp": 13,
+        "lpFlags": "normal",
+        "off": 7712,
+        "len": 32,
+        "xmin": 677,
+        "xmax": 678,
+        "ctid": [0,14],
+        "infomask": 8450,
+        "infomask2": 57346,
+        "hoff": 24,
+        "flags": [
+         "HEAP_HASVARWIDTH",
+         "HEAP_XMIN_COMMITTED",
+         "HEAP_UPDATED",
+         "HEAP_KEYS_UPDATED",
+         "HEAP_HOT_UPDATED",
+         "HEAP_ONLY_TUPLE"
+        ],
+        "data": {"name":"Ben","balance":"60"}
+       },
+       {
+        "lp": 14,
+        "lpFlags": "normal",
+        "off": 7680,
+        "len": 32,
+        "xmin": 678,
+        "xmax": 678,
+        "ctid": [0,14],
+        "infomask": 8338,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_KEYSHR_LOCK","HEAP_XMAX_LOCK_ONLY","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Ben","balance":"50"}
+       },
+       {
+        "lp": 15,
+        "lpFlags": "normal",
+        "off": 7640,
+        "len": 36,
+        "xmin": 678,
+        "xmax": 678,
+        "ctid": [0,15],
+        "infomask": 8338,
+        "infomask2": 32770,
+        "hoff": 24,
+        "flags": ["HEAP_HASVARWIDTH","HEAP_XMAX_KEYSHR_LOCK","HEAP_XMAX_LOCK_ONLY","HEAP_UPDATED","HEAP_ONLY_TUPLE"],
+        "data": {"name":"Asha","balance":"20"}
+       }
+      ]
+     }
+    ]
+   },
+   "rows": {
+    "accounts": {
+     "columns": [{"name":"ctid","type":"tid"},{"name":"name","type":"text"},{"name":"balance","type":"int4"}],
+     "data": [["(0,14)","Ben","50"],["(0,15)","Asha","20"]]
+    }
+   },
+   "xact": {
+    "669": "committed",
+    "670": "committed",
+    "671": "committed",
+    "672": "aborted",
+    "673": "aborted",
+    "674": "committed",
+    "675": "committed",
+    "676": "committed",
+    "677": "committed",
+    "678": "committed"
+   }
+  }
+ ]
+}

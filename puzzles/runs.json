@@ -1,0 +1,214 @@
+{
+ "puzzles/above-xmax/above-xmax.scenario.sql": {
+  "runs": 20,
+  "recording": "f5c656e88d7bd6a1"
+ },
+ "puzzles/after-a-delete/after-a-delete.scenario.sql": {
+  "runs": 20,
+  "recording": "73b49ed521ace0bf"
+ },
+ "puzzles/after-rollback/after-rollback.scenario.sql": {
+  "runs": 20,
+  "recording": "8d1228f35dd8eab"
+ },
+ "puzzles/app-writes-back/app-writes-back.scenario.sql": {
+  "runs": 20,
+  "recording": "b96d932b2ea47838"
+ },
+ "puzzles/both-lock/both-lock.scenario.sql": {
+  "runs": 20,
+  "recording": "cb3c6f7244fbf7dd"
+ },
+ "puzzles/build-snapshot/build-snapshot.scenario.sql": {
+  "runs": 20,
+  "recording": "8b7b609e562239ee"
+ },
+ "puzzles/case-crash/case-crash.scenario.sql": {
+  "runs": 20,
+  "recording": "486e1032f1122d51"
+ },
+ "puzzles/case-missing-money/case-missing-money.scenario.sql": {
+  "runs": 20,
+  "recording": "cc521bda7c80c92b"
+ },
+ "puzzles/compare-and-write/compare-and-write.scenario.sql": {
+  "runs": 20,
+  "recording": "f095cd1ffc94dbc4"
+ },
+ "puzzles/count-twice/count-twice.scenario.sql": {
+  "runs": 20,
+  "recording": "e7150b3df214165d"
+ },
+ "puzzles/crash-before-commit/crash-before-commit.scenario.sql": {
+  "runs": 20,
+  "recording": "4b23a496a3792bde"
+ },
+ "puzzles/finished-rolled-back/finished-rolled-back.scenario.sql": {
+  "runs": 20,
+  "recording": "4731a098bd27a510"
+ },
+ "puzzles/first-query/first-query.scenario.sql": {
+  "runs": 20,
+  "recording": "ca7a0cfa26660789"
+ },
+ "puzzles/four-versions/four-versions.scenario.sql": {
+  "runs": 20,
+  "recording": "2103d2c5c1422fef"
+ },
+ "puzzles/guarded-withdrawal/guarded-withdrawal.scenario.sql": {
+  "runs": 20,
+  "recording": "38c08076e102a860"
+ },
+ "puzzles/in-list/in-list.scenario.sql": {
+  "runs": 20,
+  "recording": "18674e3f28445493"
+ },
+ "puzzles/insert-and-change/insert-and-change.scenario.sql": {
+  "runs": 20,
+  "recording": "154ea821bdd22bb0"
+ },
+ "puzzles/many-rows/many-rows.scenario.sql": {
+  "runs": 20,
+  "recording": "faa63ffa1247b6ac"
+ },
+ "puzzles/next-started/next-started.scenario.sql": {
+  "runs": 20,
+  "recording": "c47d50326a414b41"
+ },
+ "puzzles/number-when/number-when.scenario.sql": {
+  "runs": 20,
+  "recording": "ebcca17a5e641d33"
+ },
+ "puzzles/number-why/number-why.scenario.sql": {
+  "runs": 20,
+  "recording": "c3635bd7fdb80a1"
+ },
+ "puzzles/old-version/old-version.scenario.sql": {
+  "runs": 20,
+  "recording": "cfff053a149c3bd6"
+ },
+ "puzzles/one-locks/one-locks.scenario.sql": {
+  "runs": 20,
+  "recording": "30877790a7e28e5b"
+ },
+ "puzzles/one-update/one-update.scenario.sql": {
+  "runs": 20,
+  "recording": "e9aa944554f770f6"
+ },
+ "puzzles/opposite-transfers/opposite-transfers.scenario.sql": {
+  "runs": 20,
+  "recording": "c64c766272df6a55"
+ },
+ "puzzles/opposite-transfers/other-victim.scenario.sql": {
+  "runs": 20,
+  "recording": "6cf83dd31cd19f2e"
+ },
+ "puzzles/own-changes/own-changes.scenario.sql": {
+  "runs": 20,
+  "recording": "19645f913c2993ad"
+ },
+ "puzzles/read-vs-writer/read-vs-writer.scenario.sql": {
+  "runs": 20,
+  "recording": "c5115b631bb12606"
+ },
+ "puzzles/recheck-where/recheck-where.scenario.sql": {
+  "runs": 20,
+  "recording": "3a0e8626ad3db72"
+ },
+ "puzzles/recheck-where/row-checks.scenario.sql": {
+  "runs": 20,
+  "recording": "2f3ea21e51c2a3a1"
+ },
+ "puzzles/recovery-replay/recovery-replay.scenario.sql": {
+  "runs": 20,
+  "recording": "724278c1b1c91d27"
+ },
+ "puzzles/rr-already-committed/rr-already-committed.scenario.sql": {
+  "runs": 20,
+  "recording": "547f08df94fe15b"
+ },
+ "puzzles/rr-rolls-back/rr-rolls-back.scenario.sql": {
+  "runs": 20,
+  "recording": "8aafeb45a77b609f"
+ },
+ "puzzles/rr-still-running/rr-still-running.scenario.sql": {
+  "runs": 20,
+  "recording": "296ecb1ae8de13ed"
+ },
+ "puzzles/running-list/running-list.scenario.sql": {
+  "runs": 20,
+  "recording": "352e2ed347539be9"
+ },
+ "puzzles/same-order/same-order.scenario.sql": {
+  "runs": 20,
+  "recording": "40ba69f198c90fdb"
+ },
+ "puzzles/should-it-wait/should-it-wait.scenario.sql": {
+  "runs": 20,
+  "recording": "8a31a6a0a105df35"
+ },
+ "puzzles/slow-read/slow-read.scenario.sql": {
+  "runs": 20,
+  "recording": "b34fce028c9fd3cd"
+ },
+ "puzzles/slow-update/slow-update.scenario.sql": {
+  "runs": 20,
+  "recording": "cbae13a26b66bad3"
+ },
+ "puzzles/three-changes/three-changes.scenario.sql": {
+  "runs": 20,
+  "recording": "33ce579a7afa1e76"
+ },
+ "puzzles/three-in-a-circle/three-in-a-circle.scenario.sql": {
+  "runs": 20,
+  "recording": "ecd8d2e978348070"
+ },
+ "puzzles/two-withdrawals/two-withdrawals.scenario.sql": {
+  "runs": 20,
+  "recording": "3efb42bf0c38c112"
+ },
+ "puzzles/undo-time/undo-time.scenario.sql": {
+  "runs": 20,
+  "recording": "fe19a02b09cc31b4"
+ },
+ "puzzles/waits-for-which/waits-for-which.scenario.sql": {
+  "runs": 20,
+  "recording": "4328ed540e49ba12"
+ },
+ "puzzles/what-to-retry/what-to-retry.scenario.sql": {
+  "runs": 20,
+  "recording": "b68725a02aee1541"
+ },
+ "puzzles/which-level/which-level.scenario.sql": {
+  "runs": 20,
+  "recording": "2cfedd52ad3453d"
+ },
+ "puzzles/whole-database/whole-database.scenario.sql": {
+  "runs": 20,
+  "recording": "595da45037af14d3"
+ },
+ "puzzles/why-error/why-error.scenario.sql": {
+  "runs": 20,
+  "recording": "56418a8bdf20dd12"
+ },
+ "puzzles/why-not-live/why-not-live.scenario.sql": {
+  "runs": 20,
+  "recording": "17d5238a6d844936"
+ },
+ "puzzles/why-running-first/why-running-first.scenario.sql": {
+  "runs": 20,
+  "recording": "d234df6646528917"
+ },
+ "puzzles/write-vs-writer/write-vs-writer.scenario.sql": {
+  "runs": 20,
+  "recording": "2b51e18191e4c23"
+ },
+ "puzzles/writer-rolls-back/writer-rolls-back.scenario.sql": {
+  "runs": 20,
+  "recording": "9daaadb12f4cc0c2"
+ },
+ "puzzles/xmax-filled/xmax-filled.scenario.sql": {
+  "runs": 20,
+  "recording": "4e60c00581b66308"
+ }
+}

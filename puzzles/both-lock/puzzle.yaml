@@ -1,0 +1,61 @@
+id: both-lock
+slug: both-apps-lock
+title: Both apps lock
+topic: same-row
+skill: lost-updates
+kind: contrast
+level: tricky
+teaches: SELECT FOR UPDATE waits, then returns the newest version
+needs: [one-locks]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: Now both apps read with FOR UPDATE. T1 got there first and has written 70. T2 is waiting at its read.
+facts:
+  - SELECT ... FOR UPDATE locks the row until the transaction ends.
+  - Both run in Read Committed.
+scene:
+  - {at: 2, do: [1, 2], text: "T1 locks Asha’s row and reads 100."}
+  - {at: 4, do: [3, 4], text: "T2 wants to lock and read the same row. It has to wait."}
+  - {at: 5, do: [5], text: "T1 writes 70. Next, it commits."}
+question: T1 commits. What does T2’s SELECT ... FOR UPDATE return?
+key: D
+options:
+  - correct: true
+    text: 70, the newest balance.
+    rule: In Read Committed, a locking read waits, and then returns the version that it managed to lock. That’s the newest one.
+    here: T1’s 70 is committed by then. T2 locks that version, reads 70, and its app works out the right result.
+  - text: 100, because the SELECT started before T1 committed.
+    belief: A SELECT shows its snapshot, with a lock or without one.
+    true_part: A plain SELECT would return 100 here.
+    fails: Locking an old version would be useless. T2 has to lock the current one, and it returns what it locked.
+    breaks_at: the version it returns
+    next: slow-read
+    replay:
+      - {at: 6, do: [6], text: "T1 commits. Asha has 70."}
+      - {at: 6, claim: "T2: 100", ends: false, look: Asha.1, test: "in the snapshot", pass: true, broken: [Asha.1], text: "T2 returns what its snapshot shows.", rule: "FOR UPDATE returns the version that it locks. Nobody can lock the 100 any more, because it’s been replaced."}
+  - text: No rows, because the row it was waiting for has been replaced.
+    belief: T2 waited for the old version, and that one is gone.
+    true_part: The version that T2 found first really has been replaced.
+    fails: T2 follows the row to its newest version. It would only drop it if it no longer matched.
+    breaks_at: Asha’s newest version
+    next: guarded-withdrawal
+    replay:
+      - {at: 6, do: [6], text: "T1 commits. The version with 100 has been replaced."}
+      - {at: 6, claim: "T2: no rows", ends: false, broken: [Asha.2], text: "T2’s version is gone, so it returns nothing.", rule: "T2 follows the row to the version with 70. It’s still Asha, so it still matches."}
+  - text: An error, because the row changed while it waited.
+    belief: A lock can’t be granted on something that has changed.
+    true_part: In Repeatable Read, that’s what you’d get.
+    fails: In Read Committed, T2 simply takes the newest version.
+    breaks_at: T2 waking up
+    next: rr-still-running
+    replay:
+      - {at: 6, do: [6], text: "T1 commits. Asha’s row has changed."}
+      - {at: 6, claim: "T2: ERROR: row has changed", ends: false, broken: [log], text: "T2 gives up.", rule: "There’s no such error in Read Committed. T2 goes on with the newest version."}
+real:
+  - {at: 6, do: [6], woke: T2, look: Asha.2, test: "newest version", pass: true, text: "T1 commits. T2 wakes up, locks the newest version and returns 70."}
+  - {at: 8, do: [7, 8], text: "The app takes 50 from 70, writes 20 and commits. Nothing is lost."}
+expect: {4: "waits for T1", 6.T2: "70", 8.rows: "Asha 20, Ben 50"}
+takeaway: FOR UPDATE waits, and then hands you the newest balance. If every app does it, no update gets lost.
+bridge: FOR UPDATE works, but the row is locked from the read on. Can a write protect itself without that?
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED", section: "Postgres 19 docs, section 13.2.1: Read Committed", supports: "With SELECT FOR UPDATE, it’s the updated version of the row that’s locked and returned."}

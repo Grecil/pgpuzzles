@@ -1,0 +1,60 @@
+id: writer-rolls-back
+slug: a-gift-taken-back
+title: A gift taken back
+topic: row-versions
+skill: reading-writing
+kind: predict
+level: tricky
+teaches: If the first writer rolls back, the waiting update carries on from the original row
+needs: [write-vs-writer, after-rollback]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T1 was giving 20 to Ben, and T2 is waiting to add 5. Then T1 changes its mind and rolls back.
+facts:
+  - T2 can’t change Ben’s row until T1 has ended.
+  - Both use the default isolation level, Read Committed.
+scene:
+  - {at: 2, do: [1, 2], text: "Ben had 50. T1 gives him 20 but hasn’t committed."}
+  - {at: 3, do: [3], before_wake: true, wait: Ben.1, text: "T2 wants to add 5 to Ben’s balance. It’s waiting for T1. Next, T1 rolls back."}
+question: T1 rolls back. What does T2 do, and what does Ben have in the end?
+key: D
+options:
+  - correct: true
+    text: T2 carries on from the original 50, so Ben has 55.
+    rule: If the first transaction rolls back, its change never counted. The waiting update goes on with the version it first found.
+    here: "{T1} rolled back, so the version with 50 is still good. T2 adds 5 to it."
+  - text: T2 fails, because the row was changed while it waited. Ben has 50.
+    belief: Any change during the wait is a conflict.
+    true_part: In Repeatable Read, T2 would fail if T1 had committed.
+    fails: T1 didn’t commit. Its change doesn’t count for anyone, so there is no conflict.
+    breaks_at: T2 waking up
+    next: rr-rolls-back
+    replay:
+      - {at: 4, do: [4], before_wake: true, text: "T1 rolls back."}
+      - {at: 4, before_wake: true, claim: "T2: ERROR: row was changed", broken: [log], text: "T2 finds that someone was at the row, and gives up.", rule: "A change that was rolled back never happened, as far as T2 is concerned."}
+  - text: T2 carries on from the newest version, 70, so Ben has 75.
+    belief: The waiting update always builds on the newest version in the table.
+    true_part: The version with 70 is still on the page, and it is the newest one.
+    fails: It belongs to {T1}, which rolled back. A version like that never counts.
+    breaks_at: the version with 70
+    next: after-rollback
+    replay:
+      - {at: 4, do: [4], before_wake: true, text: "T1 rolls back. Its version is still on the page."}
+      - {at: 4, before_wake: true, set: {Ben.3: {value: 75, xmin: "{T2}", state: committed}}, claim: "T2: UPDATE 1", broken: [Ben.2, Ben.3], text: "T2 adds 5 to the newest version it finds.", rule: "T2 looks up who made the 70. {T1} rolled back, so nobody may build on it."}
+  - text: T2 updates nothing, because the row it waited for is gone.
+    belief: The rollback takes the row away from under T2.
+    true_part: Sometimes an update does come back from a wait with nothing to do.
+    fails: Nothing has gone. T2’s version, the one with 50, is right where it was.
+    breaks_at: the version with 50
+    next: after-rollback
+    replay:
+      - {at: 4, do: [4], before_wake: true, claim: "T2: UPDATE 0", broken: [log], text: "T2 no longer finds its row, and updates nothing.", rule: "A rollback removes no rows. The version with 50 is still there, and it still matches."}
+real:
+  - {at: 4, do: [4], before_wake: true, text: "T1 rolls back. Nothing on the page changes, but the 70 will never count."}
+  - {at: 4, before_wake: true, look: Ben.1, test: "still counts", pass: true, text: "T2 wakes up. {T1} rolled back, so the version with 50 is still the right one."}
+  - {at: 4, woke: T2, text: "T2 adds its 5 to the 50. Ben has 55."}
+expect: {3: "waits for T1", 4.T2: "UPDATE 1", 4.rows: "Asha 100, Ben 55"}
+takeaway: A change that was rolled back never counted. Whoever was waiting carries on as if it hadn’t happened.
+bridge: You now know versions, numbers, the running list, the commit log and rollbacks. Time to use them all at once.
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED", section: "Postgres 19 docs, section 13.2.1: Read Committed", supports: "If the first updater rolls back, the second goes ahead with updating the row it originally found."}

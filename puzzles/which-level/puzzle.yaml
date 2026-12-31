@@ -1,0 +1,63 @@
+id: which-level
+slug: case-the-unlabelled-transaction
+title: "Case: the unlabelled transaction"
+topic: snapshots
+skill: case
+kind: combine
+level: tricky
+teaches: If two queries in one transaction have different snapshots, it’s Read Committed
+needs: [count-twice, build-snapshot]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: An old script opens a transaction, and nobody knows which isolation level it uses. You print its snapshot twice, before and after T1 commits.
+facts:
+  - A snapshot is xmin:xmax:list.
+  - Both queries run in the same open transaction.
+  - In Postgres, Read Uncommitted works just like Read Committed. The script doesn’t ask for it.
+show: [{snapshot: {of: T2, title: "Latest snapshot printed"}}]
+scene:
+  - {at: 2, do: [1, 2], text: "T1 takes 20 from Asha and hasn’t committed."}
+  - {at: 5, do: [3, {n: 4, sql: "BEGIN …;"}, 5], text: "T3 gives 1 to Ben. Then the script opens its transaction. The first snapshot lists {T1} as running."}
+  - {at: 7, do: [6, 7], text: "T1 commits. The second snapshot is {T1+2}:{T1+2}, with an empty list."}
+question: Which isolation level does the script’s transaction use?
+key: A
+options:
+  - correct: true
+    text: Read Committed, because each query got its own snapshot.
+    rule: Read Committed takes a new snapshot for every statement. In the stricter levels, one transaction has one snapshot.
+    here: The first snapshot has {T1} in its list, and the second one doesn’t. So a new one was taken in between.
+  - text: Repeatable Read, because both belong to one transaction.
+    belief: A transaction’s view may move forward, as long as it’s one transaction.
+    true_part: Repeatable Read is all about one transaction and its snapshot.
+    fails: There, the two lines would be the same. The snapshot is taken once and never changes.
+    breaks_at: the second snapshot
+    next: running-list
+    replay:
+      - {at: 7, look: snapshot, test: "same as before?", pass: false, text: "Repeatable Read would keep its first snapshot."}
+      - {at: 7, claim: "T2: repeatable read", ends: false, broken: [snapshot], text: "But the second one is different.", rule: "In Repeatable Read, the list would still have {T1} in it. This one has moved on."}
+  - text: You can’t tell. A snapshot’s list changes when others commit.
+    belief: A snapshot follows what’s going on.
+    true_part: Something did change because T1 committed.
+    fails: A snapshot never changes. If the output is different, it’s a different snapshot.
+    breaks_at: the second snapshot
+    next: in-list
+    replay:
+      - {at: 7, look: snapshot, test: "the same snapshot?", pass: false, text: "It might be the same snapshot, just brought up to date."}
+      - {at: 7, claim: "T2: any level", ends: false, broken: [snapshot], text: "Then every level would look like this.", rule: "Snapshots aren’t brought up to date. Only Read Committed replaces them during a transaction."}
+  - text: Read Uncommitted, because the first one shows a running transaction.
+    belief: Listing a running transaction means being able to see its work.
+    true_part: The first snapshot does mention {T1} while it’s running.
+    fails: It’s listed so that its work can be hidden. Every level does that.
+    breaks_at: the first snapshot
+    next: running-list
+    replay:
+      - {at: 5, look: "snapshot.{T1}", test: "running, so visible", pass: true, text: "The first snapshot has {T1} in it, which hadn’t committed."}
+      - {at: 5, claim: "T2: read uncommitted", ends: false, broken: ["snapshot.{T1}"], text: "So the script can see uncommitted work.", rule: "The list says whom to hide, not whom to show. No level in Postgres shows uncommitted work."}
+real:
+  - {at: 7, look: snapshot, test: "a new snapshot", pass: true, text: "The two lines are different, so the second query took a new snapshot. Of the levels that Postgres really has, only Read Committed does that."}
+  - {at: 8, do: [8], text: "You ask the transaction itself. It says “read committed”."}
+expect: {5: "{T1}:{T1+2}:{T1}", 7: "{T1+2}:{T1+2}:", 8: "read committed"}
+takeaway: A new snapshot for each statement means Read Committed. One for the whole transaction means a stricter level.
+bridge: You know what everyone can see. The next topic is about what happens when they reach for the same row.
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/transaction-iso.html", section: "Postgres 19 docs, section 13.2: Transaction isolation", supports: "Read Committed starts each command with a new snapshot. Repeatable Read uses one from its first statement. Read Uncommitted behaves like Read Committed."}

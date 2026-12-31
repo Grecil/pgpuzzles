@@ -1,0 +1,71 @@
+id: build-snapshot
+slug: take-the-picture
+title: Take the picture
+topic: snapshots
+skill: inside
+kind: build
+level: tricky
+teaches: A snapshot is three things, xmin, xmax and the list of transactions that are still running
+needs: [count-twice, running-list]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: Five transactions have changed something. Two of them are still running. Now a new query starts and takes a snapshot.
+facts:
+  - A snapshot is written as xmin:xmax:list.
+  - "xmin is the oldest transaction that’s still running. Everything before it has finished. xmax is one past the newest finished one. Everything from there on is too new."
+  - The list holds those in between that are still running.
+tokens: {}
+committed: false
+cells: false
+show: [numbers]
+show_after: [{snapshot: {of: T1, at: 10}}]
+legend: ""
+scene:
+  - {at: 1, do: [1], text: "{Ben.2@1} gives 1 to Ben and commits."}
+  - {at: 3, do: [2, 3], text: "{T2} takes 20 from Asha. It stays open."}
+  - {at: 6, do: [4, 5, 6], text: "{T1} takes 5 from Ben and rolls back."}
+  - {at: 8, do: [7, 8], text: "{T3} gives 10 to Chen. It stays open too."}
+  - {at: 9, do: [9], text: "{Dev.2@9} gives 1 to Dev and commits. Next, a new query takes its snapshot."}
+question: Which snapshot does the new query get?
+key: B
+options:
+  - correct: true
+    text: "{T2}:{Dev.2@9+1}:{T2},{T3}"
+    rule: xmin is the oldest one still running, xmax is one past the newest finished one, and the list holds the running ones in between.
+    here: "{T2} is the oldest one still running. {Dev.2@9} is the newest finished one, so xmax is {Dev.2@9+1}. {T2} and {T3} are still running."
+  - text: "{T2}:{Dev.2@9+1}:{T2},{T1},{T3}"
+    belief: The list holds everything that hasn’t committed.
+    true_part: "{T1} didn’t commit. It rolled back, and its change doesn’t count."
+    fails: The list is only about who is still running. {T1} has finished. How it ended is a matter for the commit log.
+    breaks_at: "{T1} in the list"
+    next: finished-rolled-back
+    replay:
+      - {at: 9, look: "numbers.{T1}", test: "committed?", pass: false, text: "{T1} didn’t commit, so it goes on the list."}
+      - {at: 9, claim: "T1: {T2}:{Dev.2@9+1}:{T2},{T1},{T3}", broken: ["numbers.{T1}"], text: "The list now has three numbers.", rule: "{T1} has rolled back, so it’s finished. Only running transactions go on the list."}
+  - text: "{Ben.2@1}:{Dev.2@9+1}:{T2},{T3}"
+    belief: xmin is the first transaction in the picture.
+    true_part: The list and xmax are right.
+    fails: "{Ben.2@1} has finished. xmin marks the point before which everything is finished, and that’s {T2}."
+    breaks_at: xmin
+    next: next-started
+    replay:
+      - {at: 9, look: "numbers.{Ben.2@1}", test: "oldest", pass: true, text: "{Ben.2@1} is the oldest number, so it becomes xmin."}
+      - {at: 9, claim: "T1: {Ben.2@1}:{Dev.2@9+1}:{T2},{T3}", broken: ["numbers.{Ben.2@1}"], text: "The snapshot starts at {Ben.2@1}.", rule: "xmin is the oldest one still running. {Ben.2@1} is done, so the snapshot starts at {T2}."}
+  - text: "{T2}:{Dev.2@9}:{T2},{T3}"
+    belief: xmax is the newest finished transaction.
+    true_part: "{Dev.2@9} is the newest finished one, and xmax depends on it."
+    fails: Everything from xmax on is hidden. With {Dev.2@9} as xmax, its commit would be hidden too.
+    breaks_at: xmax
+    next: next-started
+    replay:
+      - {at: 9, look: "numbers.{Dev.2@9}", test: "newest finished", pass: true, text: "{Dev.2@9} is the newest finished one, so it becomes xmax."}
+      - {at: 9, claim: "T1: {T2}:{Dev.2@9}:{T2},{T3}", broken: ["numbers.{Dev.2@9}"], text: "The snapshot ends at {Dev.2@9}.", rule: "xmax is the first number that’s too new. {Dev.2@9} has to stay below it, so xmax is {Dev.2@9+1}."}
+real:
+  - {at: 9, look: "numbers.{T2}", test: "oldest running", pass: true, by: T1, text: "The oldest one still running is {T2}. That’s xmin."}
+  - {at: 9, look: "numbers.{Dev.2@9}", test: "newest finished", pass: true, by: T1, text: "The newest finished one is {Dev.2@9}. One past it is {Dev.2@9+1}, and that’s xmax."}
+  - {at: 10, do: [10], show: [numbers, {snapshot: {of: T1, at: 10}}], text: "Still running in between are {T2} and {T3}. {T1} rolled back, so it isn’t listed."}
+expect: {10: "{T2}:{Dev.2@9+1}:{T2},{T3}"}
+takeaway: A snapshot is xmin, xmax and a list. It says who had finished, and nothing about how they ended.
+bridge: xmax was easy to find here, because the newest number had finished. What if it hasn’t?
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/functions-info.html#FUNCTIONS-PG-SNAPSHOT-PARTS", section: "Postgres 19 docs, section 9.28.8: Transaction ID and snapshot information", supports: "The parts of a snapshot. xmin is the lowest number still active, xmax is one past the highest finished number, and the list holds those in progress."}

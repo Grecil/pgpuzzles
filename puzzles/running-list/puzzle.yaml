@@ -1,0 +1,62 @@
+id: running-list
+slug: two-lists-of-names
+title: Two lists of names
+topic: row-versions
+skill: running-list
+kind: contrast
+level: tricky
+teaches: The running list is shared and changes all the time. A snapshot is one transaction’s copy
+needs: [number-why]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T1 and T3 are both changing rows. T2 has just taken its snapshot. Then T1 commits.
+facts:
+  - The running list is kept in memory that all sessions share. It shows the running transactions that have a number.
+  - A snapshot notes which transactions were running when it was taken. T2 uses Repeatable Read, so it keeps one snapshot to the end.
+show: [running]
+owners: {"T2’s insert": "{T1+2}"}
+show_after: [{snapshot: {of: T2, plain: true}}]
+scene:
+  - {at: 2, do: [1, 2], text: "T1 takes 20 from Asha. It’s now on the running list."}
+  - {at: 4, do: [3, 4], text: "T3 gives 10 to Ben. Now two are on the list."}
+  - {at: 5, do: [5], text: "Meanwhile T2 opens an account for Chen. That’s done right away."}
+  - {at: 7, do: [6, 7], text: "T2 takes its snapshot. It notes that {T1} and {T3} are running. Next, T1 commits."}
+question: T1 commits. Where is it still listed as running?
+key: B
+options:
+  - correct: true
+    text: Only in T2’s snapshot. The running list drops it.
+    rule: The running list always shows now. A snapshot shows the moment it was taken, and it doesn’t change.
+    here: After the commit, the running list holds only {T3}. T2’s snapshot still lists {T1} and {T3}.
+  - text: In neither. They’re the same list.
+    belief: The snapshot is the running list.
+    true_part: The snapshot was made from the running list, so at that moment they agreed.
+    fails: It was copied, not linked. T1’s commit changes the shared list and leaves T2’s copy alone.
+    breaks_at: T2’s snapshot
+    next: in-list
+    replay:
+      - {at: 8, do: [8], broken: [log], panels: {snapshot: "{T3}:{T3+2}:{T3}"}, claim: "T2: my list is now {T3}", ends: false, text: "T1 disappears from both.", rule: "T2’s snapshot is its own copy. It keeps saying that {T1} was running, because it was."}
+  - text: In both, until T2 has finished.
+    belief: T1 stays on the list for as long as someone still needs to know about it.
+    true_part: T2’s snapshot does go on listing T1.
+    fails: The running list doesn’t wait for readers. T1 leaves it the moment it’s done.
+    breaks_at: the running list
+    next: should-it-wait
+    replay:
+      - {at: 8, do: [8], broken: [log], panels: {running: ["{T1}", "{T3}"]}, claim: "T2: {T1} is still running", ends: false, text: "T1 has committed, but it stays on the running list for T2’s sake.", rule: "The running list drops a transaction as soon as it ends. Others may be waiting to hear just that."}
+  - text: Only on the running list. The snapshot drops it.
+    belief: The snapshot follows commits. The running list is tidied up later.
+    true_part: The two do disagree after the commit.
+    fails: It’s the other way round. The shared list changes, and the copy stays the same.
+    breaks_at: both lists
+    next: in-list
+    replay:
+      - {at: 8, do: [8], broken: [log], panels: {running: ["{T1}", "{T3}"], snapshot: "{T3}:{T3+2}:{T3}"}, claim: "T2: my snapshot dropped {T1}", ends: false, text: "T2’s snapshot drops T1, and the running list still has it.", rule: "A snapshot in Repeatable Read never changes. The running list is the one that keeps up."}
+real:
+  - {at: 8, do: [8], text: "T1 commits. The running list drops {T1} at once."}
+  - {at: 9, do: [9], text: "T2 looks at its snapshot again. The part after the second colon still lists {T1} and {T3}."}
+expect: {7: "{T1}:{T3+2}:{T1},{T3}", 9: "{T1}:{T3+2}:{T1},{T3}"}
+takeaway: The running list says who is running now. A snapshot says who was running when it was taken.
+bridge: Two lists can disagree about the same transaction. Which one does a writer trust?
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/functions-info.html#FUNCTIONS-INFO-SNAPSHOT", section: "Postgres 19 docs, section 9.28.8: Transaction ID and snapshot information", supports: "A snapshot shows which transaction numbers were in progress at one moment. Its list holds those that were running then."}

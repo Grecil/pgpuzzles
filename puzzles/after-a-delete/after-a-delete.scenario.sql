@@ -1,0 +1,21 @@
+-- @title Ben closes his account
+-- @sessions T1 T2
+-- @each xids locks heap(accounts) rows(accounts)
+
+-- @setup
+CREATE TABLE accounts (name text PRIMARY KEY, balance int);
+INSERT INTO accounts VALUES ('Asha', 100), ('Ben', 50);
+
+-- @probe "The starting data."
+
+-- @step T1
+BEGIN;
+
+-- @step T1
+DELETE FROM accounts WHERE name = 'Ben';
+
+-- @step T1
+COMMIT;
+
+-- @step T2
+SELECT name, balance FROM accounts ORDER BY name;

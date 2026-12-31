@@ -1,0 +1,61 @@
+id: slow-update
+slug: chen-joins-in-the-middle
+title: Chen joins in the middle
+topic: snapshots
+skill: when-taken
+kind: predict
+level: tricky
+teaches: A slow UPDATE doesn’t pick up rows that are committed while it runs
+needs: [slow-read]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: The bank gives everyone 10. T2 does it with one slow UPDATE. While it’s running, Chen opens an account.
+facts:
+  - Both transactions use Read Committed, the default.
+  - The function slowly() returns the balance it’s given. It takes a long break before it changes Ben’s row.
+scene:
+  - {at: 2, do: [{n: 2, note: "has done Asha"}], text: "T2 gives 10 to everyone. It has done Asha and is taking its break."}
+  - {at: 3, do: [3], text: "T1 adds Chen with 30. That’s committed right away. Next, T2 carries on to the end of the table."}
+question: T2 finishes its UPDATE. What does Chen have?
+key: D
+options:
+  - correct: true
+    text: 30, because Chen’s row was committed after T2’s UPDATE started.
+    rule: An UPDATE finds its rows with one snapshot, taken when it starts. Rows that are added later aren’t in it.
+    here: Chen’s row is in the table before T2 gets to the end. But it isn’t in T2’s snapshot, so T2 skips it.
+  - text: 40, because he’s committed by the time T2 gets to his row.
+    belief: An UPDATE works through the table as it is right now.
+    true_part: T2 does come across Chen’s row. It’s on the last page.
+    fails: T2 checks each row against its snapshot. Chen’s transaction hadn’t finished when that was taken.
+    breaks_at: Chen’s row
+    next: above-xmax
+    replay:
+      - {at: 3, look: Chen.1, test: "committed", pass: true, text: "T2 gets to Chen’s row. It’s committed."}
+      - {at: 4, set: {Chen.2: {value: 40, xmin: "{Ben.2@4}", state: committed}}, claim: "T2: UPDATE 4", broken: [Chen.2], text: "So Chen gets 10 as well.", rule: "Committed by now isn’t the question. It has to have been committed when T2’s UPDATE started."}
+  - text: 40, because T2 looks for new rows once more before it finishes.
+    belief: An UPDATE makes sure that nobody was missed.
+    true_part: Postgres does look at something twice. After waiting for a changed row, it checks that row again.
+    fails: That’s only for rows it had already found. It never searches the table a second time.
+    breaks_at: the second search
+    next: insert-and-change
+    replay:
+      - {at: 4, before_wake: true, text: "T2 reaches the end and starts another search, for anyone it missed."}
+      - {at: 4, set: {Chen.2: {value: 40, xmin: "{Ben.2@4}", state: committed}}, claim: "T2: UPDATE 4", broken: [Chen.2], text: "It finds Chen and gives him 10.", rule: "An UPDATE searches once, with its snapshot from the start. Otherwise it might never finish on a busy table."}
+  - text: 30, but only because T2 had already passed the spot where his row went.
+    belief: It’s a race. It depends on where the new row lands.
+    true_part: Chen does end up with 30.
+    fails: His row is on the last page, next to Dev, and T2 hadn’t been there yet. T2 met it and skipped it.
+    breaks_at: the reason
+    next: slow-read
+    replay:
+      - {at: 4, woke: T2, claim: "T2: never got to see Chen", broken: [log], text: "T2 finishes. It had passed the spot before Chen’s row was added.", rule: "Chen’s row was still ahead of T2. The snapshot decides, not the position in the table."}
+real:
+  - {at: 4, before_wake: true, look: Ben.1, test: "in the snapshot", pass: true, text: "T2’s break is over. Ben’s row was there from the start, so Ben gets his 10."}
+  - {at: 4, look: Chen.1, test: "in the snapshot?", pass: false, text: "T2 gets to Chen’s row. It was committed after T2 started, so T2 skips it."}
+  - {at: 4, woke: T2, text: "T2 has updated three rows. Chen still has 30."}
+expect: {2: "waits for obs", 4.T2: "UPDATE 3", 4.rows: "Asha 110, Ben 60, Chen 30, Dev 30"}
+takeaway: An UPDATE finds its rows with a snapshot from the moment it starts. Rows that are committed later don’t get in.
+bridge: So one statement has one snapshot. What happens when the next statement starts?
+proof:
+  note: "To pause T2 at the right moment, slowly() waits for a lock that a separate session holds. Postgres checks a whole page of rows at once, so the script gives Asha, Ben and Dev a page each."
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED", section: "Postgres 19 docs, section 13.2.1: Read Committed", supports: "UPDATE and DELETE search for rows the same way as SELECT. They only find rows that were committed when the command started."}

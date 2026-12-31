@@ -1,0 +1,60 @@
+id: number-why
+slug: a-version-with-no-name
+title: A version with no name on it
+topic: row-versions
+skill: numbers
+kind: why this way
+level: tricky
+teaches: The number on a version lets others look up whether to count it
+needs: [number-when]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T1 is taking 20 from Asha and hasn’t committed. T2 comes along to read her balance. It finds two versions.
+facts:
+  - xmin is the transaction that created a version.
+  - The running list holds the numbers of the transactions that are still running.
+show: [running]
+scene:
+  - {at: 0, text: "Asha has 100."}
+  - {at: 2, do: [1, 2], text: "T1 takes 20 from Asha. There are now two versions. T1 hasn’t committed."}
+question: Suppose versions didn’t carry T1’s number. What would go wrong first when T2 reads Asha’s balance?
+key: A
+options:
+  - correct: true
+    text: T2 couldn’t tell who made the new version, or whether it counts yet.
+    rule: The number links a version to its transaction. A reader uses it to look up whether that transaction has committed.
+    here: T2 sees {T1} on the new version and finds {T1} still running. So it skips the 80 and returns 100.
+  - text: T1 couldn’t lock Asha’s row, so T2 would read a half-written balance.
+    belief: The number is there for locking.
+    true_part: Row locks do use the number. It’s how a second writer knows whom to wait for.
+    fails: T2 is only reading, and a read doesn’t need the lock. What it needs is to know which version counts.
+    breaks_at: T2’s read
+    next: read-vs-writer
+    replay:
+      - {at: 2, look: Asha.2, test: "half-written?", pass: false, text: "T2 meets the new version. It’s complete, and says 80."}
+      - {at: 2, claim: "T2: reads half a balance", broken: [log], text: "T2 reads a balance that’s only partly written.", rule: "Each version is complete. The open question is whether T1’s version counts, and only its number can answer that."}
+  - text: Postgres couldn’t bring T1’s change back after a crash.
+    belief: The number is there for crash recovery.
+    true_part: The log that’s used after a crash does note transaction numbers.
+    fails: No crash is needed for this to go wrong. T2 is stuck at its very first read.
+    breaks_at: T2’s read
+    next: recovery-replay
+    replay:
+      - {at: 2, look: Asha.2, test: "whose is this?", pass: false, text: "T2 meets a version with 80 and no name on it."}
+      - {at: 2, claim: "T2: fine until a crash", broken: [log], text: "T2 carries on. The number only matters after a crash.", rule: "T2 has to choose between 100 and 80 right now. It can’t choose if it doesn’t know who wrote the 80."}
+  - text: T1 and T2 couldn’t be put in order, so T2 would have to wait its turn.
+    belief: Numbers form a queue, and transactions run in that order.
+    true_part: Numbers are handed out in order.
+    fails: Transactions run side by side. T2 only reads, so it has no number at all, and it doesn’t wait.
+    breaks_at: T2’s turn
+    next: read-vs-writer
+    replay:
+      - {at: 2, claim: "T2: waits its turn", broken: [log], text: "T2 waits until T1’s number has been dealt with.", rule: "Transactions don’t queue by number. T2 reads straight away and only uses the number to look T1 up."}
+real:
+  - {at: 2, look: Asha.2, test: "{T1} still running", pass: false, text: "T2 meets the version with 80. Its xmin is {T1}, and {T1} is still running. It doesn’t count yet."}
+  - {at: 3, do: [3], look: Asha.1, test: "still counts", pass: true, text: "So T2 uses the version with 100."}
+expect: {3: "100"}
+takeaway: The number on a version answers one question. Who made this, and did they commit?
+bridge: T2 knew that {T1} was still running. That comes from the running list. Next, a closer look at it.
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/transaction-id.html", section: "Postgres 19 docs, section 67.1: Transactions and identifiers", supports: "Transaction numbers are used to decide which row versions a transaction can see."}

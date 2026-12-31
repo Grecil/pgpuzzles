@@ -1,0 +1,63 @@
+id: own-changes
+slug: two-new-accounts
+title: Two new accounts
+topic: snapshots
+skill: limits
+kind: limits
+level: warm-up
+teaches: You always see your own changes, even though they’re newer than your snapshot
+needs: [whole-database, why-not-live]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T2 has counted two accounts. Then T1 adds Chen and commits, and T2 itself adds Dev. T2 counts again.
+facts:
+  - T2 uses Repeatable Read. Its snapshot was taken at the first count.
+  - T2 hasn’t committed.
+scene:
+  - {at: 2, do: [1, 2], text: "T2 counts the accounts and gets 2."}
+  - {at: 3, do: [3], text: "T1 adds Chen. That’s committed right away."}
+  - {at: 4, do: [4], text: "T2 adds Dev. It hasn’t committed. Next, T2 counts again."}
+question: What does T2 get now?
+key: D
+options:
+  - correct: true
+    text: 3. It sees Dev but not Chen.
+    rule: A transaction always sees its own changes. For everyone else’s, the snapshot decides.
+    here: Dev is T2’s own row, so it’s counted. Chen was committed after the snapshot, so he isn’t.
+  - text: 3. It sees Chen but not Dev.
+    belief: Committed rows are visible, and uncommitted ones aren’t.
+    true_part: Exactly one of the two is counted. And for everyone but T2, this would be right.
+    fails: It’s the other way round for T2. Chen is too new, and Dev is T2’s own.
+    breaks_at: both new rows
+    next: in-list
+    replay:
+      - {at: 4, look: Chen.1, test: "committed", pass: true, text: "Chen is committed, so T2 counts him."}
+      - {at: 4, claim: "T2: 3, with Chen", ends: false, broken: [Chen.1, Dev.1], text: "Dev isn’t committed, so he’s left out.", rule: "It’s the right number with the wrong people. T2 sees its own Dev, and Chen came after its snapshot."}
+  - text: 2. The snapshot was taken before either of them.
+    belief: The snapshot hides everything that’s newer.
+    true_part: Both rows are newer than the snapshot, and that does hide Chen.
+    fails: Your own changes are the exception. Otherwise you couldn’t work with what you’ve just done.
+    breaks_at: Dev’s row
+    next: first-query
+    replay:
+      - {at: 4, look: Dev.1, test: "before the snapshot?", pass: false, text: "Dev was added after T2’s snapshot."}
+      - {at: 4, claim: "T2: 2", ends: false, broken: [Dev.1], text: "So T2 doesn’t even see its own new row.", rule: "A transaction always sees its own changes. Dev’s xmin is T2’s own number."}
+  - text: 4. Both rows are in the table by now.
+    belief: A count goes through everything in the table.
+    true_part: All four rows are on the page.
+    fails: Chen was committed after T2’s snapshot. In Repeatable Read, new rows from others stay hidden too.
+    breaks_at: Chen’s row
+    next: above-xmax
+    replay:
+      - {at: 4, look: Chen.1, test: "on the page", pass: true, text: "T2 counts every row it finds, including Chen."}
+      - {at: 4, claim: "T2: 4", ends: false, broken: [Chen.1], text: "That makes 4.", rule: "Chen came after T2’s snapshot. Repeatable Read hides new rows as well as changed ones."}
+real:
+  - {at: 4, look: Chen.1, test: "in the snapshot?", pass: false, text: "Chen’s row was committed after T2’s snapshot. T2 skips it."}
+  - {at: 4, look: Dev.1, test: "my own", pass: true, text: "Dev’s row carries T2’s own number. T2 counts it."}
+  - {at: 5, do: [5], text: "T2 gets 3."}
+expect: {2: "2", 5: "Asha, Ben, Dev"}
+takeaway: You always see what you changed earlier in your transaction. The snapshot is only about everyone else’s changes.
+bridge: Now mix it all. One row is deleted, one is added, and one is changed by you.
+proof:
+  note: "The second count lists the names, so that you can see who is counted."
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-REPEATABLE-READ", section: "Postgres 19 docs, section 13.2.2: Repeatable Read", supports: "Each query sees the effects of earlier updates in its own transaction, even though they aren’t committed."}

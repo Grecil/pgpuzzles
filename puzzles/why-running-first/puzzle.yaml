@@ -1,0 +1,68 @@
+id: why-running-first
+slug: two-unfinished-changes
+title: Two unfinished changes
+topic: row-versions
+skill: commit-log
+kind: contrast
+level: brutal
+teaches: The commit log can’t tell a running transaction from one cut off by a crash, so the running list comes first
+needs: [crash-before-commit, should-it-wait]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T3 was adding 10 to Ben when the server lost power. Now it’s back, and T1 is taking 20 from Asha. T2 wants to change both rows.
+facts:
+  - The commit log records how each transaction ended. For {T3} and {T1}, it has nothing.
+  - The running list holds the transactions that are running right now.
+  - A writer waits only if the row is being changed by a transaction that’s still running.
+cut_off: ["{T3}"]
+show: [running, ledger]
+scene:
+  - {at: 3, do: [1, 2, 3], text: "T3 adds 10 to Ben, and a checkpoint puts that on disk. T3 hasn’t committed."}
+  - {at: 5, do: [4, 5], text: "The server loses power and starts again. The commit log still has nothing about {T3}."}
+  - {at: 7, do: [6, 7], text: "T1 takes 20 from Asha. There’s nothing about {T1} in the commit log either. Next, T2 updates Ben and then Asha."}
+question: T2 updates Ben’s row, and then Asha’s. Where does it have to wait?
+key: A
+options:
+  - correct: true
+    text: Only on Asha’s row, because only {T1} is on the running list.
+    rule: Postgres checks the running list first. Only if a transaction isn’t on it does “nothing in the commit log” mean that it was cut off.
+    here: "{T1} is running, so T2 waits for it. {T3} isn’t, and it never committed. Its change to Ben counts as rolled back."
+  - text: Only on Asha’s row, because recovery marked {T3} as rolled back.
+    belief: Recovery tidies up the commit log after a crash.
+    true_part: T2 does wait only on Asha’s row, and {T3} does count as rolled back.
+    fails: Recovery writes nothing about {T3}. Its place in the commit log is as empty as {T1}’s, and the proof reads both.
+    breaks_at: the entry for {T3}
+    next: crash-before-commit
+    replay:
+      - {at: 7, look: "ledger.{T3}", test: "marked by recovery?", pass: true, text: "T2 looks {T3} up in the commit log and finds it marked as rolled back."}
+      - {at: 7, claim: "T2: goes ahead on Ben, waits on Asha", ends: false, broken: ["ledger.{T3}"], text: "So T2 goes ahead on Ben and waits on Asha.", rule: "That’s the right result, but the commit log says nothing about {T3}. It’s the running list that settles it."}
+  - text: On both rows. With no result recorded, either could still commit.
+    belief: Nothing in the commit log means that the transaction is still going.
+    true_part: That’s true for {T1}. It has no result yet because it’s still working.
+    fails: "{T3} was cut off, so it will never have a result. T2 would wait for ever."
+    breaks_at: Ben’s row
+    next: crash-before-commit
+    replay:
+      - {at: 7, look: "ledger.{T3}", test: "any result?", pass: false, text: "T2 finds nothing about {T3} in the commit log."}
+      - {at: 7, claim: "T2: waits for {T3}", ends: false, broken: ["log"], text: "So T2 waits for {T3} on Ben’s row.", rule: "{T3} went down with the server. Without the running list, T2 would wait for something that can’t happen."}
+  - text: On neither. With no commit recorded, neither change counts.
+    belief: If it isn’t committed, it can be ignored.
+    true_part: That’s the right way to treat {T3}, and readers may ignore {T1} too.
+    fails: T1 is still working. If T2 changed Asha now, two running transactions would be changing the same row.
+    breaks_at: Asha’s row
+    next: write-vs-writer
+    replay:
+      - {at: 7, look: "ledger.{T1}", test: "any result?", pass: false, text: "T2 finds nothing about {T1} in the commit log."}
+      - {at: 7, claim: "T2: goes ahead on both rows", ends: false, broken: ["log"], text: "So T2 changes Asha’s row as well.", rule: "{T1} is on the running list and may still commit. A writer has to wait for it."}
+real:
+  - {at: 7, look: running, test: "{T3} running?", pass: false, text: "T2 comes to Ben’s row first. {T3} is in its xmax, but not on the running list."}
+  - {at: 9, do: [8, 9], text: "So {T3} was cut off. T2 adds 5 to Ben’s original 50 and moves on."}
+  - {at: 10, do: [10], look: "running.{T1}", test: "{T1} running?", pass: true, text: "T2 comes to Asha’s row. {T1} is in its xmax, and it is on the running list. T2 waits."}
+  - {at: 13, do: [13], woke: T2, text: "T1 commits. T2 wakes up and adds 5 to Asha’s 80. After its wait, T2 also locked this row, so its number is in xmax too."}
+expect: {9: "UPDATE 1", 10: "waits for T1", 13.T2: "UPDATE 1", 12: "0 0"}
+takeaway: “Nothing in the commit log” can mean “still running” or “cut off”. Only the running list can tell, so it’s checked first.
+bridge: A crash can undo a transaction without touching its rows. Does an ordinary ROLLBACK work the same way?
+proof:
+  note: "Step 12 reads the two bits that the commit log file holds for each number, first for T3 and then for T1, while T1 is still running. Both are 0, which means that nothing is recorded."
+  docs:
+    - {url: "https://github.com/postgres/postgres/blob/REL_19_0/src/backend/access/heap/heapam_visibility.c", section: "Postgres 19 source: heapam_visibility.c, first comment", supports: "For checks without a snapshot, the running list comes before the commit log. Otherwise a transaction that has just committed could be taken for one that crashed."}
+    - {url: "https://www.postgresql.org/docs/19/transaction-id.html", section: "Postgres 19 docs, section 67.1: Transactions and identifiers", supports: "The commit status of transactions is kept in the pg_xact folder."}

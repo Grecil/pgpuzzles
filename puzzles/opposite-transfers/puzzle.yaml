@@ -1,0 +1,61 @@
+id: opposite-transfers
+slug: two-transfers-cross
+title: Two transfers cross
+topic: same-row
+skill: deadlocks
+kind: predict
+level: warm-up
+teaches: When two transactions wait for each other, Postgres cancels one of them
+needs: [write-vs-writer]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T1 sends 10 from Asha to Ben. At the same moment, T2 sends 20 from Ben to Asha. Each takes the money first and hands it over second.
+facts:
+  - A transaction holds its row locks until it ends.
+  - Postgres looks for the reason if a transaction has been waiting for a while. By default, that’s after one second.
+scene:
+  - {at: 2, do: [1, 2], text: "T1 takes 10 from Asha."}
+  - {at: 4, do: [3, 4], text: "T2 takes 20 from Ben."}
+  - {at: 5, do: [5], text: "T1 wants to give Ben his 10. T2 has his row, so T1 waits. Next, T2 wants to give Asha her 20."}
+question: T2 now wants Asha’s row, which T1 has. What happens?
+key: B
+options:
+  - correct: true
+    text: Postgres cancels one of them, and the other one finishes.
+    rule: If transactions wait for each other in a circle, that’s a deadlock. Postgres breaks it by cancelling one. You can’t rely on which.
+    here: In this run it was T2. In the second run in the proof, only the waiting times are different, and there it’s T1.
+  - text: Both wait until someone steps in and cancels them.
+    belief: Two waiting transactions can’t help each other.
+    true_part: Without help, they’d wait for ever.
+    fails: Postgres checks for this by itself, as soon as someone has waited for a while.
+    breaks_at: the wait
+    next: three-in-a-circle
+    replay:
+      - {at: 5, claim: "T2: waits for T1, for ever", ends: false, broken: [log], text: "T2 waits for T1, and T1 waits for T2.", rule: "After a while, one of them checks who is waiting for whom. It finds the circle and breaks it."}
+  - text: Postgres cancels both, because neither can go on.
+    belief: Both are part of the problem, so both have to go.
+    true_part: Neither of them can go on as things stand.
+    fails: If one goes, its locks are released. That’s all the other one needs.
+    breaks_at: the second cancellation
+    next: three-in-a-circle
+    replay:
+      - {at: 5, claim: "T2: ERROR: deadlock", broken: [log], ends: true, text: "T2 is cancelled, and T1 is cancelled as well.", rule: "Once T2 is gone, Ben’s row is free. T1 can finish, so there’s no reason to cancel it."}
+  - text: Postgres always cancels T2, because it was the last to start waiting.
+    belief: There’s a fixed rule for who has to go.
+    true_part: T2 was the one in this run.
+    fails: Once the circle is closed, whoever checks next finds it and cancels itself. That depends on timing.
+    breaks_at: the rule
+    next: same-order
+    replay:
+      - {at: 6, do: [6], claim: "T2: always the last one", broken: [log], text: "T2 closed the circle, so T2 always has to go.", rule: "The proof has a second run with the same statements. There, T1 was the one that got cancelled. Your app has to be ready for either."}
+real:
+  - {at: 6, do: [6], text: "T2 closes the circle. After a short wait, Postgres finds it and cancels T2. That releases Ben’s row."}
+  - {at: 6, woke: T1, text: "T1 wakes up and gives Ben his 10."}
+  - {at: 8, do: [7, 8], text: "T1 commits. T2’s transfer hasn’t happened at all, and its app has to run it again."}
+expect: {5: "waits for T2", 6: "40P01", 6.T1: "UPDATE 1", 8.rows: "Asha 90, Ben 60"}
+also: [other-victim]
+takeaway: Postgres breaks a deadlock by cancelling one transaction. Don’t count on which, and be ready to run it again.
+bridge: Running it again works. Not getting into it is better.
+proof:
+  note: "The waiting time is set to a tenth of a second, so that the run doesn’t take long. In the second run, T1 checks before T2 does."
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/explicit-locking.html#LOCKING-DEADLOCKS", section: "Postgres 19 docs, section 13.3.4: Deadlocks", supports: "Postgres detects deadlocks and aborts one of the transactions. Which one is hard to predict and shouldn’t be relied on."}

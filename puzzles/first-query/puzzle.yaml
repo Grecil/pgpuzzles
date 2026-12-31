@@ -1,0 +1,61 @@
+id: first-query
+slug: a-slow-start
+title: A slow start
+topic: snapshots
+skill: when-taken
+kind: predict
+level: tricky
+teaches: Repeatable Read takes its snapshot at the first query, not at BEGIN
+needs: [running-list]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T2 is writing a report. It opens a transaction, and then someone at the door distracts it. Meanwhile, T1 takes 20 from Asha.
+facts:
+  - A snapshot decides which commits a transaction can see.
+  - In Repeatable Read, a transaction takes one snapshot and keeps it to the end.
+show: [{snapshot: {of: T2}}]
+scene:
+  - {at: 1, do: [1], text: "Asha has 100. T2 opens its transaction and doesn’t run anything yet."}
+  - {at: 4, do: [2, 3, 4], text: "T1 takes 20 from Asha and commits. Next, T2 runs its first query."}
+hide_strips: true
+question: T2 now reads Asha’s balance for the first time. What does it get?
+key: B
+options:
+  - correct: true
+    text: 80, because T2 takes its snapshot now, at its first query.
+    rule: In Repeatable Read, the snapshot is taken at the first query. BEGIN only opens the transaction.
+    here: T1 committed before T2’s first query. So T2’s snapshot includes the change, and T2 sees 80.
+  - text: 100, because T2 fixed its view at BEGIN, before the change.
+    belief: BEGIN is the moment when the view is fixed.
+    true_part: T2 does keep one view for the whole transaction, and it did begin first.
+    fails: At BEGIN there was no snapshot yet. It’s taken when T2 first has something to read.
+    breaks_at: BEGIN
+    next: whole-database
+    replay:
+      - {at: 4, look: Asha.1, test: "newest at BEGIN", pass: true, text: "T2 thinks back to its BEGIN, when Asha had 100."}
+      - {at: 4, claim: "T2: 100", ends: false, broken: [log], text: "So T2 gets 100.", rule: "BEGIN doesn’t take a snapshot. T2 had none until this query, and by now the 80 is committed."}
+  - text: 80, because Repeatable Read only protects rows you’ve already read.
+    belief: Each row is fixed when you first read it.
+    true_part: T2 hasn’t read anything yet, and it does get 80.
+    fails: The first query fixes the view of every table, not just of the rows it reads.
+    breaks_at: the reason
+    next: whole-database
+    replay:
+      - {at: 5, do: [5], claim: "T2: only Asha is fixed now", ends: false, broken: [log], text: "T2 gets 80, and from now on only Asha’s row is fixed.", rule: "That’s the right number, but the snapshot covers everything. Ben is fixed from now on too."}
+  - text: An error, because Asha’s row changed after T2 began.
+    belief: Repeatable Read refuses to work with rows that have changed.
+    true_part: Repeatable Read can fail with an error, but only when you try to change or lock such a row.
+    fails: T2 is only reading, and a read in Repeatable Read never fails because of other people’s changes.
+    breaks_at: T2’s read
+    next: rr-already-committed
+    replay:
+      - {at: 4, claim: "T2: ERROR: row has changed", ends: false, broken: [log], text: "T2 is told that the row has changed.", rule: "Reading never causes this error. T2 takes a snapshot and reads what it shows."}
+real:
+  - {at: 5, do: [5], look: Asha.2, test: "in the snapshot", pass: true, text: "T2’s first query takes the snapshot. T1 has finished by then, so T2 sees 80."}
+  - {at: 8, do: [6, 7, 8], text: "T1 takes another 10 and commits. That’s after the snapshot."}
+  - {at: 9, do: [9], text: "T2 reads again and still gets 80. From its first query on, its view is fixed."}
+expect: {5: "80", 9: "80"}
+takeaway: Repeatable Read takes its snapshot at the first query, not at BEGIN.
+bridge: T2’s first query only looked at Asha. So how much of the bank did that snapshot cover?
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-REPEATABLE-READ", section: "Postgres 19 docs, section 13.2.2: Repeatable Read", supports: "The snapshot is taken at the start of the first statement that isn’t transaction control, such as BEGIN."}

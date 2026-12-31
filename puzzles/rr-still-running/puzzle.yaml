@@ -1,0 +1,60 @@
+id: rr-still-running
+slug: the-stricter-level
+title: The stricter level
+topic: same-row
+skill: repeatable-read
+kind: predict
+level: tricky
+teaches: In Repeatable Read, the second update still waits. It fails only if the first one commits
+needs: [write-vs-writer, first-query]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T2 has read Asha’s balance in Repeatable Read. Then T1 takes 30 from her and hasn’t committed yet. Now T2 wants to take 50.
+facts:
+  - In Repeatable Read, a transaction keeps one snapshot to the end.
+  - It isn’t allowed to change a row that someone else has changed since that snapshot.
+scene:
+  - {at: 2, do: [1, 2], text: "T2 takes its snapshot and reads 100."}
+  - {at: 4, do: [3, 4], text: "T1 takes 30 from Asha. It hasn’t committed. Next, T2 tries to take 50."}
+question: What happens when T2 runs its UPDATE?
+key: C
+options:
+  - correct: true
+    text: It waits. If T1 commits, it fails with an error.
+    rule: In Repeatable Read, an UPDATE waits for the other transaction like in any level. Only a commit turns the wait into an error.
+    here: T1 could still roll back, and then nothing would have changed. So T2 waits to find out. T1 commits, and T2 fails.
+  - text: It fails at once, because T1 has changed the row.
+    belief: Any change by someone else is a conflict.
+    true_part: If T1 had already committed, T2 would fail at once.
+    fails: T1 hasn’t. If it rolls back, there’s no conflict at all, so failing now would be too early.
+    breaks_at: T2’s update
+    next: rr-rolls-back
+    replay:
+      - {at: 4, look: Asha.1, test: "xmax is {T1}", pass: true, text: "T2 finds {T1} in the row’s xmax."}
+      - {at: 4, claim: "T2: ERROR: row has changed", ends: false, broken: [log], text: "It gives up straight away.", rule: "{T1} is still running and may roll back. T2 has to wait before it can tell."}
+  - text: It waits. If T1 commits, it takes 50 from the new 70.
+    belief: After a wait, an UPDATE works on the newest version.
+    true_part: That’s how Read Committed does it.
+    fails: T2’s snapshot says 100. In Repeatable Read, it may not build on a balance that it can’t see.
+    breaks_at: T2 waking up
+    next: why-error
+    replay:
+      - {at: 6, do: [5, 6], text: "T2 waits. Then T1 commits, and Asha has 70."}
+      - {at: 6, set: {Asha.3: {value: 20, xmin: "{T2}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "T2 takes 50 from the 70.", rule: "T2 keeps its snapshot, where Asha has 100. Building on 70 would break that promise, so Postgres stops it."}
+  - text: It goes ahead with the 100 from its snapshot.
+    belief: The snapshot shields T2 from everyone else, for writing too.
+    true_part: T2 can go on reading 100 for as long as it likes.
+    fails: Writing is different. There’s only one table, and T1 is changing the same row.
+    breaks_at: T2’s update
+    next: should-it-wait
+    replay:
+      - {at: 4, set: {Asha.3: {value: 50, xmin: "{T1+1}", state: uncommitted, by: T2}}, claim: "T2: UPDATE 1", ends: false, broken: [Asha.3], text: "T2 writes 50, based on its own snapshot.", rule: "Two running transactions can’t change the same row, whatever their snapshots say. T2 has to wait."}
+real:
+  - {at: 5, do: [5], wait: Asha.1, text: "T2 finds {T1} at work on the row. It waits, just like in Read Committed."}
+  - {at: 6, do: [6], text: "T1 commits. Asha’s row has now changed since T2’s snapshot."}
+  - {at: 6, woke: T2, text: "T2 wakes up and fails. The error says that the row was changed by a concurrent update."}
+expect: {2: "100", 5: "waits for T1", 6.T2: "40001"}
+takeaway: Repeatable Read waits first and fails later. The error only comes if the other transaction commits.
+bridge: T2 had to wait to find out about T1. What if T1 had already committed?
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/transaction-iso.html#XACT-REPEATABLE-READ", section: "Postgres 19 docs, section 13.2.2: Repeatable Read", supports: "The second updater waits for the first. If that one commits after changing the row, the second is rolled back with a serialization error."}

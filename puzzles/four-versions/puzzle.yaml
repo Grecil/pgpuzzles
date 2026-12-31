@@ -1,0 +1,70 @@
+id: four-versions
+slug: four-bens
+title: Four Bens
+topic: snapshots
+skill: using
+kind: look inside
+level: brutal
+teaches: For each version, check who created it and who replaced it
+needs: [finished-rolled-back, in-list]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: Ben’s row has been busy. There are four versions of it on the page, and T2’s snapshot was taken somewhere in the middle.
+facts:
+  - T2 sees a version if its xmin counts for T2, and its xmax doesn’t.
+  - A transaction counts for T2 if it’s below xmax, not in the list, and committed.
+only: [Ben]
+hide_state: true
+show: [{snapshot: {of: T2}}, ledger]
+scene:
+  - {at: 0, text: "It starts with one version. Ben has 50."}
+  - {at: 1, do: [1], text: "T1 gives him 10 and commits."}
+  - {at: 4, do: [2, 3, 4], text: "T3 gives him 15 more, but rolls back."}
+  - {at: 6, do: [5, 6], text: "T2 takes its snapshot."}
+  - {at: 7, do: [7], text: "T1 gives him 20 and commits. Next, T2 reads Ben’s balance."}
+question: Which balance does T2 get?
+key: B
+options:
+  - correct: true
+    text: "60"
+    rule: T2 needs a version whose xmin counts for its snapshot, and whose xmax doesn’t.
+    here: "{Ben.2@7} had committed before the snapshot, so the 60 counts. Its xmax is {Ben.4@7}, and that’s too new. So for T2, nobody has replaced it."
+  - text: "80"
+    belief: The newest committed version wins.
+    true_part: 80 is the newest version, and it’s committed.
+    fails: Its xmin is {Ben.4@7}. That isn’t below the snapshot’s xmax, so it’s too new for T2.
+    breaks_at: the fourth version’s xmin
+    next: above-xmax
+    replay:
+      - {at: 7, look: Ben.4, test: "committed", pass: true, text: "T2 starts with the newest version. It’s committed."}
+      - {at: 7, claim: "T2: 80", ends: false, broken: [Ben.4], text: "So T2 returns 80.", rule: "{Ben.4@7} is too new for T2’s snapshot. Whether it has committed doesn’t come into it."}
+  - text: "75"
+    belief: The newest version from before the snapshot wins.
+    true_part: The 75 was written before the snapshot, and {T3} is below its xmax.
+    fails: "{T3} rolled back. Its version never counted for anyone."
+    breaks_at: the third version’s xmin
+    next: finished-rolled-back
+    replay:
+      - {at: 7, look: Ben.3, test: "before the snapshot", pass: true, text: "T2 takes the last version that was written before its snapshot."}
+      - {at: 7, claim: "T2: 75", ends: false, broken: [Ben.3], text: "So T2 returns 75.", rule: "{T3} had finished, but by rolling back. The commit log has to be asked as well."}
+  - text: "50"
+    belief: The first version is the only one that’s safe.
+    true_part: The 50 is committed, and it’s older than everything else here.
+    fails: Its xmax is {Ben.2@7}, which had committed before the snapshot. So for T2, the 50 has been replaced.
+    breaks_at: the first version’s xmax
+    next: old-version
+    replay:
+      - {at: 7, look: Ben.1, test: "committed", pass: true, text: "T2 starts with the oldest version. It’s committed."}
+      - {at: 7, claim: "T2: 50", ends: false, broken: [Ben.1], text: "So T2 returns 50 and looks no further.", rule: "xmax has to be checked too. {Ben.2@7} replaced this version before T2’s snapshot."}
+real:
+  - {at: 7, look: Ben.1, test: "xmax {Ben.2@7} counts", pass: false, text: "The 50 was replaced by {Ben.2@7}, and that counts for T2. So the 50 is out of date."}
+  - {at: 7, look: Ben.2, test: "xmax {Ben.4@7} is too new", pass: true, text: "The 60 was made by {Ben.2@7}, so it counts. It was replaced by {Ben.4@7}, which is too new. For T2, this is the current one."}
+  - {at: 7, look: Ben.3, test: "{T3} committed?", pass: false, text: "The 75 was made by {T3}. That rolled back, so it never counted."}
+  - {at: 7, look: Ben.4, test: "{Ben.4@7} too new", pass: false, text: "The 80 was made by {Ben.4@7}, and that’s too new."}
+  - {at: 8, do: [8], text: "T2 gets 60. Exactly one version passes both tests."}
+expect: {7.Ben: "50, 60, 75, 80", 8: "60"}
+takeaway: A version is yours if its creator counts for your snapshot, and its replacer doesn’t.
+bridge: That’s a lot of checking for one balance. Would it be simpler to just read what’s committed right now?
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/mvcc-intro.html", section: "Postgres 19 docs, section 13.1: Introduction", supports: "Each statement sees a snapshot of the data as it was some time ago, whatever the current state is."}
+    - {url: "https://github.com/postgres/postgres/blob/REL_19_0/src/backend/access/heap/heapam_visibility.c", section: "Postgres 19 source: heapam_visibility.c, HeapTupleSatisfiesMVCC", supports: "The order of the checks. xmin against the snapshot and the commit log, and then the same for xmax."}

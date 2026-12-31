@@ -1,0 +1,63 @@
+id: crash-before-commit
+slug: the-lights-go-out
+title: The lights go out
+topic: row-versions
+skill: commit-log
+kind: predict
+level: tricky
+teaches: A crash before COMMIT counts as a rollback, because no commit was recorded
+needs: [number-why]
+checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
+intro: T1 has taken 20 from Asha, and its change has even reached the disk. Before T1 can commit, the server loses power.
+facts:
+  - The commit log records how each transaction ended. It’s kept on disk.
+  - The running list is only in memory, so a crash wipes it.
+  - A checkpoint writes changed pages to disk. It doesn’t matter whether their transactions have committed.
+show: [running, ledger]
+cut_off: ["{T1}"]
+scene:
+  - {at: 2, do: [1, 2], text: "T1 takes 20 from Asha. It’s on the running list, and the commit log has nothing about it yet."}
+  - {at: 3, do: [3], text: "A checkpoint writes the page to disk. T1’s unfinished version is on it."}
+  - {at: 4, do: [4], text: "The server loses power. T1 never got to commit."}
+question: The server starts again. What happens to T1’s change?
+key: C
+options:
+  - correct: true
+    text: It doesn’t count, because no commit was recorded. Nothing has to be undone.
+    rule: A transaction has committed only if its commit was recorded. If it isn’t recorded and it isn’t running, it counts as rolled back.
+    here: The version with 80 is still on the page after the restart. But {T1} never committed, so everyone skips it and sees 100.
+  - text: Postgres finishes T1 when it starts, so Asha has 80.
+    belief: Recovery completes the work that was cut off.
+    true_part: Recovery does bring back changes, and T1’s change was even on the disk.
+    fails: Postgres can’t know what T1 was still going to do. Without a commit, its change can’t count.
+    breaks_at: the restart
+    next: recovery-replay
+    replay:
+      - {at: 5, do: [5], set: {Asha.2: {state: committed}, Asha.1: {state: replaced}}, broken: [Asha.2], text: "Postgres commits T1 on its behalf. Asha has 80.", rule: "Only T1 can commit T1. Perhaps it was about to give the 20 to Ben. Half a transfer must not count."}
+  - text: Postgres uses the log to put the 100 back, and then starts.
+    belief: Recovery undoes unfinished transactions, change by change.
+    true_part: Asha does end up with 100. Some other databases really work this way.
+    fails: The 100 never went away, so there’s nothing to put back. The version with 80 is simply skipped.
+    breaks_at: the undo step
+    next: undo-time
+    replay:
+      - {at: 5, do: [5], drop: [Asha.2], set: {Asha.1: {xmax: "0"}}, broken: [Asha.1], text: "Postgres reads the log backwards and removes T1’s version.", rule: "Postgres doesn’t undo changes. T1’s version stays on the page, and it’s enough that {T1} never committed."}
+  - text: T1 stays open until its app connects again and decides.
+    belief: The transaction belongs to the app, so only the app can end it.
+    true_part: Until the crash, only T1’s session could commit it.
+    fails: That session died with the server, and nobody can pick it up again.
+    breaks_at: the running list
+    next: running-list
+    replay:
+      - {at: 5, do: [5], claim: "T1: still open", panels: {running: ["{T1}"]}, broken: [log], text: "{T1} is back on the running list, waiting for its app.", rule: "After a crash the running list starts out empty. A normal transaction can’t outlive its connection."}
+real:
+  - {at: 5, do: [5], text: "The server starts again. The running list is empty, and the version with 80 is still on the page."}
+  - {at: 5, look: Asha.2, test: "{T1} committed?", pass: false, text: "T2 meets the version with 80. {T1} isn’t running, and no commit was recorded. It counts as rolled back."}
+  - {at: 6, do: [6], look: Asha.1, test: "still counts", pass: true, text: "T2 uses the original version and gets 100."}
+expect: {5.Asha: "100, 80", 6: "100"}
+takeaway: A transaction counts only if its commit was recorded. After a crash, everything else counts as rolled back.
+bridge: T1 was lucky, in a way. It had nothing to lose. What if it had committed just before the crash?
+proof:
+  docs:
+    - {url: "https://www.postgresql.org/docs/19/wal-intro.html", section: "Postgres 19 docs, section 28.3: Write-ahead logging", supports: "Changes are described in the log before pages are written, so after a crash Postgres can work forward from the log."}
+    - {url: "https://github.com/postgres/postgres/blob/REL_19_0/src/backend/access/transam/README", section: "Postgres 19 source: transam/README", supports: "A transaction that was cut off by a crash is treated as aborted. Postgres doesn’t have to write that down first."}
