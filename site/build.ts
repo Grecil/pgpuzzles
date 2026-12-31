@@ -9,8 +9,11 @@ const ROOT = path.resolve(import.meta.dir, "..");
 const DIST = path.join(ROOT, "dist");
 /** Where the site will live. Only needed for the preview images, which must have a full address */
 const SITE = process.env.SITE_URL?.replace(/\/$/, "");
-/** Where readers can report a mistake. The link only appears once this is set */
-const REPORT = process.env.REPORT_URL;
+/** The public repository. The link to it only appears once this is set */
+const SOURCE = process.env.SOURCE_URL?.replace(/\/$/, "");
+/** Where readers can report a mistake: the repository's issues, unless another place is given */
+const REPORT = process.env.REPORT_URL ?? (SOURCE && `${SOURCE}/issues`);
+const SOCIAL = { GitHub: "https://github.com/Grecil", X: "https://x.com/grecil_", LinkedIn: "https://www.linkedin.com/in/grecil" };
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 /** SQL words written in capitals inside a sentence are set as code */
 const prose = (s: string) => esc(s).replace(/\b(WHERE|UPDATE|SELECT|COMMIT|BEGIN|ROLLBACK|INSERT|DELETE|FOR UPDATE|AND|SET)\b/g, "<code>$1</code>");
@@ -23,6 +26,18 @@ await mkdir(path.join(DIST, "assets"), { recursive: true });
 const MARK = `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6"/><path class="fill" d="M12 7.5 16.5 12 12 16.5 7.5 12Z"/></svg>`;
 
 const bars = (level: string) => `<span class="level" data-level="${LEVELS.indexOf(level) + 1}"><i></i><i></i><i></i>${esc(level)}</span>`;
+
+const footer = (root: string) => {
+  const group = (name: string, links: Record<string, string>, rel = "") => `<nav aria-label="${name}"><p>${name}</p><ul>${Object.entries(links).map(([text, to]) => `<li><a href="${esc(to)}"${rel}>${esc(text)}</a></li>`).join("")}</ul></nav>`;
+  return `<footer>
+  <div class="about"><a class="brand" href="${root}">${MARK}pgpuzzles</a>
+  <p>Free puzzles about how Postgres works inside. This is an unofficial project, and it isn’t affiliated with the PostgreSQL project.</p>
+  <p>© 2026 Grecil</p></div>
+  ${group("Topics", Object.fromEntries(index.topics.map((t) => [t.title, `${root}${t.slug}/`])))}
+  ${group("Project", { "All puzzles": root, ...(SOURCE && { "Source code": SOURCE }), ...(REPORT && { "Report a mistake": REPORT }), Licences: `${root}assets/licenses.txt` })}
+  ${group("Made by Grecil", SOCIAL, ' rel="me"')}
+</footer>`;
+};
 
 /** the parts that every page shares. root leads back to the front page */
 function shell(o: { title: string; about: string; root: string; bar: string; main: string; script: string; attrs?: string; card?: string; path?: string }) {
@@ -49,10 +64,7 @@ function shell(o: { title: string; about: string; root: string; bar: string; mai
 <body data-root="${o.root}"${o.attrs ?? ""}>
 ${o.bar}
 ${o.main}
-<footer>
-  <p>PGPuzzles is a free, unofficial project. It isn’t affiliated with the PostgreSQL project.</p>
-  <p><a href="${o.root}assets/licenses.txt">Licences</a></p>
-</footer>
+${footer(o.root)}
 ${o.script}
 </body>
 </html>

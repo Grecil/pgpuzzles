@@ -285,7 +285,7 @@ summary::after { content: ""; width: 8px; height: 8px; border: solid; border-wid
 [open] > summary::after { transform: rotate(225deg); }
 pre { overflow: auto; max-height: 460px; padding: 8px 20px 22px; font-size: var(--s-sm); line-height: 1.75; font-stretch: 80%; }
 .docs { margin-top: 28px; }
-.files { display: flex; gap: 24px; margin-top: 18px; }
+.files { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 18px; }
 .again { margin-top: 48px; }
 .noscript { margin-top: 24px; }
 
@@ -339,7 +339,11 @@ pre { overflow: auto; max-height: 460px; padding: 8px 20px 22px; font-size: var(
 .share-line { font-size: var(--s-lead); margin-top: 8px; }
 .share .go { margin-top: 16px; }
 
-footer { margin-top: 96px; padding: 28px 0 48px; border-top: 1px solid var(--line); color: var(--text-dim); font-size: var(--s-sm); display: grid; gap: 4px; }
+footer { margin-top: 96px; padding: 28px 0 48px; border-top: 1px solid var(--line); color: var(--text-dim); font-size: var(--s-sm); display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 32px; }
+footer .about { display: grid; gap: 12px; justify-items: start; align-content: start; max-width: 48ch; }
+footer nav > p { color: var(--text); font-weight: 600; }
+footer ul { margin-top: 6px; }
+footer li a { display: inline-block; padding: 6px 0; }
 
 /* ---- motion: only what changed in this step ---- */
 @media (prefers-reduced-motion: no-preference) {
@@ -363,6 +367,9 @@ footer { margin-top: 96px; padding: 28px 0 48px; border-top: 1px solid var(--lin
 }
 @media (max-width: 860px) {
   .bar, main, footer { width: calc(100% - 32px); }
+  footer { grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 24px; margin-top: 64px; }
+  footer .about { grid-column: 1 / -1; }
+  footer li a { padding: 10px 0; }
   .bar { height: 60px; gap: 20px; }
   body::before { opacity: 0.3; }
   body::after { display: none; }

@@ -20,16 +20,17 @@ bun run cards     # redraws the share pictures whose words changed (needs Edge o
 
 `dist/` uses relative links, so it works at the root of a domain and in a sub-folder. The one exception is `404.html`, because a host shows it for any address. It expects the root of a domain, unless `SITE_URL` names a sub-folder.
 
-Two settings are optional when you build:
+Three settings are optional when you build:
 
 - `SITE_URL`: where the site will live, such as `https://example.org/puzzles`. It turns on the share pictures, which need a full address, and tells `404.html` where the site starts.
-- `REPORT_URL`: where readers can report a mistake. It adds a "Report a mistake" link to every answer.
+- `SOURCE_URL`: the public repository. It adds a link to the source code in the footer, and links for reporting a mistake that lead to its issues.
+- `REPORT_URL`: another place where readers can report a mistake.
 
 ## Publish it
 
 [.github/workflows/pages.yml](.github/workflows/pages.yml) tests, builds and publishes the site on GitHub Pages after every push to `main`. It needs one setting: under Settings → Pages, choose "GitHub Actions" as the source.
 
-To use your own domain, enter it on the same settings page and point its DNS record at GitHub. The workflow reads the address from there and sets `SITE_URL` itself. Run the workflow again after you change the domain or turn on HTTPS.
+To use your own domain, enter it on the same settings page and point its DNS record at GitHub. The workflow reads the address from there and sets `SITE_URL` and `SOURCE_URL` itself. Run the workflow again after you change the domain or turn on HTTPS.
 
 ## How a puzzle is made
 
