@@ -37,9 +37,10 @@ function page(z: Awaited<ReturnType<typeof loadPuzzle>>) {
 <title>${esc(p.title)} | PGPuzzles</title>
 <meta name="description" content="${esc(p.intro)} What will Postgres do?">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0e1328">
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/tektur.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
@@ -171,13 +172,36 @@ for (const file of new Bun.Glob("*/puzzle.yaml").scanSync(path.join(ROOT, "puzzl
   slugs.push(z.p.slug);
 }
 
+/** Background art, used as masks so the colour stays in the stylesheet */
+const svg = (w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`;
+const marks = Array.from({ length: 36 }, (_, i) => `M${20 + (i % 6) * 48} ${24 + Math.floor(i / 6) * 48}h8m-4-4v8`).join("");
+await Bun.write(path.join(DIST, "assets/marks.svg"), svg(288, 288, `<path stroke="#000" d="${marks}"/>`));
+/** Six heap pages, packed with row versions: most are live, some are solid, and the dashed ones are dead */
+function heapPages() {
+  let seed = 11; // fixed, so every build draws the same pages
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const rows: string[] = [];
+  for (let page = 0; page < 6; page++)
+    for (let y = 8; y < 240; y += 16)
+      for (let x = page * 160 + 12, end = x + 136; x < end - 10; ) {
+        const w = Math.min([12, 20, 28, 44, 60, 84][Math.floor(random() * 6)], end - x);
+        const kind = random();
+        if (random() < 0.75) rows.push(`<path d="M${x}.5 ${y}.5h${w}v8h-${w}z" ${kind < 0.18 ? 'fill="#000"' : `fill="none" stroke="#000"${kind > 0.85 ? ' stroke-dasharray="3 3"' : ""}`}/>`);
+        x += w + 6;
+      }
+  return svg(960, 240, rows.join(""));
+}
+await Bun.write(path.join(DIST, "assets/pages.svg"), heapPages());
+
 const font = path.join(ROOT, "node_modules/@fontsource-variable/martian-mono");
+const titleFont = path.join(ROOT, "node_modules/@fontsource-variable/tektur");
+await cp(path.join(titleFont, "files/tektur-latin-wght-normal.woff2"), path.join(DIST, "assets/tektur.woff2"));
 await cp(path.join(font, "files/martian-mono-latin-wdth-normal.woff2"), path.join(DIST, "assets/martian-mono.woff2"));
 await cp(path.join(import.meta.dir, "style.css"), path.join(DIST, "assets/style.css"));
-await Bun.write(path.join(DIST, "assets/icon.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#000" d="M0 0h24v24H0z"/><path fill="none" stroke="#fff" stroke-width="2.500" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/><path fill="#ff9d5c" d="M12 7.500 16.500 12 12 16.500 7.500 12Z"/></svg>`);
+await Bun.write(path.join(DIST, "assets/icon.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#0e1328" d="M0 0h24v24H0z"/><path fill="none" stroke="#fff" stroke-width="2.500" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/><path fill="#ff9d5c" d="M12 7.500 16.500 12 12 16.500 7.500 12Z"/></svg>`);
 await Bun.write(
   path.join(DIST, "assets/licenses.txt"),
-  `pgtrace, adapted for PGPuzzles\n\n${await Bun.file(path.join(ROOT, "tools/recorder/LICENSE")).text()}\n\n----\n\nMartian Mono\n\n${await Bun.file(path.join(font, "LICENSE")).text()}`,
+  `pgtrace, adapted for PGPuzzles\n\n${await Bun.file(path.join(ROOT, "tools/recorder/LICENSE")).text()}\n\n----\n\nMartian Mono\n\n${await Bun.file(path.join(font, "LICENSE")).text()}\n\n----\n\nTektur\n\n${await Bun.file(path.join(titleFont, "LICENSE")).text()}`,
 );
 // One puzzle so far, so the front page goes straight to it.
 await Bun.write(path.join(DIST, "index.html"), `<!doctype html><html lang="en"><meta charset="utf-8"><title>PGPuzzles</title><meta name="color-scheme" content="dark"><meta http-equiv="refresh" content="0; url=./${slugs[0]}/"><a href="./${slugs[0]}/">Open the puzzle</a></html>\n`);

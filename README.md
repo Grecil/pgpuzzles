@@ -30,6 +30,6 @@ The animation is built from the recording, and the tests check that the two agre
 ## Credits
 
 - The recorder is adapted from [pgtrace](https://github.com/harshpreet931/select-from-everything/tree/main/tools/pgtrace) by Harshpreet Singh and contributors, under the [MIT licence](tools/recorder/LICENSE).
-- The font is [Martian Mono](https://github.com/evilmartians/mono), under the SIL Open Font License.
+- The fonts are [Martian Mono](https://github.com/evilmartians/mono) and [Tektur](https://github.com/hyvyys/Tektur), both under the SIL Open Font License.
 
 PGPuzzles isn't affiliated with the PostgreSQL project.

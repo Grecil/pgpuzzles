@@ -6,12 +6,15 @@
       "name": "pgpuzzles",
       "devDependencies": {
         "@fontsource-variable/martian-mono": "^6.0.3",
+        "@fontsource-variable/tektur": "6.0.2",
         "pg": "8.23.1",
       },
     },
   },
   "packages": {
     "@fontsource-variable/martian-mono": ["@fontsource-variable/martian-mono@6.0.3", "", {}, "sha512-nGw0fsRVG0ABq6OefAgRcofslPSsXBtGu6kDDqT7wlGTIufFhzPbe1/earzxOnWTqJHAWeAPmghmzxPCXdh2sg=="],
+
+    "@fontsource-variable/tektur": ["@fontsource-variable/tektur@6.0.2", "", {}, "sha512-fIUzyHmV7aeP93DlLAsagdd6cQ5CWpyjTBYaDjuY9u6p1jvbWtPgzxA//0GqVnQWKeYNUsb2n7m7RF2qJhvzhA=="],
 
     "pg": ["pg@8.23.1", "", { "dependencies": { "pg-connection-string": "^2.14.1", "pg-pool": "^3.14.0", "pg-protocol": "^1.16.1", "pg-types": "2.2.0", "pgpass": "1.0.5" }, "optionalDependencies": { "pg-cloudflare": "^1.4.1" }, "peerDependencies": { "pg-native": ">=3.0.1" }, "optionalPeers": ["pg-native"] }, "sha512-aL96AHANtWjPLDOLqnhx+ngp9+UK7ETEU8VJrDCGvsSSi/mGLcWYsS6Herg7lmaBJe4uwrfqsa7gTEFaSizDoQ=="],
 
