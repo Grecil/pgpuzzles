@@ -1,0 +1,151 @@
+id: recheck-where
+slug: gold-status-during-a-transfer # the public address, so it must not hint at the answer
+title: Gold status during a transfer
+topic: two-changes-one-row
+skill: read-committed
+kind: predict
+level: tricky
+teaches: After a wait, Read Committed checks WHERE again, but only on the row it waited for
+needs: [snapshot-timing, two-updates-one-row]
+approved_by: "" # the owner signs off here
+
+intro: Two transactions run at the same time. T1 moves 40 from Asha to Ben. T2 gives gold status to everyone with 100 or more.
+facts:
+  - The table uses Read Committed, the default. Each statement sees only what was committed before that statement started.
+  - When two transactions change the same row, the second one waits for the first to finish.
+
+# Every number, statement and result below comes from the recording. `at` is the recorded step.
+# log:  { ran: n } shows recorded step n, { woke: n } shows the waiting statement finishing in it
+# look: the row version Postgres checks. Its balance and the true or false are worked out from the recording
+recording: recheck-where.trace.json
+row_checks: row-checks.trace.json
+sessions:
+  T1: transfer
+  T2: gold status
+condition: { column: balance, at_least: 100 }
+
+scene:
+  - at: 0
+    text: Asha has 120 and Ben has 90. Both are committed.
+  - at: 2
+    log: [{ ran: 1 }, { ran: 2 }]
+    text: T1 takes 40 from Asha. Postgres adds a new version of her row and keeps the old one. T1 hasn’t committed.
+  - at: 3
+    log: [{ ran: 3 }]
+    text: T1 gives 40 to Ben. His row gets a new version too.
+  - at: 4
+    log: [{ ran: 4 }]
+    text: T2 starts its update and has to wait for T1. Next, T1 commits.
+
+question: T1 now commits. Who has gold status once both transactions are finished?
+options:
+  - text: Only Asha, because she matched when the statement started.
+    belief: The match is decided once, when the statement starts.
+    true_part: T2 does search with its view from the start, and Asha’s 120 does match.
+    fails: After the wait, Postgres checks the WHERE again on Asha’s newest version. She has 80 now, so T2 skips her.
+    breaks_at: Asha’s second check
+    next: ""
+    replay:
+      - at: 4
+        look: { row: Asha, version: old }
+        text: T2 finds Asha at 120. She matches, so the decision is made.
+      - at: 4
+        wait: Asha
+        text: T1 has changed her row, so T2 waits.
+      - at: 5
+        log: [{ ran: 5 }]
+        before_wake: true
+        text: T1 commits. Asha now has 80.
+      - at: 5
+        log: [{ claim: UPDATE 1 }]
+        before_wake: true
+        gold: [Asha]
+        broken: [Asha]
+        text: T2 gives her gold without looking again.
+        rule: After a wait, Postgres checks the WHERE again on the newest version of the row. Asha’s newest balance is 80, so she no longer matches.
+  - text: Only Ben, because he matches once transaction 1 has committed.
+    belief: T2 waits first, and only then starts its search.
+    true_part: T2 does wait, and it only gets to Ben’s row after the wait.
+    fails: T2 still searches with its view from the start. In that view Ben has 90. His 130 was committed later, so T2 can’t see it.
+    breaks_at: Ben’s check
+    next: ""
+    replay:
+      - at: 4
+        text: T2 waits before it looks at any row.
+      - at: 5
+        log: [{ ran: 5 }]
+        before_wake: true
+        text: T1 commits. Asha now has 80 and Ben has 130.
+      - at: 5
+        before_wake: true
+        look: { row: Asha, version: new }
+        text: T2 starts its search now. Asha has 80, so she doesn’t match.
+      - at: 5
+        before_wake: true
+        look: { row: Ben, version: new }
+        log: [{ claim: UPDATE 1 }]
+        gold: [Ben]
+        broken: [Ben]
+        text: Ben has 130, so he gets gold.
+        rule: A statement sees only what was committed before it started. T2 started when Ben had 90, so it can’t find his 130.
+  - text: Both, because each of them matched at some point during the statement.
+    belief: Any match while the statement is running counts.
+    true_part: Both rows do hold 100 or more at some point.
+    fails: Matching once isn’t enough. Asha fails her second check at 80, and T2 never sees Ben’s 130.
+    breaks_at: Asha’s second check, and Ben’s check
+    next: ""
+    replay:
+      - at: 4
+        look: { row: Asha, version: old }
+        text: T2 sees Asha at 120. That counts as a match.
+      - at: 5
+        log: [{ ran: 5 }]
+        before_wake: true
+        text: T1 commits. Asha now has 80 and Ben has 130.
+      - at: 5
+        before_wake: true
+        look: { row: Ben, version: new }
+        text: T2 sees Ben at 130. That counts too.
+      - at: 5
+        before_wake: true
+        log: [{ claim: UPDATE 2 }]
+        gold: [Asha, Ben]
+        broken: [Asha, Ben]
+        text: Both get gold, because each matched at some point.
+        rule: Matching once isn’t enough. Postgres checks Asha again after the wait, and she has 80. Ben’s 130 was committed after T2 started, so T2 never sees it.
+  - text: Neither, because Asha stops matching and Ben’s new balance is never seen.
+    correct: true
+    rule: After a wait, Read Committed checks the WHERE again, but only on the row it waited for. For every other row, it keeps using its view from the start.
+    here: Asha matched at 120, but her second check finds 80, so T2 skips her. Ben is checked once, at 90. Nothing makes T2 look at his 130.
+
+real:
+  - at: 4
+    look: { row: Asha, version: old }
+    text: T2 starts to search. It sees the table as it was when it started. Asha’s 120 matches.
+  - at: 4
+    wait: Asha
+    text: T1 has already changed Asha’s row, so T2 stops here and waits. It hasn’t looked at Ben yet.
+  - at: 5
+    log: [{ ran: 5 }]
+    before_wake: true
+    text: T1 commits. The new versions are now the committed ones.
+  - at: 5
+    look: { row: Asha, version: new }
+    text: T2 wakes up, locks Asha’s newest version and checks the WHERE again. 80 is too low, so it skips her.
+  - at: 5
+    look: { row: Ben, version: old }
+    text: T2 carries on to Ben, still with its view from the start. It sees 90, not 130. No match.
+  - at: 5
+    log: [{ woke: 5 }]
+    text: T2 finishes and has updated no rows. Nobody gets gold, and there’s no error.
+
+takeaway: In Read Committed, a statement searches once, with its view from the start. After a wait, it checks again only the row it waited for.
+proof:
+  postgres: "19.0"
+  script: proof/recheck-where.sql
+  output: proof/recheck-where.out
+  runs: 21
+  docs:
+    - url: https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED
+      section: "Postgres 19 docs, section 13.2.1: Read Committed"
+      supports: An update finds only rows that were committed when it started. If it has to wait for a row, it checks the WHERE again on the updated version of that row.

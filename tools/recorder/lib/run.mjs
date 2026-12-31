@@ -250,6 +250,7 @@ export async function runScenario(sc, { log = () => {} } = {}) {
       rows: r.rowCount,
       columns: (r.columns ?? []).map((c) => ({ name: c.name, type: c.type })),
       data: r.rows,
+      ...(r.notices.length ? { notices: r.notices.map((n) => n.message) } : {}),
     });
     const toError = (e) => {
       const out = { sqlstate: e.sqlstate, message: normalizeText(e.message, pidName) };
@@ -398,6 +399,9 @@ export async function runScenario(sc, { log = () => {} } = {}) {
           if (!st.blocks) fail(`${where(st)}: step ${k} (${s.name}) blocked. if that's the point, mark it: -- @step ${s.name} blocks`);
           step.status = "blocked";
           step.blocked = await blockedInfo(s);
+          // what the statement has already said (RAISE NOTICE) before it started to wait
+          const said = instrument(s.client).notices.map((n) => n.message);
+          if (said.length) step.blocked.notices = said;
           s.pendingStep = { k, st, step };
         } else {
           if (st.blocks) fail(`${where(st)}: step ${k} is marked blocks but finished without waiting`);

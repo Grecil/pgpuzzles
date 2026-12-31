@@ -3,9 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "record": "bun tools/recorder/record.mjs"
+    "record": "bun tools/recorder/record.mjs",
+    "build": "bun site/build.ts",
+    "preview": "bun site/build.ts && bun site/preview.ts",
+    "test": "bun test"
   },
   "devDependencies": {
+    "@fontsource-variable/martian-mono": "^6.0.3",
     "pg": "8.23.1"
   }
 }
