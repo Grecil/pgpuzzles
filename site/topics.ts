@@ -15,7 +15,6 @@ export async function loadIndex(): Promise<Index & { topics: FullTopic[] }> {
       if (!t.skills.some((s) => s.id === p.skill)) throw new Error(`${id} has the skill ${p.skill}, which ${t.id} doesn't have`);
       puzzles[id] = { id, slug: `${t.slug}/${p.slug}`, title: p.title, topic: t.id, skill: p.skill, level: p.level };
     }
-  for (const t of topics) for (const id of [...t.check, ...(t.recall ? [t.recall] : [])]) if (!puzzles[id]) throw new Error(`${t.id} starts with ${id}, which doesn't exist`);
   for (const dir of new Bun.Glob("*/puzzle.yaml").scanSync(path.join(ROOT, "puzzles"))) if (!puzzles[path.dirname(dir)]) throw new Error(`${path.dirname(dir)} isn't in topics.yaml`);
   const slugs = [...Object.values(puzzles), ...topics].map((x) => x.slug);
   const twice = slugs.find((s, i) => slugs.indexOf(s) !== i);

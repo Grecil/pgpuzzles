@@ -1,5 +1,5 @@
 // What the browser remembers. Private windows can refuse storage: the site still works, it just forgets.
-import type { Answer, Guide } from "./path";
+import type { Answer } from "./path";
 
 function read<T>(key: string): T | null {
   try {
@@ -16,7 +16,6 @@ function write(key: string, value: unknown) {
 }
 
 const HISTORY = "pgpuzzles:history";
-const GUIDE = "pgpuzzles:guide";
 const DETOUR = "pgpuzzles:detour";
 export type Pick = { choice: number; sure: boolean };
 
@@ -24,7 +23,6 @@ export const history = {
   get: (): Answer[] => (read<Answer[]>(HISTORY) ?? []).filter((a) => a && typeof a.id === "string"),
   add: (a: Answer) => write(HISTORY, [...history.get(), a].slice(-1000)),
 };
-export const guide = { get: () => read<Guide>(GUIDE), set: (g: Guide | null) => write(GUIDE, g) };
 /** the story puzzle that a narrower one was opened from */
 export const detour = {
   from: (id: string) => {

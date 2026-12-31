@@ -78,8 +78,7 @@ function page(z: Loaded, topic: FullTopic) {
   <a class="brand" href="../../">${MARK}pgpuzzles</a>
   <nav class="crumb" aria-label="Topic"><a href="../">${esc(topic.title)}</a> <span>${nth} of ${topic.puzzles.length}</span></nav>
   ${bars(p.level)}
-</header>
-<div class="path-note" hidden><span></span> <button type="button" class="plain" data-act="leave">Leave the path</button></div>`,
+</header>`,
     main: `<main>
   <section class="intro">
     <h1>${esc(p.title)}</h1>
@@ -195,7 +194,7 @@ ${p.proof.docs.map((d: any) => `<p class="docs"><a href="${d.url}">${esc(d.secti
 const index = await loadIndex();
 /** what the browser needs to know about all the puzzles. No answers */
 const small = {
-  topics: index.topics.map(({ id, slug, title, check, recall, puzzles, skills }) => ({ id, slug, title, check, recall, puzzles, skills: skills.map(({ id, name }) => ({ id, name })) })),
+  topics: index.topics.map(({ id, slug, title, puzzles, skills }) => ({ id, slug, title, puzzles, skills: skills.map(({ id, name }) => ({ id, name })) })),
   puzzles: index.puzzles,
 };
 const count = Object.keys(index.puzzles).length;
@@ -246,10 +245,7 @@ function topicPage(t: FullTopic) {
   <section class="intro">
     <h1>${esc(t.title)}</h1>
     <div class="brief">
-      <div><p class="lede">${esc(t.about)}</p>
-      <p class="go"><button type="button" class="primary" data-act="guide">Guide me through this topic</button></p>
-      <p class="guide-note">It starts with a few questions to see what you already know. Then it chooses puzzles for the skills that still need practice.</p>
-      <ul class="check-list" hidden></ul></div>
+      <p class="lede">${esc(t.about)}</p>
       <ul class="skills">${t.skills.filter((s) => s.id !== "case").map((s) => `<li data-skill="${s.id}"><b>${esc(s.name)}</b><span class="state">not tried yet</span></li>`).join("")}</ul>
     </div>
   </section>

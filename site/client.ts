@@ -1,7 +1,7 @@
 // Plays one puzzle: draws the frames, asks the question, and leads on to the next one.
 import type { Frame, LogRow, Strip, Version } from "./puzzle";
-import { after, guided, reaches, record, status, stuck, type Index } from "./path";
-import { detour, guide, history, picked as store, type Pick } from "./store";
+import { after, reaches, record, status, stuck, type Index } from "./path";
+import { detour, history, picked as store, type Pick } from "./store";
 
 type Puzzle = {
   id: string;
@@ -355,7 +355,6 @@ function ask() {
 /** the box that leads on. It has one main button, and at most one other way to go */
 function drawNext(right: boolean) {
   const h = history.get();
-  const g = guide.get();
   const from = detour.from(me.id);
   const story = after(index, from ?? me.id);
   const wanted = right ? undefined : PUZZLE.narrower[picked!.choice];
@@ -365,7 +364,7 @@ function drawNext(right: boolean) {
   const link = (id: string | undefined, label: string, main: boolean) => {
     const topic = index.topics.find((t) => t.id === me.topic)!;
     const a = el("a", main ? "button primary" : "button", label) as HTMLAnchorElement;
-    a.href = `../../${id ? index.puzzles[id].slug : g ? index.topics.find((t) => t.id === g.topic)!.slug : topic.slug}/`;
+    a.href = `../../${id ? index.puzzles[id].slug : topic.slug}/`;
     return a;
   };
   const say = (text: string) => el("p", "", text);
@@ -375,14 +374,7 @@ function drawNext(right: boolean) {
     how.append(el("h3", "", "Let’s go through this slowly"), say(PUZZLE.how));
     out.push(how);
   }
-  if (g?.topic) {
-    const id = guided(index, h, g, narrower);
-    const name = index.topics.find((t) => t.id === g.topic)!.title;
-    out.push(say(!id ? `You’ve reached the end of your path through “${name}”.` : id === narrower ? "This puzzle is smaller. It looks only at the step where your prediction and Postgres differed." : lost && index.puzzles[id].skill === me.skill ? "The next puzzle uses the same idea in a different situation, so you can try it again." : "Next on your path:"));
-    const a = link(id, id ? index.puzzles[id].title : "See your progress", true);
-    a.addEventListener("click", () => id && store.set(id, null)); // a puzzle on the path is always asked fresh
-    out.push(a);
-  } else if (narrower && !lost && !from) {
+  if (narrower && !lost && !from) {
     // one that's already solved is only worth another look, so the story stays the main way on
     const solved = status(h, narrower) === "solved";
     out.push(say(solved ? `You can continue with the next puzzle. If you’d like to go over this step again, “${index.puzzles[narrower].title}” explains it.` : "This puzzle is smaller. It looks only at the step where your prediction and Postgres differed. After it, you can continue where you left off."));
@@ -446,19 +438,7 @@ $("form", question).addEventListener("submit", (e) => {
   }
   picked = { choice: Number(choice), sure: ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "sure" };
   store.set(PUZZLE.id, picked);
-  const g = guide.get();
-  const held = !!g?.check.includes(PUZZLE.id);
-  history.add(record(index, history.get(), { id: PUZZLE.id, right: picked.choice === PUZZLE.right, sure: picked.sure, t: Date.now() }, held));
-  if (g && held) {
-    // the starting check holds the explanations back until the end
-    g.check = g.check.filter((id) => id !== PUZZLE.id);
-    g.asked.push(PUZZLE.id);
-    guide.set(g);
-    const next = g.check[0];
-    if (next) store.set(next, null);
-    location.href = `../../${next ? index.puzzles[next].slug : index.topics.find((t) => t.id === g.topic)!.slug}/`;
-    return;
-  }
+  history.add(record(index, history.get(), { id: PUZZLE.id, right: picked.choice === PUZZLE.right, sure: picked.sure, t: Date.now() }));
   reveal(true);
 });
 question.addEventListener("change", () => ($(".need").textContent = ""));
@@ -507,19 +487,6 @@ document.fonts?.ready.then(() => drawReticle(view.frames[view.at]));
 
 // ---- start ----
 
-const g = guide.get();
-if (g) {
-  const topic = index.topics.find((t) => t.id === g.topic)!;
-  const checking = g.check.includes(PUZZLE.id);
-  $(".path-note").hidden = false;
-  $(".path-note span").textContent = checking
-    ? `First questions for “${topic.title}”, ${g.asked.length + 1} of ${g.asked.length + g.check.length}. You’ll get the explanations at the end.`
-    : `Your path through “${topic.title}”.`;
-  $("[data-act=leave]").onclick = () => {
-    guide.set(null);
-    location.reload();
-  };
-}
 picked = store.get(PUZZLE.id, PUZZLE.replays.length);
 if (picked) reveal(false);
 else open(view);

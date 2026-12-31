@@ -1,6 +1,6 @@
-// The home page and the topic pages: shows where the reader stands, and starts the guided path.
-import { guided, passed, resume, shareLine, startGuide, status, type Index, type Status } from "./path";
-import { forgetAll, guide, history, picked } from "./store";
+// The home page and the topic pages: shows where the reader stands.
+import { passed, resume, shareLine, status, type Index, type Status } from "./path";
+import { forgetAll, history } from "./store";
 
 declare const __INDEX__: Index;
 const index: Index = __INDEX__;
@@ -45,36 +45,6 @@ function draw() {
     li.dataset.state = done ? "done" : weak ? "weak" : "open";
     $(".state", li)!.textContent = done ? "you know this" : weak ? "worth more practice" : good ? "making progress" : "not tried yet";
   }
-  const g = guide.get();
-  const mine = g?.topic === topic.id ? g : null;
-  const next = mine ? guided(index, h, mine) : undefined;
-  const lead = $<HTMLButtonElement>("[data-act=guide]")!;
-  const checked = mine?.asked.length && !mine.check.length;
-  lead.textContent = !mine ? "Guide me through this topic" : next ? (mine.check.length ? "Continue the first questions" : "Continue") : "Start the path again";
-  lead.onclick = () => {
-    const fresh = !mine || !next ? startGuide(index, history.get(), topic, Date.now()) : mine;
-    const id = guided(index, history.get(), fresh) ?? topic.puzzles[0];
-    guide.set(fresh);
-    picked.set(id, null);
-    location.href = url(id);
-  };
-  $(".guide-note")!.textContent = !mine
-    ? "It starts with a few questions to see what you already know. Then it chooses puzzles for the skills that still need practice."
-    : !next
-      ? "You’ve reached the end of your path."
-      : checked && h.length && mine.asked.includes(h.at(-1)!.id)
-        ? "Those were the first questions, and here are your results. You can now open each puzzle to read its explanation."
-        : `Next on your path: ${index.puzzles[next].title}`;
-  const check = $(".check-list")!;
-  check.hidden = !checked || !next;
-  check.replaceChildren(
-    ...(checked ? mine.asked : []).map((id) => {
-      const li = document.createElement("li");
-      const a = Object.assign(document.createElement("a"), { href: url(id), textContent: index.puzzles[id].title });
-      li.append(a, Object.assign(document.createElement("span"), { textContent: { new: "", missed: "worth another try", guessed: "guessed right", solved: "right and sure" }[status(h, id)] }));
-      return li;
-    }),
-  );
   $(".share-line")!.textContent = shareLine(index, h, topic);
   $(".share")!.hidden = !topic.puzzles.some((id) => status(h, id) === "solved");
 }

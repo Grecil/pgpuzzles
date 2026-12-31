@@ -54,7 +54,7 @@ To add one:
 
 ### Which puzzle comes next
 
-The rules are in [site/path.ts](site/path.ts). By default the puzzles run in order. A reader can also take a guided path through a topic. It starts with a short check, and then picks puzzles for the skills they don't have yet. A skill counts once two different puzzles were answered right and sure, at least one of them without a fresh explanation.
+The rules are in [site/path.ts](site/path.ts). The puzzles run in order. After a wrong answer, a reader may be offered a smaller, earlier puzzle first. The topic page also shows how the reader is doing with each skill. A skill counts as known once two different puzzles were answered right and sure, at least one of them without a fresh explanation.
 
 ## Credits
 
