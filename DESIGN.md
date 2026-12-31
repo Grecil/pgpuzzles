@@ -1,0 +1,170 @@
+---
+name: PGPuzzles
+colors:
+  background: "oklch(0.195 0.042 272)"
+  surface: "oklch(0.155 0.034 272)"
+  well: "oklch(0.12 0.026 272)"
+  pattern: "oklch(0.42 0.07 272)"
+  border: "oklch(0.34 0.045 272)"
+  border-strong: "oklch(0.6 0.05 272)"
+  text: "oklch(0.97 0.003 270)"
+  text-muted: "oklch(0.77 0.03 272)"
+  primary: "oklch(0.97 0.003 270)"
+  on-primary: "oklch(0.15 0.03 272)"
+  session-one: "oklch(0.76 0.125 262)"
+  session-two: "oklch(0.79 0.15 52)"
+  gold: "oklch(0.91 0.17 102)"
+typography:
+  title:
+    fontFamily: Tektur
+    fontSize: 64px
+    fontWeight: 700
+    lineHeight: 1.05
+    letterSpacing: -0.015em
+  heading:
+    fontFamily: Tektur
+    fontSize: 28px
+    fontWeight: 700
+    lineHeight: 1.3
+  lead:
+    fontFamily: Martian Mono
+    fontSize: 17px
+    fontWeight: 400
+    lineHeight: 1.6
+  body:
+    fontFamily: Martian Mono
+    fontSize: 15px
+    fontWeight: 400
+    lineHeight: 1.65
+  control:
+    fontFamily: Martian Mono
+    fontSize: 13px
+    fontWeight: 600
+    lineHeight: 1
+  detail:
+    fontFamily: Martian Mono
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 1.5
+rounded:
+  none: 0px
+spacing:
+  xs: 8px
+  sm: 14px
+  md: 28px
+  lg: 64px
+components:
+  page:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.text}"
+    typography: "{typography.body}"
+  stage:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.none}"
+  cell:
+    backgroundColor: "{colors.well}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.none}"
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.control}"
+    rounded: "{rounded.none}"
+    height: 44px
+  check-passed:
+    backgroundColor: "{colors.session-two}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.detail}"
+  gold-badge:
+    backgroundColor: "{colors.gold}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.detail}"
+---
+
+## Overview
+
+PGPuzzles is a free site of animated puzzles about how Postgres behaves. Its readers write SQL and like to see the machinery. The page should feel like a precise instrument: geometric, technical, sharp.
+
+The memorable element is the **reticle**: four corner brackets that jump to the row version Postgres is checking, with a chip such as `80 >= 100 false`. The same brackets make the logo. Use them only for "Postgres is looking here", never as decoration around other things.
+
+The code tokens live in [site/style.css](site/style.css). Change them and this file together.
+
+## Colors
+
+The site is dark only. Never add a light theme.
+
+- One ink-blue ramp makes the page: `background` is the lightest layer, `surface` is the stage, and `well` holds the cells and controls. Never use plain black, because it looked flat.
+- `session-one` (blue) is always T1 and `session-two` (orange) is always T2. A third session needs a new hue, chosen and added here first.
+- Orange also marks what T2 causes: the reticle, checks, waits and "It breaks here".
+- `gold` belongs to this puzzle's gold status. Don't use it as a general accent.
+- White fill marks the one main action, the chosen answer and the takeaway.
+- `border` is for quiet dividers. `border-strong` is for anything the reader can press, and for cells.
+- Text must reach a contrast of 4.5:1 on the layer it sits on. The lowest measured is 5.1:1.
+- Never let color carry meaning alone. Pair it with a shape, a line style or a word.
+
+## Typography
+
+- **Tektur** sets the logo, page title, section headings, row names and the A–D keys. Its cut corners echo the reticle. Never set sentences in it.
+- **Martian Mono** sets everything else, including buttons and the big numbers. Use its narrower widths (80 to 90%) for SQL and small text so lines fit.
+- Explanations never go below 15px and details never below 12px.
+- Balances and counters use tabular figures.
+- Keep running text under about 70 characters a line.
+
+## Layout
+
+- Content is at most 1320px wide, with 24px side margins, or 16px at 860px and below.
+- On a wide screen, the log is on the left and the row versions are on the right. The stage and its controls fit in one 1440 by 900 screen.
+- At 860px and below, everything stacks and the row versions come first. The sentence and controls stick to the bottom of the screen, except on screens shorter than 560px.
+- The page must work at 320px wide with no sideways scrolling.
+
+## Elevation & Depth
+
+Depth comes from the ink ramp: things sink into the page. Never use shadows, glows, blur or gradients for depth.
+
+The background carries two patterns, built in [site/build.ts](site/build.ts):
+
+- Small corner marks run across the whole page, fainter on phones.
+- Heap pages packed with row versions sit beside the title. They fade out before any text and are hidden at 860px and below.
+
+## Shapes
+
+- Corners are always square. The only round shape is T1's circle.
+- T1 is a circle and T2 is a square, wherever they appear.
+- Lines are 1 to 1.5px. The reticle is 3px.
+- Solid lines mean real or committed. Dashed lines mean waiting, not committed, or not real.
+- Steps are small diamonds.
+
+## Motion
+
+- Motion only shows what changed in this step. One thing leads: the reticle.
+- The reticle moves in 280ms, new log rows arrive in 240ms, and a break is crossed out in 260ms. All use `cubic-bezier(0.2, 0.8, 0.2, 1)`.
+- Animate only position, scale, opacity and color.
+- Playing takes 3 seconds a step, with 0.5× and 2× speeds.
+- With reduced motion on, nothing animates and each step appears at once.
+- Never add page-load effects or looping decoration.
+
+## Voice & Content Strategy
+
+- Use short sentences and everyday words. Explain a Postgres term where it first appears.
+- Use sentence case everywhere. The logo is written `pgpuzzles`.
+- Keep these names: "Step", "Play", "Your prediction", "What Postgres did", "It breaks here".
+- A wrong answer gets "Not this time.", never blame.
+- Never show later steps, the result or a hint of the answer before the reader has answered.
+
+## Components
+
+- **Stage** (`#stage`): the log, row versions, sentence and controls. Its drawing code is in [site/client.ts](site/client.ts).
+- **Prediction**: a diagonal hatch behind the stage and the line "This didn't happen". The last step crosses out the cell and names the rule that breaks it.
+- **Tabs**: only "Your prediction" and "What Postgres did", and only after a wrong answer.
+- **Options**: four boxes with lettered keys, then "I can explain it" or "I'm guessing".
+- **Proof**: every row that was checked, the script, its real output and a link to the docs.
+
+## Do's and Don'ts
+
+- Do keep one white main button in each view, so the next move is clear.
+- Do test every option by keyboard, on a phone width and on a desktop width.
+- Don't let readers play ideas they didn't pick. It was tried and was confusing.
+- Don't run a pattern behind text at full strength. It was tried and was noisy.
+- Don't use rounded cards, soft shadows or gradient washes. They make the page look generic.
+- Don't use all-caps labels, small labels above headings, or arrows after button text.

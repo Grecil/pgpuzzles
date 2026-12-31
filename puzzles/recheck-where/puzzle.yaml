@@ -7,7 +7,7 @@ kind: predict
 level: tricky
 teaches: After a wait, Read Committed checks WHERE again, but only on the row it waited for
 needs: [snapshot-timing, two-updates-one-row]
-approved_by: "" # the owner signs off here
+approved_by: owner, 2026-12-31
 
 intro: Two transactions run at the same time. T1 moves 40 from Asha to Ben. T2 gives gold status to everyone with 100 or more.
 facts:
