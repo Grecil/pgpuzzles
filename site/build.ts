@@ -351,7 +351,7 @@ await cp(path.join(import.meta.dir, "style.css"), path.join(DIST, "assets/style.
 await Bun.write(path.join(DIST, "assets/icon.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#0e1328" d="M0 0h24v24H0z"/><path fill="none" stroke="#fff" stroke-width="2.500" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/><path fill="#ff9d5c" d="M12 7.500 16.500 12 12 16.500 7.500 12Z"/></svg>`);
 await Bun.write(
   path.join(DIST, "assets/licenses.txt"),
-  `pgtrace, adapted for PGPuzzles\n\n${await Bun.file(path.join(ROOT, "tools/recorder/LICENSE")).text()}\n\n----\n\nMartian Mono\n\n${await Bun.file(path.join(font, "LICENSE")).text()}\n\n----\n\nTektur\n\n${await Bun.file(path.join(titleFont, "LICENSE")).text()}`,
+  `PGPuzzles\n\n${await Bun.file(path.join(ROOT, "LICENSE")).text()}\n\n----\n\npgtrace, adapted for PGPuzzles\n\n${await Bun.file(path.join(ROOT, "tools/recorder/LICENSE")).text()}\n\n----\n\nMartian Mono\n\n${await Bun.file(path.join(font, "LICENSE")).text()}\n\n----\n\nTektur\n\n${await Bun.file(path.join(titleFont, "LICENSE")).text()}`,
 );
 if (SITE) await cp(path.join(import.meta.dir, "cards"), path.join(DIST, "cards"), { recursive: true, filter: (f) => !f.endsWith(".json") });
 await Bun.write(path.join(DIST, ".nojekyll"), "");

@@ -1,6 +1,7 @@
 {
   "name": "pgpuzzles",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "record": "bun tools/recorder/record.mjs",

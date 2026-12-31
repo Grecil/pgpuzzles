@@ -56,6 +56,10 @@ To add one:
 
 The rules are in [site/path.ts](site/path.ts). The puzzles run in order. After a wrong answer, a reader may be offered a smaller, earlier puzzle first. The topic page also shows how the reader is doing with each skill. A skill counts as known once two different puzzles were answered right and sure, at least one of them without a fresh explanation.
 
+## Licence
+
+PGPuzzles is under the [MIT licence](LICENSE). The recorder and the fonts keep their own licences, listed below.
+
 ## Credits
 
 - The recorder is adapted from [pgtrace](https://github.com/harshpreet931/select-from-everything/tree/main/tools/pgtrace) by Harshpreet Singh and contributors, under the [MIT licence](tools/recorder/LICENSE).
