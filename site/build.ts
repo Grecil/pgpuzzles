@@ -247,8 +247,8 @@ const levels = `<fieldset class="levels"><legend class="sr">Show level</legend>$
 function home() {
   const first = index.puzzles[index.topics[0].puzzles[0]];
   return shell({
-    title: "PGPuzzles: interactive Postgres puzzles on MVCC, snapshots and locking",
-    about: "Interactive puzzles about how Postgres behaves. You step through a real run, predict what happens next, and see why Postgres does what it does.",
+    title: "PGPuzzles: Postgres puzzles on MVCC, snapshots and locking",
+    about: "Puzzles about how Postgres behaves. You step through a real run, predict what happens next, and see why Postgres does what it does.",
     root: "./",
     card: "home",
     data: [website()],
@@ -408,7 +408,7 @@ if (SITE) {
   await Bun.write(path.join(DIST, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
   const head = `# PGPuzzles
 
-> Free, interactive puzzles about how Postgres works inside, made by Grecil Unadkat (https://grecil.in). Each puzzle plays a run recorded on a real Postgres, asks what happens next, and then explains every answer. This is an unofficial project, and it isn't affiliated with the PostgreSQL project.
+> Free puzzles about how Postgres works inside, made by Grecil Unadkat (https://grecil.in). Each puzzle plays a run recorded on a real Postgres, asks what happens next, and then explains every answer. This is an unofficial project, and it isn't affiliated with the PostgreSQL project.
 `;
   await Bun.write(path.join(DIST, "llms.txt"), `${head}
 - [All puzzles with their answers](${SITE}/llms-full.txt): the text of every puzzle in one file

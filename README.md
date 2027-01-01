@@ -1,6 +1,6 @@
 # PGPuzzles
 
-Interactive puzzles about how Postgres behaves. You step through a real run, predict what happens next, then watch your prediction play out next to what Postgres did.
+Puzzles about how Postgres behaves. You step through a real run, predict what happens next, then watch your prediction play out next to what Postgres did.
 
 **[Open the puzzles at pgpuzzles.grecil.in](https://pgpuzzles.grecil.in)**
 

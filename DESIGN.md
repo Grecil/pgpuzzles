@@ -85,7 +85,7 @@ components:
 
 ## Overview
 
-PGPuzzles is a free site of interactive puzzles about how Postgres behaves. Its readers write SQL and like to see the machinery. The page should feel like a precise instrument: geometric, technical, sharp.
+PGPuzzles is a free site of puzzles about how Postgres behaves. Its readers write SQL and like to see the machinery. The page should feel like a precise instrument: geometric, technical, sharp.
 
 The memorable element is the **reticle**: four corner brackets that jump to the row version Postgres is checking, with a chip such as `80 >= 100 false`. The same brackets make the logo. Use them only for "Postgres is looking here", never as decoration around other things.
 
