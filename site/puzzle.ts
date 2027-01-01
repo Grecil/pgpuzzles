@@ -8,6 +8,8 @@ export type Version = { value: string; gold: boolean; xmin: number; xmax: number
 export type Kind = "ran" | "begins" | "waits" | "commits" | "rolls" | "woke" | "claim" | "error" | "system" | "crash" | "restart";
 export type LogRow = { session: string; sql?: string; result?: string; kind: Kind; ends?: boolean };
 export type Chip = { key: string; label: string; note: string; tone: "done" | "open" | "gone" | "none" };
+const LEGEND = "xmin is the transaction that made this version. xmax is the one that replaced, deleted or locked it.";
+
 export type Strip = { id: string; title: string; value?: string; chips: Chip[] };
 export type Frame = {
   text: string;
@@ -290,12 +292,12 @@ export async function loadPuzzle(dir: string) {
   };
 
   /** what the two numbers mean, and whose numbers are on the screen */
-  function legend(shown: Frame[]) {
+  /** which transaction numbers belong to T1, T2 and T3, from the frames the reader has seen */
+  function ids(shown: Frame[]) {
     const seen = new Set(shown.flatMap((f) => [...Object.values(f.versions).flat().flatMap((v) => [v.xmin, v.xmax]), ...f.strips.flatMap((s) => s.chips.filter((c) => c.note !== "too new").map((c) => Number(c.key)))]));
     const mine: Record<string, number[]> = {};
     for (const [x, name] of Object.entries(owner)) if (seen.has(Number(x))) (mine[name] ??= []).push(Number(x));
-    const said = Object.entries(mine).sort().map(([name, xs]) => `${name} is ${xs.length > 3 ? `${xs[0]} to ${xs.at(-1)}` : xs.join(" and ")}`);
-    return `xmin is the transaction that made this version. xmax is the one that replaced, deleted or locked it.${said.length ? ` ${said.join(", ")}.` : ""}`;
+    return Object.fromEntries(Object.entries(mine).map(([name, xs]) => [name, xs.length > 3 ? `${xs[0]} to ${xs.at(-1)}` : xs.join(" and ")]));
   }
   const real = frames(p.real, log, later);
 
@@ -311,7 +313,9 @@ export async function loadPuzzle(dir: string) {
     owner,
     scene,
     real,
-    legend: { scene: (p.legend ?? legend(scene)) as string, after: p.cells === false ? "" : legend([...scene, ...real]) },
+    // a puzzle with its own `legend` would give its answer away with the full one, or with the numbers
+    legend: { scene: (p.legend ?? LEGEND) as string, after: LEGEND },
+    ids: { scene: p.legend != null || p.cells === false ? {} : ids(scene), after: p.cells === false ? {} : ids([...scene, ...real]) },
     replays: p.options.map((o: any) => (o.replay ? frames(o.replay, log, list(o.show ?? later)) : null)) as (Frame[] | null)[],
     checks,
     expect: Object.entries<any>(p.expect ?? {}).map(([k, want]) => ({ key: k, want: fill(String(want)), got: found(k) })),

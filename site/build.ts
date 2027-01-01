@@ -97,6 +97,9 @@ ${o.script}
 `;
 }
 
+/** a heading with a question mark that explains it. The explanation shows on hover, on keyboard focus and on a tap */
+const titled = (id: string, title: string, tip: string) => `<div class="titled"><h2 id="${id}">${title}</h2><button type="button" class="help" aria-label="About: ${title}" aria-describedby="${id}-tip" aria-expanded="false">?</button><p class="tip" id="${id}-tip" role="tooltip">${tip}</p></div>`;
+
 function page(z: Loaded, topic: FullTopic) {
   const { p } = z;
   const sessions = [...new Set([...z.scene, ...z.real, ...z.replays.flatMap((r) => r ?? [])].flatMap((f) => f.log.map((l) => l.session)))].filter((s) => s !== "system").sort();
@@ -127,33 +130,27 @@ function page(z: Loaded, topic: FullTopic) {
     </div>
   </section>
 
+  <div class="key-line">${sessions.map((k) => `<span class="who ${k.toLowerCase()}" data-who="${k}"><i class="node"></i><b>${k}</b>${p.sessions?.[k] ? ` ${esc(p.sessions[k])}` : ""}<span class="xid"></span></span>`).join("")}</div>
   <section id="stage" class="stage" aria-label="The scene" tabindex="-1" ${flags}>
     <div class="views" role="group" aria-label="What to play" hidden></div>
     <div class="board">
       <section class="log" aria-labelledby="ran">
-        <h2 id="ran">SQL statements</h2>
-        <p class="hint">What ${who} ran, with the newest statement at the bottom.</p>
-        <div class="log-head">${sessions.map((k) => `<span class="who ${k.toLowerCase()}" data-who="${k}"><i class="node"></i><b>${k}</b>${p.sessions?.[k] ? ` ${esc(p.sessions[k])}` : ""}</span>`).join("")}</div>
+        ${titled("ran", "SQL statements", `What ${who} ran, with the newest statement at the bottom.`)}
         <ol class="rows" aria-label="Statements so far"></ol>
         ${p.committed === false ? "" : `<section class="now" aria-labelledby="now">
-          <h2 id="now">Committed values</h2>
-          <p class="hint">What a new query would return.</p>
+          ${titled("now", "Committed values", "What a new query would return.")}
           <table><thead><tr><th>name</th><th class="num">${column}</th>${gold ? "<th>gold</th>" : ""}</tr></thead><tbody></tbody></table>
         </section>`}
       </section>
       <div class="table">
         ${p.cells === false ? "" : `<section class="stored" aria-labelledby="stored">
-          <h2 id="stored">The accounts table</h2>
-          <p class="hint">The rows that Postgres has stored right now, including changes that aren’t committed yet.</p>
+          ${titled("stored", "The accounts table", `The rows that Postgres has stored right now, including changes that aren’t committed yet. <span class="legend"></span>`)}
           <div class="heap"><table>
             <thead><tr><th>name</th><th class="num">${column}</th>${gold ? "<th>gold</th>" : ""}<th class="xmin">xmin</th><th class="xmax">xmax</th><th class="state">status</th></tr></thead>
             <tbody></tbody>
           </table></div>
-          <p class="legend"></p>
         </section>`}
-        <section class="outside" aria-labelledby="outside" hidden>
-          <h2 id="outside">Outside the table</h2>
-          <p class="hint">What else Postgres keeps track of.</p>
+        <section class="outside" aria-label="Outside the table" hidden>
           <div class="strips"></div>
         </section>
         <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="test"></span></div>
@@ -383,6 +380,7 @@ for (const topic of index.topics)
         bridge: p.bridge,
         how: topic.skills.find((s) => s.id === p.skill)!.how,
         legend: z.legend,
+        ids: z.ids,
         index: small,
       };
       await bundle("client.ts", { __PUZZLE__: JSON.stringify(data) }, path.join(out, "puzzle.js"));

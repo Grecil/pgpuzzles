@@ -85,7 +85,7 @@ h1 { font-weight: 700; font-size: clamp(2.125rem, 4.4vw, 4rem); line-height: 1.0
 .facts li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 7px; height: 7px; border: 1.5px solid var(--text); transform: rotate(45deg); }
 
 /* ---- stage ---- */
-.stage { position: relative; border: 1px solid var(--line); background: var(--surface); }
+.stage { scroll-margin-top: 56px; position: relative; border: 1px solid var(--line); background: var(--surface); }
 .views { display: flex; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .views button { border: 0; border-right: 1px solid var(--line); background: none; padding: 0 22px; min-height: 52px; white-space: nowrap; color: var(--text-dim); }
 .views button::before { content: ""; width: 10px; height: 10px; border: 1.5px dashed currentColor; }
@@ -94,13 +94,21 @@ h1 { font-weight: 700; font-size: clamp(2.125rem, 4.4vw, 4rem); line-height: 1.0
 .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
 .is-guess .board { background: repeating-linear-gradient(135deg, transparent 0 11px, oklch(0.25 0.045 272) 11px 12px); }
 
-/* each section says what it is, and then what it shows */
+/* each section says what it is. A question mark beside it says what it shows */
 .stage h2 { font-size: 1.125rem; font-weight: 700; line-height: 1.3; }
-.hint { margin-top: 2px; font-size: var(--s-ui); line-height: 1.55; color: var(--text-dim); font-stretch: 80%; max-width: 68ch; }
+.titled { position: relative; display: flex; align-items: center; gap: 10px; }
+button.help { position: relative; width: 22px; min-height: 22px; padding: 0; font-size: var(--s-sm); color: var(--text-dim); }
+button.help::after { content: ""; position: absolute; inset: -11px; }
+.help[aria-expanded="true"] { color: var(--text); border-color: var(--text); }
+.tip { position: absolute; z-index: 5; left: 0; top: 100%; width: max-content; max-width: min(100%, 52ch); padding: 12px 16px; font-size: var(--s-ui); line-height: 1.55; font-stretch: 80%; color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); visibility: hidden; }
+.help:is(:focus-visible, [aria-expanded="true"]) + .tip { visibility: visible; }
+@media (hover: hover) { .help:hover + .tip, .tip:hover { visibility: visible; } }
 
 /* the log: one rail per transaction, time runs down */
 .log { padding: 22px 28px 24px 24px; border-right: 1px solid var(--line); min-width: 0; }
-.log-head { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 18px 0; font-size: var(--s-ui); color: var(--text-dim); }
+/* who is who, above the stage */
+.key-line { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-bottom: 14px; font-size: var(--s-lead); }
+.rows { margin-top: 16px; }
 .who { display: flex; align-items: center; gap: 9px; }
 .who b { color: var(--c); }
 .t1 { --c: var(--t1); }
@@ -153,7 +161,7 @@ h1 { font-weight: 700; font-size: clamp(2.125rem, 4.4vw, 4rem); line-height: 1.0
 .heap td.state { width: 34%; line-height: 1.3; white-space: nowrap; }
 .heap .state span { margin-right: 10px; }
 .is-scene[data-hide-xmin] .xmin, .is-scene[data-hide-xmax] .xmax, .is-scene[data-hide-state] .state { display: none; }
-.is-down :is(.stored, .outside) { opacity: 0.45; }
+.is-down :is(.heap, .strips) { opacity: 0.45; }
 .lock { display: inline-block; vertical-align: -2px; width: 15px; color: var(--c, var(--t1)); }
 td.gold { color: var(--gold); font-weight: 700; }
 .by-t1 { --by: var(--t1); }
@@ -167,7 +175,7 @@ td.gold { color: var(--gold); font-weight: 700; }
 .heap .broken .num { text-decoration: line-through; text-decoration-color: var(--t2); text-decoration-thickness: 3px; }
 
 /* what Postgres keeps outside the table: the running list, the commit log, snapshots */
-.strips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 18px; margin-top: 14px; }
+.strips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 18px; }
 .strip { position: relative; border: 1px solid var(--line); background: var(--well); padding: 12px 16px 14px; }
 .strip-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; font-size: var(--s-ui); color: var(--text-dim); }
 .strip-head code { color: var(--text); overflow-wrap: anywhere; }
@@ -195,8 +203,6 @@ td.gold { color: var(--gold); font-weight: 700; }
 .test { position: absolute; bottom: -13px; padding: 2px 10px; font-size: var(--s-sm); line-height: 1.5; font-weight: 700; white-space: nowrap; background: var(--well); border: 1.5px solid; font-stretch: 80%; }
 .pass .test { background: var(--c); border-color: var(--c); color: var(--on-solid); }
 
-.legend { margin-top: 12px; font-size: var(--s-sm); color: var(--text-dim); font-stretch: 80%; max-width: 76ch; }
-.legend b { color: var(--text); font-weight: 400; }
 .now { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; column-gap: 28px; margin-top: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
 .now table { grid-area: 1 / 2 / 3 / 3; }
 .now th { height: auto; }
@@ -418,7 +424,7 @@ footer li a { display: inline-block; padding: 6px 0; }
 @media (max-width: 860px) {
   .row { min-height: 32px; }
   .body { font-size: var(--s-sm); line-height: 1.5; padding: 4px 0 8px 8px; }
-  .log-head { padding-bottom: 10px; }
+  .key-line { gap: 6px 24px; margin-bottom: 12px; font-size: var(--s-body); }
   .test { bottom: -10px; padding: 1px 8px; }
 }
 @media (max-width: 370px) {

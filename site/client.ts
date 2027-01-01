@@ -15,6 +15,7 @@ type Puzzle = {
   bridge: string;
   how: string;
   legend: { scene: string; after: string };
+  ids: Record<"scene" | "after", Record<string, string>>;
   index: Index;
 };
 declare const __PUZZLE__: Puzzle; // the build replaces this with the data, once
@@ -88,7 +89,7 @@ function drawLog(f: Frame, asking: boolean) {
   const list = $(".rows");
   const sessions = [...new Set(view.frames.flatMap((x) => x.log.map((r) => r.session)))].filter((s) => s !== "system").sort();
   $(".log").style.setProperty("--lanes", String(sessions.length));
-  $$(".log-head .who").forEach((w) => (w.hidden = !sessions.includes(w.dataset.who!)));
+  $$(".key-line .who").forEach((w) => (w.hidden = !sessions.includes(w.dataset.who!)));
   const open = sessions.map((s) => lanes(rows, s));
   const row = (r: LogRow | null, i: number) => {
     const li = el("li", r ? `row ${r.session.toLowerCase()} ${r.kind}` : "row ask");
@@ -328,9 +329,13 @@ function open(next: View) {
   view = next;
   $(".dots").replaceChildren();
   $(".rows").replaceChildren();
-  const said = view.key === "scene" ? PUZZLE.legend.scene : PUZZLE.legend.after;
+  const when = view.key === "scene" ? "scene" : "after";
+  const said = PUZZLE.legend[when];
+  $$(".key-line .who").forEach((w) => {
+    const id = PUZZLE.ids[when][w.dataset.who!];
+    $(".xid", w).textContent = id ? `is ${id}` : "";
+  });
   const legend = $(".legend");
-  if (legend) legend.hidden = !said;
   legend?.replaceChildren(...said.split(/\b(xmin|xmax)\b/).map((w) => (w === "xmin" || w === "xmax" ? el("b", "", w) : document.createTextNode(w))));
   layOut();
   draw();
@@ -484,6 +489,22 @@ document.addEventListener("keydown", (e) => {
 
 new ResizeObserver(() => drawReticle(view.frames[view.at])).observe(table);
 document.fonts?.ready.then(() => drawReticle(view.frames[view.at]));
+
+// ---- the question marks ----
+
+/** opens one explanation and closes the others. Hover and focus are in the CSS; this is for taps */
+function explain(open: Element | null) {
+  $$(".help").forEach((b) => b.setAttribute("aria-expanded", String(b === open)));
+}
+document.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest(".help");
+  if (b || !(e.target as HTMLElement).closest(".tip")) explain(b?.getAttribute("aria-expanded") === "true" ? null : b);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  explain(null);
+  (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".help")?.blur();
+});
 
 // ---- start ----
 
