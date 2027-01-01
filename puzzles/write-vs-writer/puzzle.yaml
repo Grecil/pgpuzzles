@@ -9,7 +9,7 @@ teaches: An UPDATE waits for another transaction that is changing the same row
 needs: [read-vs-writer]
 approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
-intro: It’s the same picture as before. T1 is giving 20 to Ben and hasn’t committed. This time T2 wants to give him 5.
+intro: T1 is giving 20 to Ben and hasn’t committed. Meanwhile, T2 wants to give him 5.
 facts:
   - T1’s change becomes final when it commits.
   - T2 runs an UPDATE, in the default isolation level.

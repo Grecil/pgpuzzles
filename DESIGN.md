@@ -141,7 +141,7 @@ The background carries two patterns, built in [site/build.ts](site/build.ts):
 - Motion only shows what changed in this step. One thing leads: the reticle.
 - The reticle moves in 280ms, new log rows arrive in 240ms, and table rows slide down in 280ms to make room for a new version. All use `cubic-bezier(0.2, 0.8, 0.2, 1)`.
 - Animate only position, scale, opacity and color.
-- Playing takes 3 seconds a step, with 0.5× and 2× speeds.
+- Playing takes 3 seconds a step, with 0.5× and 2× speeds. With one or two steps, Play, Speed and Reset are hidden.
 - With reduced motion on, nothing animates and each step appears at once.
 - Never add page-load effects or looping decoration.
 
@@ -160,8 +160,8 @@ The background carries two patterns, built in [site/build.ts](site/build.ts):
 
 ## Components
 
-- **Stage** (`#stage`): the SQL statements, accounts table, committed values, sentence and controls. Every section has a heading, and a question mark beside it that explains it on hover, focus or a tap. Explanations never sit on the board itself: the only running text is the sentence above the controls. A line above the stage says which number each transaction has. Its drawing code is in [site/client.ts](site/client.ts).
-- **Prediction**: a diagonal hatch behind the stage and a line that says it's the reader's prediction, not a real run. The last step outlines the row, crosses out its value and explains what Postgres does instead.
+- **Stage** (`#stage`): the SQL statements, accounts table, committed values, sentence and controls. Every section has a heading, and a question mark beside it that explains it on hover, focus or a tap. Explanations never sit on the board itself: the only running text is the sentence above the controls. A line above the stage says which number each transaction has, as in "T1 is transaction 670". If a session ran several, or there's no table, each statement also says its own. Committed values appear only after the reader answers, because they often give the answer away. Leave out a panel that has nothing in it, and never fade a part the reader needs. Its drawing code is in [site/client.ts](site/client.ts).
+- **Prediction**: a diagonal hatch behind the stage and a line that says it's the reader's prediction, not a real run. The last step outlines what wouldn't happen in orange, without crossing out the value, and explains what Postgres does instead.
 - **Tabs**: only "Your prediction" and "What Postgres did", and only after a wrong answer.
 - **Outside the table**: small boxes without a shared heading, for what isn't stored in the table, such as a snapshot, the running list or the commit log. Each entry is a chip with a number and a word.
 - **Accounts table**: a real table with one line for each stored version, and the columns name, balance, xmin, xmax and status. Never draw versions as separate boxes. It was tried, and they didn't look like rows. Lines get shorter when there are more than six. At most four versions of a row show, with a count of the older ones.

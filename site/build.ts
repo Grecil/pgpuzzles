@@ -130,7 +130,7 @@ function page(z: Loaded, topic: FullTopic) {
     </div>
   </section>
 
-  <div class="key-line">${sessions.map((k) => `<span class="who ${k.toLowerCase()}" data-who="${k}"><i class="node"></i><b>${k}</b>${p.sessions?.[k] ? ` ${esc(p.sessions[k])}` : ""}<span class="xid"></span></span>`).join("")}</div>
+  <div class="key-line">${sessions.map((k) => `<span class="who ${k.toLowerCase()}" data-who="${k}"><i class="node"></i><b>${k}</b> <span class="xid"></span></span>`).join("")}</div>
   <section id="stage" class="stage" aria-label="The scene" tabindex="-1" ${flags}>
     <div class="views" role="group" aria-label="What to play" hidden></div>
     <div class="board">

@@ -6,7 +6,7 @@ import path from "node:path";
 export type State = "committed" | "uncommitted" | "replaced" | "deleted" | "rolled back";
 export type Version = { value: string; gold: boolean; xmin: number; xmax: number; state: State; by?: string; lock?: string };
 export type Kind = "ran" | "begins" | "waits" | "commits" | "rolls" | "woke" | "claim" | "error" | "system" | "crash" | "restart";
-export type LogRow = { session: string; sql?: string; result?: string; kind: Kind; ends?: boolean };
+export type LogRow = { session: string; sql?: string; result?: string; kind: Kind; ends?: boolean; xid?: number };
 export type Chip = { key: string; label: string; note: string; tone: "done" | "open" | "gone" | "none" };
 const LEGEND = "xmin is the transaction that made this version. xmax is the one that replaced, deleted or locked it.";
 
@@ -21,7 +21,6 @@ export type Frame = {
   look?: { at: string; test: string; pass: boolean; by: string };
   wait?: { at: string; by: string };
   broken?: string[];
-  down?: boolean;
 };
 
 /** Anything below the first number a scenario hands out was there before the scene started */
@@ -101,6 +100,11 @@ export async function loadPuzzle(dir: string) {
   const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
   function logRow(l: any): LogRow {
     const n = typeof l === "number" ? l : l.n;
+    const before = new Set(steps.slice(0, n).flatMap((s: any) => Object.keys(s.xact ?? {})));
+    const xid = Object.keys(steps[n].xact ?? {}).map(Number).find((x) => !before.has(String(x)) && owner[x] === steps[n].session);
+    return { ...statement(n, l), ...(xid && { xid }) };
+  }
+  function statement(n: number, l: any): LogRow {
     const s = steps[n];
     if (s.kind) return { session: "system", sql: s.kind === "crash" ? "The server loses power" : "The server starts again", kind: s.kind };
     const note = l.note && fill(l.note);
@@ -239,7 +243,6 @@ export async function loadPuzzle(dir: string) {
         if (s.id === "snapshot" && want) s.value = fill(want);
       }
       if (f.rule) out.rule = fill(f.rule);
-      if (steps[f.at].kind === "crash") out.down = true;
       if (f.wait) out.wait = { at: fill(f.wait), by };
       if (f.look) {
         const at = fill(f.look);
@@ -291,15 +294,18 @@ export async function loadPuzzle(dir: string) {
     return tuples(Number(n)).filter((t: any) => t.data.name === what).map((t: any) => t.data[column]).join(", ");
   };
 
-  /** what the two numbers mean, and whose numbers are on the screen */
   /** which transaction numbers belong to T1, T2 and T3, from the frames the reader has seen */
   function ids(shown: Frame[]) {
     const seen = new Set(shown.flatMap((f) => [...Object.values(f.versions).flat().flatMap((v) => [v.xmin, v.xmax]), ...f.strips.flatMap((s) => s.chips.filter((c) => c.note !== "too new").map((c) => Number(c.key)))]));
     const mine: Record<string, number[]> = {};
     for (const [x, name] of Object.entries(owner)) if (seen.has(Number(x))) (mine[name] ??= []).push(Number(x));
-    return Object.fromEntries(Object.entries(mine).map(([name, xs]) => [name, xs.length > 3 ? `${xs[0]} to ${xs.at(-1)}` : xs.join(" and ")]));
+    return Object.fromEntries(Object.entries(mine).map(([name, xs]) => [name, xs.length > 1 ? `ran transactions ${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : `is transaction ${xs[0]}`]));
   }
   const real = frames(p.real, log, later);
+  const replays = p.options.map((o: any) => (o.replay ? frames(o.replay, log, list(o.show ?? later)) : null)) as (Frame[] | null)[];
+  const named = p.legend != null || p.cells === false ? {} : ids(scene);
+  // when one session has several numbers, or there's no table to read them from, each statement says its own
+  if (p.cells !== false && !Object.values(named).some((x) => x.startsWith("ran"))) for (const f of [...scene, ...real, ...replays.flatMap((r) => r ?? [])]) for (const l of f.log) delete l.xid;
 
   const extra = list(p.also).map((f: string) => f);
   return {
@@ -315,8 +321,8 @@ export async function loadPuzzle(dir: string) {
     real,
     // a puzzle with its own `legend` would give its answer away with the full one, or with the numbers
     legend: { scene: (p.legend ?? LEGEND) as string, after: LEGEND },
-    ids: { scene: p.legend != null || p.cells === false ? {} : ids(scene), after: p.cells === false ? {} : ids([...scene, ...real]) },
-    replays: p.options.map((o: any) => (o.replay ? frames(o.replay, log, list(o.show ?? later)) : null)) as (Frame[] | null)[],
+    ids: { scene: named, after: p.cells === false ? {} : ids([...scene, ...real]) },
+    replays,
     checks,
     expect: Object.entries<any>(p.expect ?? {}).map(([k, want]) => ({ key: k, want: fill(String(want)), got: found(k) })),
     script: p.proof.script ? await read(p.proof.script).text() : (await read(recording.replace(".trace.json", ".scenario.sql")).text()).replaceAll("\r\n", "\n"),

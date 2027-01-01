@@ -17,7 +17,7 @@ only: [Asha]
 show: [ledger]
 committed: false
 scene:
-  - {at: 1, do: [{n: 1, note: "1,000,000 rows"}], text: "T1 begins. Asha’s row is one of a million."}
+  - {at: 1, do: [1], text: "T1 begins. Asha’s row is one of a million."}
   - {at: 2, do: [2], text: "T1 updates every row. That means writing a million new versions."}
 question: T1 now runs ROLLBACK. How long does it take, compared with the UPDATE?
 key: D

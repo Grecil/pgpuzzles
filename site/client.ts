@@ -84,15 +84,28 @@ function waiting(rows: LogRow[], session: string, i: number) {
   return false;
 }
 
-function drawLog(f: Frame, asking: boolean) {
+/** a statement, in parts that stay together, so a line doesn't end in the middle of its WHERE */
+function statement(tag: string, sql: string) {
+  const out = el(tag, "sql");
+  sql.split(/ (?=SET |WHERE |AND |FOR UPDATE)/).forEach((part, i) => out.append(i ? " " : "", el("span", "part", part)));
+  return out;
+}
+
+function drawLog(f: Frame) {
   const rows = f.log;
   const list = $(".rows");
   const sessions = [...new Set(view.frames.flatMap((x) => x.log.map((r) => r.session)))].filter((s) => s !== "system").sort();
   $(".log").style.setProperty("--lanes", String(sessions.length));
   $$(".key-line .who").forEach((w) => (w.hidden = !sessions.includes(w.dataset.who!)));
+  // a panel with nothing in it is left out
+  const now = $(".now");
+  const none = !view.frames.some((x) => x.log.length);
+  if (now) now.hidden = view.key === "scene"; // it would often give the answer away
+  $(".log > .titled").hidden = list.hidden = none;
+  $(".log").hidden = none && (!now || now.hidden);
   const open = sessions.map((s) => lanes(rows, s));
-  const row = (r: LogRow | null, i: number) => {
-    const li = el("li", r ? `row ${r.session.toLowerCase()} ${r.kind}` : "row ask");
+  const row = (r: LogRow, i: number) => {
+    const li = el("li", `row ${r.session.toLowerCase()} ${r.kind}`);
     sessions.forEach((s, n) => {
       const rail = el("span", `rail ${s.toLowerCase()}`);
       const lane = open[n].find((l) => i >= l.from && i <= l.to);
@@ -100,24 +113,23 @@ function drawLog(f: Frame, asking: boolean) {
         rail.classList.add("on");
         if (i === lane.from) rail.classList.add("first");
         if (i === lane.to) rail.classList.add("last");
-        if (!r || waiting(rows, s, i)) rail.classList.add("dashed");
+        if (waiting(rows, s, i)) rail.classList.add("dashed");
       }
-      if (r?.session === s) rail.append(el("i", "node"));
+      if (r.session === s) rail.append(el("i", "node"));
       li.append(rail);
     });
     const body = el("span", "body");
-    if (r && r.session !== "system") body.append(el("span", "sr", `${r.session}: `));
-    if (r?.sql) body.append(el(r.kind === "crash" || r.kind === "restart" ? "span" : "code", "sql", r.sql));
-    if (r?.result) {
+    if (r.session !== "system") body.append(el("span", "sr", `${r.session}: `));
+    if (r.sql) body.append(statement(r.kind === "crash" || r.kind === "restart" ? "span" : "code", r.sql));
+    if (r.result) {
       const over = r.kind === "waits" && rows.slice(i + 1).some((x) => x.session === r.session);
       body.append(el("span", "res", over ? r.result.replace(/^waits/, "waited") : r.result));
     }
-    if (!r) body.append(el("span", "res", "Your call"));
+    if (r.xid) body.append(el("span", "as", `transaction ${r.xid}`));
     li.append(body);
     return li;
   };
   const items = rows.map(row);
-  if (asking) items.push(row(null, rows.length));
   const had = list.children.length;
   list.replaceChildren(...items);
   items.slice(had).forEach((li) => li.classList.add("new"));
@@ -261,8 +273,7 @@ function draw() {
   const guess = !inScene && !real;
   stage.classList.toggle("is-guess", guess);
   stage.classList.toggle("is-scene", inScene);
-  stage.classList.toggle("is-down", !!f.down);
-  drawLog(f, inScene && last && !picked);
+  drawLog(f);
   stage.classList.toggle("log-broken", !!f.broken?.includes("log"));
   const slide = drawTable(f);
   drawStrips(f.strips, f.broken ?? []);
@@ -274,6 +285,12 @@ function draw() {
   rule.hidden = !f.rule;
   rule.replaceChildren(...(f.rule ? [el("b", "", "Why this doesn’t happen: "), document.createTextNode(f.rule)] : []));
   $(".source").hidden = !guess;
+
+  // one or two steps don't need to be played, and a single step has nothing to go back to
+  const few = view.frames.length < 3;
+  $(".controls").classList.toggle("few", few);
+  play.hidden = reset.hidden = $(".speed").hidden = few;
+  back.hidden = $(".dots").hidden = $(".count").hidden = view.frames.length < 2;
 
   const dots = $(".dots");
   if (dots.childElementCount !== view.frames.length)
@@ -333,7 +350,7 @@ function open(next: View) {
   const said = PUZZLE.legend[when];
   $$(".key-line .who").forEach((w) => {
     const id = PUZZLE.ids[when][w.dataset.who!];
-    $(".xid", w).textContent = id ? `is ${id}` : "";
+    $(".xid", w).textContent = id ?? "";
   });
   const legend = $(".legend");
   legend?.replaceChildren(...said.split(/\b(xmin|xmax)\b/).map((w) => (w === "xmin" || w === "xmax" ? el("b", "", w) : document.createTextNode(w))));
@@ -482,7 +499,7 @@ document.addEventListener("keydown", (e) => {
     // a held key stops at the end instead of running on into the next view
     if (!e.repeat || view.at < view.frames.length - 1) next(true);
   } else if (e.key === "ArrowLeft") go(view.at - 1);
-  else if (e.key === " " && !t.closest("button, a, summary")) toggle();
+  else if (e.key === " " && !play.hidden && !t.closest("button, a, summary")) toggle();
   else return;
   e.preventDefault();
 });

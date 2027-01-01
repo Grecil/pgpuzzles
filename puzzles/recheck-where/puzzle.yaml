@@ -20,9 +20,6 @@ facts:
 # look: the row version Postgres checks. Its balance and the true or false are worked out from the recording
 recording: recheck-where.trace.json
 row_checks: row-checks.trace.json
-sessions:
-  T1: transfer
-  T2: gold status
 condition: "balance >= 100"
 
 scene:
@@ -65,7 +62,7 @@ options:
         broken: [Asha.2]
         text: T2 gives her gold without looking again.
         rule: After a wait, Postgres checks the WHERE again on the newest version of the row. Asha’s newest balance is 80, so she no longer matches.
-  - text: Only Ben, because he matches once transaction 1 has committed.
+  - text: Only Ben, because he matches once T1 has committed.
     belief: "T2 has to wait for T1, so it’s easy to think that it only starts to search after that."
     true_part: T2 does wait, and it only gets to Ben’s row after the wait.
     fails: "T2 still searches with its view from the start, and Ben has 90 in that view. His 130 was committed later, so T2 can’t see it."

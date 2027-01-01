@@ -12,7 +12,7 @@ checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solut
 intro: "The bank gives out gold status again, now with three customers. T1 has moved 40 from Asha to Ben and hasn’t committed. T2 gives gold to everyone with 100 or more, and now it’s waiting."
 facts:
   - Both run in Read Committed. T2 searches with a snapshot from when it started.
-  - T2 works through the rows from left to right.
+  - T2 works through the rows from top to bottom.
 condition: "balance >= 100"
 scene:
   - {at: 0, text: "Asha has 120, Ben has 90 and Chen has 150."}

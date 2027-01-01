@@ -92,6 +92,8 @@ h1 { font-weight: 700; font-size: clamp(2.125rem, 4.4vw, 4rem); line-height: 1.0
 .views button.real::before { border-style: solid; background: currentColor; }
 .views button[aria-pressed="true"] { color: var(--text); background: var(--well); box-shadow: inset 0 2px 0 var(--text); }
 .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.board:has(.log[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.board:has(.log[hidden]) .table { max-width: 760px; }
 .is-guess .board { background: repeating-linear-gradient(135deg, transparent 0 11px, oklch(0.25 0.045 272) 11px 12px); }
 
 /* each section says what it is. A question mark beside it says what it shows */
@@ -135,12 +137,13 @@ button.help::after { content: ""; position: absolute; inset: -11px; }
 .crash, .restart { border-block: 1px solid var(--line-strong); padding-top: 8px; margin-bottom: 10px; }
 .crash > .rail, .restart > .rail { display: none; }
 .error .res { white-space: normal; font-weight: 700; }
-.log-broken .rows > :last-child .body { text-decoration: line-through; text-decoration-color: var(--t2); text-decoration-thickness: 2px; }
+.log-broken .rows > :last-child .res { border: 0; outline: 2px solid var(--t2); outline-offset: 4px; }
 .body { padding: 2px 0 14px 8px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; font-size: var(--s-ui); line-height: 1.7; font-stretch: 80%; }
 .sql { overflow-wrap: anywhere; }
+.part { display: inline-block; max-width: 100%; }
+.as { color: var(--text-dim); }
 .res { color: var(--c); overflow-wrap: anywhere; }
 .claim .res { border-bottom: 1.5px dashed; }
-.ask .res { font-weight: 700; color: var(--text); }
 
 /* the table: one line for every stored version of a row */
 .table { position: relative; padding: 22px 28px 26px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-content: start; }
@@ -161,7 +164,6 @@ button.help::after { content: ""; position: absolute; inset: -11px; }
 .heap td.state { width: 34%; line-height: 1.3; white-space: nowrap; }
 .heap .state span { margin-right: 10px; }
 .is-scene[data-hide-xmin] .xmin, .is-scene[data-hide-xmax] .xmax, .is-scene[data-hide-state] .state { display: none; }
-.is-down :is(.heap, .strips) { opacity: 0.45; }
 .lock { display: inline-block; vertical-align: -2px; width: 15px; color: var(--c, var(--t1)); }
 td.gold { color: var(--gold); font-weight: 700; }
 .by-t1 { --by: var(--t1); }
@@ -172,7 +174,6 @@ td.gold { color: var(--gold); font-weight: 700; }
 .heap :is(.replaced, .deleted, .rolled-back, .older) td { color: var(--text-dim); }
 .heap :is(.replaced, .deleted, .rolled-back).looked td { color: var(--text); }
 .heap .broken { outline: 2px solid var(--t2); outline-offset: -2px; }
-.heap .broken .num { text-decoration: line-through; text-decoration-color: var(--t2); text-decoration-thickness: 3px; }
 
 /* what Postgres keeps outside the table: the running list, the commit log, snapshots */
 .strips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 18px; }
@@ -187,7 +188,6 @@ td.gold { color: var(--gold); font-weight: 700; }
 .chip.gone b { text-decoration: line-through; }
 .chip.none { border-style: dotted; }
 .chip.broken, .strip.broken { border: 2px solid var(--t2); }
-.chip.broken b, .strip.broken > .strip-head code { text-decoration: line-through; text-decoration-color: var(--t2); text-decoration-thickness: 2px; }
 
 /* the reticle: where Postgres is looking right now */
 .reticle { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; color: var(--c, var(--t2)); transition: transform var(--move) var(--ease), opacity 160ms; }
@@ -204,6 +204,7 @@ td.gold { color: var(--gold); font-weight: 700; }
 .pass .test { background: var(--c); border-color: var(--c); color: var(--on-solid); }
 
 .now { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; column-gap: 28px; margin-top: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+.rows[hidden] + .now { margin-top: 0; padding-top: 0; border-top: 0; }
 .now table { grid-area: 1 / 2 / 3 / 3; }
 .now th { height: auto; }
 .now :is(th, td):last-child { padding-right: 0; }
@@ -406,6 +407,8 @@ footer li a { display: inline-block; padding: 6px 0; }
   .controls [data-act="step"] { grid-column: 2 / 4; padding: 0 8px; }
   .controls [data-act="play"] { width: 76px; }
   .controls .icon { width: auto; }
+  .controls.few { display: flex; }
+  .controls.few [data-act="step"] { flex: 1; }
   .dots { margin-left: 0; }
   .dots button[aria-current]::before { width: 10px; height: 10px; }
   .count { margin-left: 0; }
