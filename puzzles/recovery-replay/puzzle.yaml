@@ -7,6 +7,7 @@ kind: look inside
 level: tricky
 teaches: Recovery replays recorded changes, not SQL statements
 needs: [crash-before-commit]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: The bank gives Asha a random bonus. T1 commits it, and a moment later the server loses power.
 facts:

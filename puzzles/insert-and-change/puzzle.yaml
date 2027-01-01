@@ -7,6 +7,7 @@ kind: contrast
 level: brutal
 teaches: A changed row is followed to its newest version. A new row is never found
 needs: [waits-for-which, slow-update]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T1 gives Asha 40 and opens an account for Chen. Before it commits, T2 gives 10 to everyone.
 facts:

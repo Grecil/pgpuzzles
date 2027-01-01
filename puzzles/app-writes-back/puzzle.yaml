@@ -7,6 +7,7 @@ kind: predict
 level: warm-up
 teaches: Writing back a fixed value wipes out the other change
 needs: [two-withdrawals]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: The bank has a new app. It reads the balance, does the subtraction itself, and writes the result back. T1 takes 30 from Asha, and T2 takes 50.
 facts:

@@ -7,6 +7,7 @@ kind: limits
 level: tricky
 teaches: A plain SELECT doesn’t wait for a locked row, so a lock only helps if everyone uses it
 needs: [app-writes-back, read-vs-writer]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "T1’s app now locks Asha’s row before it reads. T2’s app hasn’t been changed yet. Both apps still do the calculation themselves. T1 takes 30, and T2 takes 50."
 facts:

@@ -7,6 +7,7 @@ kind: predict
 level: warm-up
 teaches: The second withdrawal waits, then works from the new balance
 needs: [write-vs-writer, slow-update]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: Asha has 100. Two shops charge her card at the same moment. T1 takes 30, and T2 takes 50.
 facts:

@@ -7,6 +7,7 @@ kind: predict
 level: tricky
 teaches: A transaction in the snapshot’s list stays hidden, even after it commits
 needs: [above-xmax, running-list]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T1 was still working when T2 took its snapshot. T1 has committed since then. T2 reads Asha’s balance.
 facts:

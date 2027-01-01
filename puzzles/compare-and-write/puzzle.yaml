@@ -7,6 +7,7 @@ kind: predict
 level: tricky
 teaches: Checking the old value in the WHERE catches the conflict, and no row is updated
 needs: [guarded-withdrawal, app-writes-back]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: The apps stop locking the row when they read. Instead, each write says which balance it expects to find. T1 takes 30, and T2 takes 50.
 facts:

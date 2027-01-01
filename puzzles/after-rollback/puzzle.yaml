@@ -7,6 +7,7 @@ kind: look inside
 level: tricky
 teaches: After a rollback both versions stay as they are, including the xmax on the old one
 needs: [undo-time, xmax-filled]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "T1 takes 20 from Asha, then changes its mind and rolls back."
 facts:

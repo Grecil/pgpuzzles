@@ -7,6 +7,7 @@ kind: contrast
 level: warm-up
 teaches: In Read Committed, each statement takes a new snapshot
 needs: [slow-update]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T2 counts the bank’s accounts twice in the same transaction. In between, T1 finishes adding Chen.
 facts:

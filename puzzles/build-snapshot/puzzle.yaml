@@ -7,6 +7,7 @@ kind: build
 level: tricky
 teaches: A snapshot is three things, xmin, xmax and the list of transactions that are still running
 needs: [count-twice, running-list]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: Five transactions have changed something. Two of them are still running. Now a new query starts and takes a snapshot.
 facts:

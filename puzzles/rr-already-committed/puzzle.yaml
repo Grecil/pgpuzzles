@@ -7,6 +7,7 @@ kind: contrast
 level: tricky
 teaches: If the other transaction has already committed, Repeatable Read fails at once
 needs: [rr-still-running]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "The situation is almost the same, but T1 is quicker this time. T1 has already committed when T2 wants to take its 50. Nobody is holding a lock on Asha’s row any more."
 facts:

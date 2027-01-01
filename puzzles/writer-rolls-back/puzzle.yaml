@@ -7,6 +7,7 @@ kind: predict
 level: tricky
 teaches: If the first writer rolls back, the waiting update carries on from the original row
 needs: [write-vs-writer, after-rollback]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T1 was giving 20 to Ben, and T2 is waiting to add 5. Then T1 changes its mind and rolls back.
 facts:

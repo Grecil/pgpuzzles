@@ -7,6 +7,7 @@ kind: predict
 level: tricky
 teaches: After a serialization error, run the whole transaction again, starting with its reads
 needs: [rr-already-committed, app-writes-back]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T2’s app reads 100, works out that 50 are left, and writes 50. But T1 has taken 30 in the meantime, so T2 gets the error. The app wants to try again.
 facts:

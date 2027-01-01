@@ -7,6 +7,7 @@ kind: look inside
 level: brutal
 teaches: For each version, check who created it and who replaced it
 needs: [finished-rolled-back, in-list]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "Ben’s balance has changed several times. There are four versions of his row on the page, and T2 took its snapshot somewhere in the middle."
 facts:

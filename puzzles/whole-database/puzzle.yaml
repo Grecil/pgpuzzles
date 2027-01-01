@@ -7,6 +7,7 @@ kind: predict
 level: tricky
 teaches: One snapshot covers every row, including rows you haven’t read yet
 needs: [first-query]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T2’s report has started. It has read Asha’s balance. Before it gets to Ben, T1 gives him 20.
 facts:

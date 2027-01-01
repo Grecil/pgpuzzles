@@ -7,6 +7,7 @@ kind: limits
 level: tricky
 teaches: If the other transaction rolls back, the waiting update succeeds, even in Repeatable Read
 needs: [rr-still-running, writer-rolls-back]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T2 is in Repeatable Read again, waiting for T1 to finish with Asha’s row. This time, T1 rolls back.
 facts:

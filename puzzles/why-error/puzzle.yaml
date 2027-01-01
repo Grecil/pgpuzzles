@@ -7,6 +7,7 @@ kind: why this way
 level: brutal
 teaches: Using the newest balance would make a transaction act on a value that its own snapshot doesn’t show
 needs: [what-to-retry, two-withdrawals]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "T2 reads that Asha has 100, so it decides that taking 50 is fine. Then T1 takes 80. In Repeatable Read, T2’s withdrawal now fails. In Read Committed, it would continue with the newest balance."
 facts:

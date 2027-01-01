@@ -7,6 +7,7 @@ kind: predict
 level: warm-up
 teaches: When two transactions wait for each other, Postgres cancels one of them
 needs: [write-vs-writer]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "T1 sends 10 from Asha to Ben. At the same moment, T2 sends 20 from Ben to Asha. Each transfer first takes the money from the sender and then gives it to the receiver."
 facts:

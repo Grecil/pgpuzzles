@@ -6,6 +6,7 @@ skill: versions
 kind: predict
 level: warm-up
 teaches: An update adds a new version of the row and leaves the old one in place
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "Asha and Ben keep their money in a small bank. The bank is one table, and each person has one row in it. A transaction called T1 is about to take 20 from Asha."
 facts:

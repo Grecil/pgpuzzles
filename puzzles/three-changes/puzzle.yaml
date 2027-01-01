@@ -7,6 +7,7 @@ kind: combine
 level: brutal
 teaches: Deletes and inserts by others follow the same snapshot rule, and your own changes come on top
 needs: [own-changes, four-versions]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T2 has added up the bank and got 180. Then T1 closes Chen’s account and opens one for Dev. T2 gives Asha 10. Then it adds up again.
 facts:

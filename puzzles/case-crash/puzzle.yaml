@@ -7,6 +7,7 @@ kind: combine
 level: brutal
 teaches: What survives a crash depends on recorded commits, not on what reached the table’s file
 needs: [crash-before-commit, recovery-replay, writer-rolls-back]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "The server lost power last night while the bank was in use. Three transactions had been at work, and each had got to a different point. You open the bank in the morning and want to know what was kept."
 facts:

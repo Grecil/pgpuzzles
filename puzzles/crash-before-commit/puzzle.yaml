@@ -7,6 +7,7 @@ kind: predict
 level: tricky
 teaches: A crash before COMMIT counts as a rollback, because no commit was recorded
 needs: [number-why]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T1 has taken 20 from Asha, and its change has even reached the disk. Before T1 can commit, the server loses power.
 facts:

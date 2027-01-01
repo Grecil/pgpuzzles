@@ -7,6 +7,7 @@ kind: limits
 level: tricky
 teaches: A filled xmax doesn’t mean the row is gone. The transaction may have rolled back or only locked it
 needs: [after-a-delete]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "You open the page and see a number in the xmax of both rows. Both of those transactions have already ended."
 facts:

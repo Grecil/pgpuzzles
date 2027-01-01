@@ -7,6 +7,7 @@ kind: limits
 level: warm-up
 teaches: You always see your own changes, even though they’re newer than your snapshot
 needs: [whole-database, why-not-live]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T2 has counted two accounts. Then T1 adds Chen and commits, and T2 itself adds Dev. T2 counts again.
 facts:

@@ -7,6 +7,7 @@ kind: look inside
 level: tricky
 teaches: A number at or above xmax is hidden without asking the commit log
 needs: [next-started]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T2 has its snapshot. After that, T1 takes 20 from Asha and commits. T2 reads Asha’s balance.
 facts:

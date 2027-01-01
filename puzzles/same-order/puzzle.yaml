@@ -7,6 +7,7 @@ kind: build
 level: tricky
 teaches: Locking shared rows in the same order prevents the deadlock
 needs: [opposite-transfers, both-lock]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "The bank wants to prevent these deadlocks. T1 still sends 10 from Asha to Ben, and T2 sends 20 from Ben to Asha, at the same moment."
 facts:

@@ -7,6 +7,7 @@ kind: combine
 level: brutal
 teaches: A lost update and a deadlock have different causes, so they need different fixes
 needs: [app-writes-back, same-order, what-to-retry]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "The bank has two complaints. Asha paid two shops, but her account shows only one payment. And some transfers fail with an error. You look at the log of one minute when this happened."
 facts:

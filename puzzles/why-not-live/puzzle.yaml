@@ -7,6 +7,7 @@ kind: why this way
 level: tricky
 teaches: Without one snapshot for the whole count, the same money can be counted twice
 needs: [slow-read]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "T2 wants to know how much money the bank has. It adds the balances up by hand, with one query per person, and reads what is committed at that moment. In between, T1 moves 50 from Asha to Ben."
 facts:

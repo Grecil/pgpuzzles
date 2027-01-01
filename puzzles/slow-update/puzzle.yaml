@@ -7,6 +7,7 @@ kind: predict
 level: tricky
 teaches: A slow UPDATE doesn’t pick up rows that are committed while it runs
 needs: [slow-read]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: The bank gives everyone 10. T2 does it with one slow UPDATE. While it’s running, Chen opens an account.
 facts:

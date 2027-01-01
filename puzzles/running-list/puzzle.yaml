@@ -7,6 +7,7 @@ kind: contrast
 level: tricky
 teaches: The running list is shared and changes all the time. A snapshot is one transaction’s copy
 needs: [number-why]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T1 and T3 are both changing rows. T2 has just taken its snapshot. Then T1 commits.
 facts:

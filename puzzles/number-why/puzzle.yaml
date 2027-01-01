@@ -7,6 +7,7 @@ kind: why this way
 level: tricky
 teaches: The number on a version lets others look up whether to count it
 needs: [number-when]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T1 is taking 20 from Asha and hasn’t committed. T2 comes along to read her balance. It finds two versions.
 facts:

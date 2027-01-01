@@ -7,6 +7,7 @@ kind: limits
 level: brutal
 teaches: Two single UPDATE statements can deadlock if they reach the rows in a different order
 needs: [same-order]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "T1 and T2 each give everyone a bonus point with one single UPDATE. They don’t use BEGIN, and there is no second statement."
 facts:

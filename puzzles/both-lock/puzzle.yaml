@@ -7,6 +7,7 @@ kind: contrast
 level: tricky
 teaches: SELECT FOR UPDATE waits, then returns the newest version
 needs: [one-locks]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "Now both apps read with FOR UPDATE. T1 was first and has written 70. T2 is waiting to read."
 facts:

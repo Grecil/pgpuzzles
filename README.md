@@ -1,10 +1,20 @@
 # PGPuzzles
 
-Animated puzzles about how Postgres behaves. You step through a real run, predict what happens next, then watch your prediction play out next to what Postgres did.
+Interactive puzzles about how Postgres behaves. You step through a real run, predict what happens next, then watch your prediction play out next to what Postgres did.
+
+**[Open the puzzles at pgpuzzles.grecil.in](https://pgpuzzles.grecil.in)**
+
+[![A puzzle with the SQL statements on the left and the stored rows on the right](docs/puzzle.png)](https://pgpuzzles.grecil.in)
 
 The puzzles are grouped by topic, and each page has the address `/topic-name/puzzle-name/`. The topics so far are row versions, snapshots and concurrent updates. Their puzzles use the same small bank as an example.
 
 The site is plain static files. It has no server, accounts or tracking. Your progress stays in your browser.
+
+## Where the puzzles come from
+
+The puzzles are based on real chats I had while learning how Postgres works. I used AI to draft the text and to build the site. Every run was recorded on a real Postgres, and the build fails if a recording doesn't match its puzzle's answer. Each answer also links to the Postgres docs or source code.
+
+If you find a mistake, please [open an issue](https://github.com/Grecil/pgpuzzles/issues).
 
 ## Run it
 
@@ -38,7 +48,7 @@ Each folder in `puzzles/` holds one puzzle:
 
 - `puzzle.yaml`: the scene, question, options, explanations and docs links
 - `*.scenario.sql`: the script that runs on a real Postgres
-- `*.trace.json`: the recording of that run, which the animation is drawn from
+- `*.trace.json`: the recording of that run, which the steps are drawn from
 
 To add one:
 

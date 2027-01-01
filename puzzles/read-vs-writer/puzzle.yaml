@@ -7,6 +7,7 @@ kind: predict
 level: warm-up
 teaches: A plain SELECT doesn’t wait for someone who is changing the row
 needs: [number-why]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T1 is giving 20 to Ben and hasn’t committed yet. T2 wants to know Ben’s balance.
 facts:

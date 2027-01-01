@@ -7,6 +7,7 @@ kind: look inside
 level: warm-up
 teaches: Replacing a version writes the transaction’s number into its xmax
 needs: [one-update]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T1 takes 20 from Asha. You know that her old version stays in the table. Does it stay exactly as it was?
 facts:

@@ -7,6 +7,7 @@ kind: limits
 level: tricky
 teaches: Postgres finds circles of any size, not only pairs
 needs: [opposite-transfers]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: Three transfers run at the same time. T1 sends from Asha to Ben, T2 from Ben to Chen, and T3 from Chen to Asha. No two of them are waiting for each other.
 facts:

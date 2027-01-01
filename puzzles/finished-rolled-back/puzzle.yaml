@@ -7,6 +7,7 @@ kind: look inside
 level: tricky
 teaches: The snapshot says that a transaction had finished. Only the commit log says how
 needs: [in-list, after-rollback]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again. the question was reworded after this check
 intro: T1 took 20 from Asha and rolled back. After that, T2 took its snapshot. Now T2 finds T1’s version, which is still on the page.
 facts:

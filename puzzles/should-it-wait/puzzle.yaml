@@ -7,6 +7,7 @@ kind: look inside
 level: brutal
 teaches: A writer checks whether the other transaction is running now, not whether its snapshot says so
 needs: [running-list, xmax-filled]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T1 changed Asha’s row and then rolled back. T2 took its snapshot in between, while T1 was still running. Now T2 wants to change Asha’s row too.
 facts:

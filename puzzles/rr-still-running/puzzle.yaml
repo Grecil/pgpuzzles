@@ -7,6 +7,7 @@ kind: predict
 level: tricky
 teaches: In Repeatable Read, the second update still waits. It fails only if the first one commits
 needs: [write-vs-writer, first-query]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T2 has read Asha’s balance in Repeatable Read. Then T1 takes 30 from her and hasn’t committed yet. Now T2 wants to take 50.
 facts:

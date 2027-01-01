@@ -7,6 +7,7 @@ kind: predict
 level: tricky
 teaches: Repeatable Read takes its snapshot at the first query, not at BEGIN
 needs: [running-list]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "T2 is writing a report. It opens a transaction, but then it does nothing for a while. Meanwhile, T1 takes 20 from Asha."
 facts:

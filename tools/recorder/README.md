@@ -1,6 +1,6 @@
 # Recorder
 
-Runs a puzzle's scenario on a real Postgres 19.0 and saves what the server looked like after every step. The animations are drawn from these files.
+Runs a puzzle's scenario on a real Postgres 19.0 and saves what the server looked like after every step. The puzzles are drawn from these files.
 
 It needs Docker running, Bun, and the image (`docker pull postgres:19.0`).
 

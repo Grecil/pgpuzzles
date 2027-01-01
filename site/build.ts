@@ -248,7 +248,7 @@ function home() {
   const first = index.puzzles[index.topics[0].puzzles[0]];
   return shell({
     title: "PGPuzzles: interactive Postgres puzzles on MVCC, snapshots and locking",
-    about: "Animated puzzles about how Postgres behaves. You step through a real run, predict what happens next, and see why Postgres does what it does.",
+    about: "Interactive puzzles about how Postgres behaves. You step through a real run, predict what happens next, and see why Postgres does what it does.",
     root: "./",
     card: "home",
     data: [website()],

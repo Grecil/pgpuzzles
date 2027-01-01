@@ -7,6 +7,7 @@ kind: predict
 level: tricky
 teaches: A transaction gets its number at its first change, not at BEGIN
 needs: [old-version]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: T1 opens a transaction and looks at Asha’s balance. It hasn’t changed anything yet.
 facts:

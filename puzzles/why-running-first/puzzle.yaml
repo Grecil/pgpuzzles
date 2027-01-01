@@ -7,6 +7,7 @@ kind: contrast
 level: brutal
 teaches: The commit log can’t tell a running transaction from one cut off by a crash, so the running list comes first
 needs: [crash-before-commit, should-it-wait]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "T3 was adding 10 to Ben when the server lost power. The server is running again now, and T1 is taking 20 from Asha. T2 wants to change both rows."
 facts:

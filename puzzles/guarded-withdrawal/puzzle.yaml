@@ -7,6 +7,7 @@ kind: predict
 level: tricky
 teaches: After the wait, the WHERE is checked again. If it fails, the row is skipped without an error
 needs: [two-withdrawals]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "Asha has 100, and two shops want 80 each. The bank now has a check for this. A withdrawal only goes through if there’s enough money."
 facts:

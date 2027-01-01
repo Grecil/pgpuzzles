@@ -7,6 +7,7 @@ kind: combine
 level: tricky
 teaches: If two queries in one transaction have different snapshots, it’s Read Committed
 needs: [count-twice, build-snapshot]
+approved_by: owner, 2027-01-01
 checked_by: separate AI agent, 2026-12-31 # answered it without seeing the solution, then ran the recording again
 intro: "You find an old script that opens a transaction, and nobody knows which isolation level it uses. To find out, you print its snapshot twice, before and after T1 commits."
 facts:
