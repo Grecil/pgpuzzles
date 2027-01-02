@@ -8,7 +8,7 @@ Puzzles about how Postgres behaves. You step through a real run, predict what ha
 
 The puzzles are grouped by topic, and each page has the address `/topic-name/puzzle-name/`. The topics so far are row versions, snapshots and concurrent updates. Their puzzles use the same small bank as an example.
 
-The site is plain static files. It has no server, accounts or tracking. Your progress stays in your browser.
+The site is plain static files, with no server or accounts. Your progress stays in your browser. Visits, and how often each puzzle is started, solved or missed, are counted with [GoatCounter](https://www.goatcounter.com). It uses no cookies and stores no personal data.
 
 ## Where the puzzles come from
 

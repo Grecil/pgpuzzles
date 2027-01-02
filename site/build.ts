@@ -14,6 +14,10 @@ const SITE = process.env.SITE_URL?.replace(/\/$/, "");
 const SOURCE = process.env.SOURCE_URL?.replace(/\/$/, "");
 /** Where readers can report a mistake: the repository's issues, unless another place is given */
 const REPORT = process.env.REPORT_URL ?? (SOURCE && `${SOURCE}/issues`);
+/** Counts visits without cookies. My blog shares this account, so every path here starts with /pgpuzzles. Only the published site has it */
+const COUNTER = SITE && `
+<script>window.goatcounter = { path: (p) => "/pgpuzzles" + p }</script>
+<script async src="https://gc.zgo.at/count.js" data-goatcounter="https://grecil.goatcounter.com/count"></script>`;
 const SOCIAL = { GitHub: "https://github.com/Grecil", X: "https://x.com/grecil_", LinkedIn: "https://www.linkedin.com/in/grecil" };
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 /** SQL words written in capitals inside a sentence are set as code */
@@ -91,7 +95,7 @@ function shell(o: { title: string; about: string; root: string; bar: string; mai
 ${o.bar}
 ${o.main}
 ${footer(o.root)}
-${o.script}
+${o.script}${COUNTER ?? ""}
 </body>
 </html>
 `;

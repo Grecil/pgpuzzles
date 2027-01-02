@@ -320,6 +320,18 @@ function draw() {
   if (inScene && last) question.hidden = false;
 }
 
+// ---- counting ----
+
+let started = false;
+/** adds one to how often this puzzle was started, solved or missed. A blocked counter never gets in the way */
+function tally(what: "started" | "solved" | "missed") {
+  if (what === "started" && (started || picked)) return;
+  started = true;
+  try {
+    (window as { goatcounter?: { count?: (v: object) => void } }).goatcounter?.count?.({ path: `${what} ${me.slug}`, title: `${me.title}: ${what}`, event: true });
+  } catch {}
+}
+
 // ---- moving through the steps ----
 
 function pause() {
@@ -328,6 +340,7 @@ function pause() {
 }
 function go(i: number, byHand = true) {
   if (i < 0 || i >= view.frames.length) return;
+  if (i > 0) tally("started");
   if (byHand || i === view.frames.length - 1) pause();
   view.at = i;
   view.seen = Math.max(view.seen, i);
@@ -370,6 +383,7 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // ---- the question ----
 
 function ask() {
+  tally("started"); // for a scene with a single step
   question.focus({ preventScroll: true });
   question.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
 }
@@ -459,6 +473,7 @@ $("form", question).addEventListener("submit", (e) => {
     return $<HTMLInputElement>("input", form).focus();
   }
   picked = { choice: Number(choice), sure: ((e as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "sure" };
+  tally(picked.choice === PUZZLE.right ? "solved" : "missed");
   store.set(PUZZLE.id, picked);
   history.add(record(index, history.get(), { id: PUZZLE.id, right: picked.choice === PUZZLE.right, sure: picked.sure, t: Date.now() }));
   reveal(true);
